@@ -60,8 +60,10 @@ def downgrade() -> None:
         SET LOCAL lock_timeout = '5s';
         LOCK TABLE public.career_preparation_versions IN ACCESS EXCLUSIVE MODE;
         DO $$ BEGIN
-            IF current_setting('transaction_isolation') <> 'read committed'
-                OR EXISTS (SELECT FROM public.career_preparation_versions) THEN
+            IF current_setting('transaction_isolation') <> 'read committed' THEN
+                RAISE EXCEPTION 'Career preparation downgrade requires READ COMMITTED';
+            END IF;
+            IF EXISTS (SELECT FROM public.career_preparation_versions) THEN
                 RAISE EXCEPTION 'Preserve saved career preparation versions before downgrading';
             END IF;
         END $$;
