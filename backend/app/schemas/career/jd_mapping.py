@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .common import CareerContract, Count, Identifier, Sha256, SourceRef, Text
+from .common import CareerContract, Count, Identifier, Label, Sha256, SourceRef, Text
 from .evidence import EvidenceRevisionRef
 
 
@@ -40,10 +40,12 @@ class JDRequirementMapping(BaseModel):
     reason_code: RequirementReason
     evidence: EvidenceRevisionRef | None
     follow_up: Text | None
+    confirmed_label: Label | None = Field(default=None, exclude=True)
 
 
 class TargetJDMapping(CareerContract):
     policy_version: Literal["jd-mapping-v1"]
+    extraction_sha256: Sha256 | None = Field(default=None, exclude=True)
     target_id: Identifier
     jd_evaluation_id: Identifier
     jd_source: SourceRef | None

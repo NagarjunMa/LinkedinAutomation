@@ -2,14 +2,16 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.error_mapping import to_http_exception
+from app.application.career_preparation import CareerPreparationService
 from app.application.career_service import CareerApplicationService
 from app.application.errors import ApplicationError
 from app.core.auth import get_current_user_id
 from app.db.session import get_db
+from app.schemas.career.artifacts import CareerPreparationVersion, GenerateCareerPreparation, SavedCareerPreparation
 from app.schemas.career.common import Identifier
 from app.schemas.career.defensibility import TargetDefensibility
 from app.schemas.career.jd_mapping import TargetJDMapping
@@ -88,5 +90,51 @@ def get_target_defensibility(target_id: Identifier, evaluation_id: Identifier, s
 def create_career_target(data: CareerTargetInput, service: Service) -> CareerTarget:
     try:
         return service.create_target(data)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
+
+
+def _preparation(
+    target_id: Identifier, evaluation_id: Identifier, response: Response,
+    owner: str = Depends(get_current_user_id), db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return CareerPreparationService(db, owner, target_id, evaluation_id)
+
+
+Preparation = Annotated[CareerPreparationService, Depends(_preparation)]
+PreparationVersion = Annotated[int, Path(ge=1, le=2_147_483_647)]
+
+
+@router.get("/{target_id}/preparation/{evaluation_id}")
+def list_preparation(
+    service: Preparation, before: Annotated[int | None, Query(ge=1, le=2_147_483_647)] = None,
+) -> list[CareerPreparationVersion]:
+    try:
+        return service.history(before)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
+
+
+@router.post("/{target_id}/preparation/{evaluation_id}")
+def generate_preparation(data: GenerateCareerPreparation, service: Preparation) -> SavedCareerPreparation:
+    try:
+        return service.generate(data)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
+
+
+@router.get("/{target_id}/preparation/{evaluation_id}/{version}")
+def get_preparation(version: PreparationVersion, service: Preparation) -> SavedCareerPreparation:
+    try:
+        return service.get(version)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
+
+
+@router.post("/{target_id}/preparation/{evaluation_id}/{version}/review")
+def review_preparation(version: PreparationVersion, service: Preparation) -> SavedCareerPreparation:
+    try:
+        return service.get(version, review=True)
     except ApplicationError as exc:
         raise to_http_exception(exc) from None
