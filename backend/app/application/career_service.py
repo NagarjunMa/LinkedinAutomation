@@ -6,16 +6,19 @@ from uuid import uuid4
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.application.career_artifacts import project_career_artifacts
 from app.application.errors import InvalidOperationError, ResourceConflictError, ResourceNotFoundError
 from app.application.evidence_service import EvidenceService
-from app.application.grounded_tailor import render_contribution
+from app.application.evidence_terms import CONTRIBUTION_CATEGORIES, applied_skill
+from app.application.grounded_tailor import has_confidential_wording, render_contribution
 from app.application.target_coverage import project_target_coverage, project_target_resume_coverage
 from app.application.target_defensibility import project_target_defensibility
 from app.application.target_jd_mapping import project_target_jd_mapping
 from app.models.career import CareerSourceRow, CareerTargetRow
 from app.repositories.career_repository import CareerRepository
-from app.repositories.jd_repository import JDEvaluationRepository
+from app.repositories.jd_repository import JDEvaluationRepository, jd_extraction_digest
 from app.repositories.resume_repository import ResumeRepository
+from app.schemas.career.artifacts import CareerArtifactPreview
 from app.schemas.career.common import SourceRef
 from app.schemas.career.defensibility import TargetDefensibility
 from app.schemas.career.evidence import CareerEvidenceItem
@@ -129,8 +132,39 @@ class CareerApplicationService:
         mapping, eligible = self.target_jd_context(target_id, evaluation_id)
         return project_target_defensibility(self.repo.user_id, mapping, eligible)
 
+    def preview_career_artifacts(self, target_id: str, evaluation_id: str) -> CareerArtifactPreview:
+        self._require_owner_for_insert()
+        mapping, eligible = self.target_jd_context(target_id, evaluation_id, for_preparation=True)
+        jd_source = mapping.jd_source
+        if jd_source is None:
+            raise ResourceConflictError("The target requires a saved job description")
+        self._check_jd(jd_source)
+        evidence = EvidenceService(self.session, self.repo.user_id)
+        keys = {(item.evidence_id, item.revision) for item in eligible}
+        try:
+            evidence.lock_eligible_revisions(keys)
+        except InvalidOperationError:
+            raise ResourceConflictError("Evidence changed. Refresh and try again.") from None
+        target = self._target(target_id, lock=True)
+        if target.status != "active" or (target.jd_source_id, target.jd_source_version) != (
+            jd_source.source_id, jd_source.source_version,
+        ):
+            raise ResourceConflictError("The saved target changed. Refresh and try again.")
+        evaluation = JDEvaluationRepository(self.session).current_owned(evaluation_id, self.repo.user_id, lock=True)
+        if evaluation is None or (evaluation.resume_document_id, sha256(evaluation.jd_text.encode()).hexdigest(),
+                                  jd_extraction_digest(evaluation.extracted_requirements)) != (
+            mapping.resume_document_id, mapping.jd_text_sha256, mapping.extraction_sha256,
+        ):
+            raise ResourceConflictError("The saved job analysis changed. Refresh and try again.")
+        self._check_jd(jd_source)
+        current = set(self.session.execute(evidence.eligible_keys({id_ for id_, _ in keys})).tuples())
+        if not keys.issubset(current):
+            raise ResourceConflictError("Evidence changed. Refresh and try again.")
+        return project_career_artifacts(mapping, jd_source, eligible)
+
     def target_jd_context(
         self, target_id: str, evaluation_id: str, *, resume_version_id: str | None = None, grounded: bool = False,
+        for_preparation: bool = False,
     ) -> tuple[TargetJDMapping, list[CareerEvidenceItem]]:
         target = self._coverage_target(target_id)
         evaluation = JDEvaluationRepository(self.session).get_owned(evaluation_id, self.repo.user_id)
@@ -140,7 +174,7 @@ class CareerApplicationService:
         if document is None:
             raise ResourceNotFoundError("Résumé not found")
         parsed_json = document.parsed_json
-        if grounded and target.job_description is None:
+        if (grounded or for_preparation) and target.job_description is None:
             raise ResourceConflictError("The target requires a saved job description")
         if resume_version_id is not None:
             version = ResumeRepository(self.session).get_version(resume_version_id)
@@ -160,16 +194,31 @@ class CareerApplicationService:
         if grounded and resume is None:
             raise InvalidOperationError("Saved résumé version is invalid")
         evidence = EvidenceService(self.session, self.repo.user_id)
-        eligible = evidence.list_eligible(limit=501) if grounded else evidence.list_eligible()
+        eligible = evidence.list_eligible(limit=501) if grounded or for_preparation else evidence.list_eligible()
         if grounded:
             if len(eligible) > 500:
                 raise InvalidOperationError("Grounded Tailor supports up to 500 current evidence items.")
             eligible = [item for item in eligible if render_contribution(item) is not None]
+        if for_preparation:
+            if len(eligible) > 500:
+                raise InvalidOperationError("Career preparation supports up to 500 current evidence items.")
+            eligible = [item for item in eligible if not has_confidential_wording(item)]
+        mapping_evidence = eligible
+        if for_preparation:
+            ready = {item.evidence_id for item in eligible if render_contribution(item) is not None}
+            rendered_skills = {applied_skill(item.claim) for item in eligible if item.evidence_id in ready}
+            mapping_evidence = [
+                item for item in eligible
+                if (item.evidence_id in ready or item.category not in CONTRIBUTION_CATEGORIES
+                    or applied_skill(item.claim) not in rendered_skills)
+            ]
         mapping = project_target_jd_mapping(
-            target, eligible,
+            target, mapping_evidence,
             evaluation_id=evaluation.id, jd_text=evaluation.jd_text, jd_text_sha256=jd_digest,
             extraction=extraction, resume_document_id=document.id, resume=resume,
         )
+        if for_preparation:
+            mapping.extraction_sha256 = jd_extraction_digest(evaluation.extracted_requirements)
         return mapping, eligible
 
     def _coverage_target(self, target_id: str) -> CareerTarget:

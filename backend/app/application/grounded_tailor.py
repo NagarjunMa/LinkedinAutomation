@@ -176,9 +176,13 @@ def _digest(value: list) -> str:
     return sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
 
+def has_confidential_wording(item: CareerEvidenceItem) -> bool:
+    return _CONFIDENTIAL.search(" ".join([item.claim, item.scope or "", *item.qualifiers])) is not None
+
+
 def render_contribution(item: CareerEvidenceItem) -> Contribution | None:
     if (item.lifecycle != "confirmed" or item.is_private or item.category != "action" or item.ownership == "unknown"
-        or _CONFIDENTIAL.search(" ".join([item.claim, item.scope or "", *item.qualifiers]))):
+        or has_confidential_wording(item)):
         return None
     if item.ownership in ("shared", "team") and not normalized_phrase(item.claim).startswith("i used "):
         return None
@@ -203,46 +207,63 @@ def render_contribution(item: CareerEvidenceItem) -> Contribution | None:
         text += f" (team contribution: {item.scope})"
     for qualifier in item.qualifiers:
         text += f" ({qualifier})"
-    normalized = normalize("NFKC", text)
-    if (
-        len(text) >= _MAX_BULLET_LENGTH or not text.isprintable()
-        or _NON_DECLARATIVE.search(normalized) or _NUMBER_WORD.search(_NON_QUANTITY_COMPOUND.sub("", normalized))
-        or any(character.isnumeric() for character in text)
-    ):
+    if not safe_unmeasured_text(text):
         return None
     outcome = metric = None
     if result:
-        measurement = item.measurement
-        match = _MEASURED.search(result) if measurement else None
-        if match:
-            number, unit = match.groups()
-            estimate = measurement.estimated or match.start(1) != match.start()
-            if estimate and match.start(1) == match.start():
-                result = result[:match.start()] + "approximately " + match[1] + match[2]
-            # One explicitly confirmed quantity is supported in this literal contribution format.
-            remainder = normalize("NFKC", result[:match.start()])
-            if (any(character.isnumeric() for character in remainder) or _NUMBER_WORD.search(remainder)
-                or re.search(r"(?:[<≥≤>~=≲≳≈≃]|at least|at most|up to)\s*$", remainder, re.IGNORECASE)):
-                return None
-            numeric = number.translate(str.maketrans("−－＋﹣﹢", "--+-+"))
-            metric = ResumeMetric(value=float(numeric) if "." in numeric else int(numeric), unit=unit.strip(),
-                                  estimated=estimate, evidence=_reference(item))
-        elif any(character.isnumeric() for character in result) or _NUMBER_WORD.search(normalize("NFKC", result)):
+        approved = render_confirmed_result(item, result)
+        if approved is None:
             return None
-        if not result.isprintable() or _NON_DECLARATIVE.search(normalize("NFKC", result)):
-            return None
-        outcome = ResumeOutcome(description=result, measurement_method=measurement.method if metric else None,
-                                measurement_scope=measurement.scope if metric else None)
-        text += f"; {'team ' if item.ownership != 'individual' else ''}result: {result}"
+        outcome, metric, rendered_result = approved
+        text += f"; {'team ' if item.ownership != 'individual' else ''}result: {rendered_result}"
         if metric:
-            context = f"{measurement.scope}; {measurement.method}"
-            if (not context.isprintable() or _CONFIDENTIAL.search(context)
-                or _NON_DECLARATIVE.search(normalize("NFKC", context))):
-                return None
-            text += f" ({context})"
+            text += f" ({outcome.measurement_scope}; {outcome.measurement_method})"
     if len(text) >= _MAX_BULLET_LENGTH:
         return None
     return Contribution(method, action, text + ending, depth or None, outcome, metric)
+
+
+def safe_unmeasured_text(value: str) -> bool:
+    normalized = normalize("NFKC", value)
+    return (len(value) < _MAX_BULLET_LENGTH and value.isprintable()
+            and not _NON_DECLARATIVE.search(normalized)
+            and not _NUMBER_WORD.search(_NON_QUANTITY_COMPOUND.sub("", normalized))
+            and not any(character.isnumeric() for character in value))
+
+
+def render_confirmed_result(
+    item: CareerEvidenceItem, result: str,
+) -> tuple[ResumeOutcome, ResumeMetric | None, str] | None:
+    if not result or len(result) >= _MAX_BULLET_LENGTH:
+        return None
+    metric = None
+    measurement = item.measurement
+    match = _MEASURED.search(result) if measurement else None
+    if match:
+        number, unit = match.groups()
+        estimate = measurement.estimated or match.start(1) != match.start()
+        if estimate and match.start(1) == match.start():
+            result = result[:match.start()] + "approximately " + match[1] + match[2]
+        # One explicitly confirmed quantity is supported in this literal contribution format.
+        remainder = normalize("NFKC", result[:match.start()])
+        if (any(character.isnumeric() for character in remainder) or _NUMBER_WORD.search(remainder)
+            or re.search(r"(?:[<≥≤>~=≲≳≈≃]|at least|at most|up to)\s*$", remainder, re.IGNORECASE)):
+            return None
+        numeric = number.translate(str.maketrans("−－＋﹣﹢", "--+-+"))
+        metric = ResumeMetric(value=float(numeric) if "." in numeric else int(numeric), unit=unit.strip(),
+                              estimated=estimate, evidence=_reference(item))
+    elif any(character.isnumeric() for character in result) or _NUMBER_WORD.search(normalize("NFKC", result)):
+        return None
+    if not result.isprintable() or _NON_DECLARATIVE.search(normalize("NFKC", result)):
+        return None
+    outcome = ResumeOutcome(description=result, measurement_method=measurement.method if metric else None,
+                            measurement_scope=measurement.scope if metric else None)
+    if metric:
+        context = f"{measurement.scope}; {measurement.method}"
+        if (not context.isprintable() or _CONFIDENTIAL.search(context)
+            or _NON_DECLARATIVE.search(normalize("NFKC", context))):
+            return None
+    return outcome, metric, result
 
 
 def wording_options(bullet: GroundedTailorBullet) -> dict[str, str]:

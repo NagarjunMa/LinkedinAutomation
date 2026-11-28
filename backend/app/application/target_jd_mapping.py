@@ -351,7 +351,10 @@ def _mapping(
         ensure_ascii=True, separators=(",", ":"),
     ).encode()).hexdigest()
     state, reason, follow_up = _classify(entry, context, coverage, resume_gap)
+    label = entry.skill.strip()
     return JDRequirementMapping(
+        confirmed_label=label if (context and reason not in ("requirement_not_grounded", "requirement_not_affirmative")
+                                  and label.isprintable()) else None,
         requirement=JDRequirementRef(
             requirement_id=requirement_id, revision=revision,
             source_start=context.start if context else None, source_end=context.end if context else None,

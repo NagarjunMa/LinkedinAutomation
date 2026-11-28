@@ -1,7 +1,7 @@
 """Career generation metadata mapped to the Alembic-owned PostgreSQL schema."""
 
 from sqlalchemy import Boolean, DateTime, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import mapped_column
 
 from app.db.base_class import Base
@@ -61,3 +61,16 @@ class ProofArtifactRow(Base):
     evidence_id = mapped_column(String(36), nullable=False)
     evidence_revision = mapped_column(Integer, nullable=False)
     attributes = mapped_column("metadata", JSONB, nullable=False)
+
+
+class CareerPreparationRow(Base):
+    __tablename__ = "career_preparation_versions"
+
+    user_id = mapped_column(String(100), primary_key=True)
+    target_id = mapped_column(String(36), primary_key=True)
+    evaluation_id = mapped_column(String, primary_key=True)
+    version = mapped_column(Integer, primary_key=True)
+    request_id = mapped_column(UUID, nullable=False)
+    ciphertext = mapped_column(Text, nullable=False)
+    created_at = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    reviewed_at = mapped_column(DateTime(timezone=True))
