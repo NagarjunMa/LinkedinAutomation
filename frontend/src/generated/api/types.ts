@@ -405,6 +405,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Preparation */
+        get: operations["list_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__get"];
+        put?: never;
+        /** Generate Preparation */
+        post: operations["generate_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preparation */
+        get: operations["get_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}/{version}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Preparation */
+        post: operations["review_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/credits/balance": {
         parameters: {
             query?: never;
@@ -1444,6 +1496,18 @@ export interface components {
             /** Verification Ref */
             verification_ref?: string | null;
         } & (unknown & unknown & unknown & unknown);
+        /** CareerPreparationVersion */
+        CareerPreparationVersion: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Version */
+            version: number;
+        };
         /**
          * CareerStage
          * @enum {string}
@@ -1861,6 +1925,16 @@ export interface components {
              */
             userId?: string | null;
         };
+        /** GenerateCareerPreparation */
+        GenerateCareerPreparation: {
+            /** Previous Version */
+            previous_version: number | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
         /** GeneratedClaimLineage */
         GeneratedClaimLineage: {
             /** Artifact Id */
@@ -1978,10 +2052,65 @@ export interface components {
             selected_option: "safe" | "action_first";
             validation: components["schemas"]["ResumeRenderValidationResult"];
         };
+        /** HiringBriefEntry */
+        HiringBriefEntry: {
+            evidence: components["schemas"]["EvidenceRevisionRef"] | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "must_have" | "preferred";
+            /** Reason */
+            reason: ("confirmed_application" | "additional_qualification_unverified" | "confirmed_application_not_found_in_resume" | "application_scope_unclear" | "skill_without_application" | "no_matching_confirmed_evidence" | "learning_only" | "requirement_not_grounded" | "requirement_not_affirmative" | "qualification_unresolved") | "claim_needs_review";
+            requirement: components["schemas"]["JDRequirementRef"];
+            /** Requirement Label */
+            requirement_label?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "supported" | "partial" | "communication_gap" | "evidence_gap" | "experience_gap" | "knowledge_gap" | "unresolved";
+            /** Summary */
+            summary: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InterviewStory */
+        InterviewStory: {
+            /** Action */
+            action: string;
+            /** Constraint */
+            constraint?: string | null;
+            constraint_evidence?: components["schemas"]["EvidenceRevisionRef"] | null;
+            /** Context */
+            context?: string | null;
+            context_evidence?: components["schemas"]["EvidenceRevisionRef"] | null;
+            evidence: components["schemas"]["EvidenceRevisionRef"];
+            /** Implementation */
+            implementation: string | null;
+            /** Method */
+            method: string;
+            metric: components["schemas"]["ResumeMetric"] | null;
+            /**
+             * Ownership
+             * @enum {string}
+             */
+            ownership: "individual" | "shared" | "team" | "unknown";
+            /** Ownership Scope */
+            ownership_scope: string | null;
+            /** Qualifiers */
+            qualifiers: string[];
+            /** Requirements */
+            requirements: components["schemas"]["JDRequirementRef"][];
+            result: components["schemas"]["ResumeOutcome"] | null;
+            result_evidence?: components["schemas"]["EvidenceRevisionRef"] | null;
+            /** Result Ownership */
+            result_ownership?: ("individual" | "shared" | "team" | "unknown") | null;
+            /** Result Qualifiers */
+            result_qualifiers?: string[];
         };
         /** JDAnalysisResponse */
         JDAnalysisResponse: {
@@ -2294,6 +2423,26 @@ export interface components {
             total_applied: number;
             /** Total Jobs */
             total_jobs: number;
+        };
+        /** LearningStep */
+        LearningStep: {
+            evidence: components["schemas"]["EvidenceRevisionRef"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "practice" | "clarify_experience" | "clarify_requirement";
+            requirement: components["schemas"]["JDRequirementRef"];
+            /** Requirement Label */
+            requirement_label?: string | null;
+            /**
+             * Status
+             * @default suggested
+             * @constant
+             */
+            status?: "suggested";
+            /** Suggestion */
+            suggestion: string;
         };
         /** LinkedInCopyRequest */
         LinkedInCopyRequest: {
@@ -2729,6 +2878,25 @@ export interface components {
             /** Totalcount */
             totalCount: number;
         };
+        /** ResumeMetric */
+        ResumeMetric: {
+            /** Estimated */
+            estimated: boolean;
+            evidence: components["schemas"]["EvidenceRevisionRef"];
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /** ResumeOutcome */
+        ResumeOutcome: {
+            /** Description */
+            description: string;
+            /** Measurement Method */
+            measurement_method?: string | null;
+            /** Measurement Scope */
+            measurement_scope?: string | null;
+        };
         /** ResumePolicyProfile */
         ResumePolicyProfile: {
             /**
@@ -2961,6 +3129,48 @@ export interface components {
          * @enum {string}
          */
         RoleTemplate: "swe" | "ds" | "pm";
+        /** SavedCareerPreparation */
+        SavedCareerPreparation: {
+            /** Brief */
+            brief: components["schemas"]["HiringBriefEntry"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Generator Version
+             * @default career-preparation-v1
+             * @constant
+             */
+            generator_version?: "career-preparation-v1";
+            /** Jd Evaluation Id */
+            jd_evaluation_id: string;
+            /** Jd Extraction Sha256 */
+            jd_extraction_sha256: string;
+            jd_source: components["schemas"]["SourceRef"];
+            /** Jd Text Sha256 */
+            jd_text_sha256: string;
+            /** Learning Plan */
+            learning_plan: components["schemas"]["LearningStep"][];
+            /** Omitted Entries */
+            omitted_entries: number;
+            /** Resume Document Id */
+            resume_document_id: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Stories */
+            stories: components["schemas"]["InterviewStory"][];
+            /** Target Id */
+            target_id: string;
+            /** Version */
+            version: number;
+        };
         /** ScoreBreakdown */
         ScoreBreakdown: {
             /** Content Quality */
@@ -5036,6 +5246,226 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TargetJDMapping"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: never;
+            path: {
+                evaluation_id: string;
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPreparationVersion"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    generate_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: string;
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateCareerPreparation"];
+            };
+        };
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCareerPreparation"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: string;
+                target_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCareerPreparation"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    review_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: string;
+                target_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCareerPreparation"];
                 };
             };
             /** @description Unprocessable Entity */

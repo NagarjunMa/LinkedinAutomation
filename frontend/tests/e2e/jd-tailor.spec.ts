@@ -126,3 +126,51 @@ test('grounded Tailor saves a selected wording and downloads its PDF', async ({ 
   expect(download.suggestedFilename()).toBe('grounded.pdf');
   expect(await download.failure()).toBeNull();
 });
+
+test('career preparation saves, reopens, and reviews a version', async ({ page, context }) => {
+  await seedResumeSession(context);
+  const endpoint = '**/api/v1/career/targets/target-1/preparation/jd-1';
+  const version = { version: 1, created_at: '2026-11-28T12:00:00Z', reviewed_at: null };
+  const preparation = {
+    ...version, schema_version: 1, target_id: 'target-1', jd_evaluation_id: 'jd-1',
+    jd_source: { source_id: 'source-1', source_version: 1 }, jd_text_sha256: 'a'.repeat(64), omitted_entries: 0,
+    stories: [], brief: [], learning_plan: [{
+      requirement: { requirement_id: 'must_have-1', revision: 'b'.repeat(64), source_start: 0, source_end: 9 },
+      requirement_label: 'Terraform', evidence: null, kind: 'practice',
+      suggestion: 'Practice Terraform in a small exercise.', status: 'suggested',
+    }],
+  };
+  let saved = false;
+  let reviewed = false;
+  await page.route('**/api/v1/jd/grounded/preview', route => route.fulfill({ json: {
+    evaluation_id: 'jd-1', resume_version_id: 'ver-1', jd_source: preparation.jd_source, choices: [],
+  } }));
+  await page.route(endpoint, async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: saved ? [version] : [] });
+      return;
+    }
+    expect(route.request().postDataJSON()).toEqual({
+      previous_version: null, request_id: expect.stringMatching(/^[\da-f-]{36}$/i),
+    });
+    saved = true;
+    await route.fulfill({ json: preparation });
+  });
+  const detail = () => ({ ...preparation, reviewed_at: reviewed ? '2026-11-28T12:01:00Z' : null });
+  await page.route(endpoint + '/1', route => route.fulfill({ json: detail() }));
+  await page.route(endpoint + '/1/review', route => {
+    reviewed = true;
+    return route.fulfill({ json: detail() });
+  });
+
+  await page.goto('/dashboard/resume/tailor?resumeDocument=doc-2&careerTarget=target-1&resumeVersion=ver-1&groundedReview=review-1');
+  await page.getByRole('button', { name: 'Build grounded draft' }).click();
+  await page.getByText('Prepare for this target', { exact: true }).click();
+  await page.getByRole('button', { name: 'Generate preparation' }).click();
+  await expect(page.getByText('Practice Terraform in a small exercise.')).toBeVisible();
+  await page.getByRole('button', { name: 'Mark version reviewed' }).click();
+  await expect(page.getByText('Version reviewed', { exact: true })).toBeVisible();
+  await page.getByText('Prepare for this target', { exact: true }).click();
+  await page.getByText('Prepare for this target', { exact: true }).click();
+  await expect(page.getByText('Practice Terraform in a small exercise.')).toBeVisible();
+});

@@ -7,6 +7,7 @@ import { APIError, makeAPIRequest } from '@/app/lib/api/config';
 import { Button } from '@/components/ui/button';
 import { PreviewPanel } from '@/components/tailor/preview-panel';
 import { useAuth } from '@/contexts/auth-context';
+import { CareerPreparation } from '@/features/career-preparation/career-preparation';
 import type { components } from '@/generated/api/types';
 
 type Schemas = components['schemas'];
@@ -96,6 +97,7 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
       {error && <p role="alert" className="break-words text-sm">{error}</p>}
     </div>
     {draft && draft.choices.length === 0 && <p role="status">No confirmed contribution is ready for this job analysis.</p>}
+    {draft && <CareerPreparation targetId={context.target_id} evaluationId={draft.evaluation_id} />}
     {draft?.wording?.validation.used_fallback && <p role="status">Safe wording is ready to use.</p>}
     {draft && draft.choices.length > 0 && <div className="grid items-start gap-5 xl:grid-cols-2">
       <div className="min-w-0 space-y-4">

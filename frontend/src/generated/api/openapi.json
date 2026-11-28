@@ -969,6 +969,39 @@
         "title": "CareerEvidenceItem",
         "type": "object"
       },
+      "CareerPreparationVersion": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "created_at",
+          "reviewed_at"
+        ],
+        "title": "CareerPreparationVersion",
+        "type": "object"
+      },
       "CareerStage": {
         "enum": [
           "student",
@@ -2371,6 +2404,34 @@
         "title": "FrontendLogSchema",
         "type": "object"
       },
+      "GenerateCareerPreparation": {
+        "additionalProperties": false,
+        "properties": {
+          "previous_version": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "previous_version"
+        ],
+        "title": "GenerateCareerPreparation",
+        "type": "object"
+      },
       "GeneratedClaimLineage": {
         "additionalProperties": false,
         "properties": {
@@ -2801,6 +2862,301 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HiringBriefEntry": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceRevisionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "enum": [
+              "must_have",
+              "preferred"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmed_application",
+                  "additional_qualification_unverified",
+                  "confirmed_application_not_found_in_resume",
+                  "application_scope_unclear",
+                  "skill_without_application",
+                  "no_matching_confirmed_evidence",
+                  "learning_only",
+                  "requirement_not_grounded",
+                  "requirement_not_affirmative",
+                  "qualification_unresolved"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "claim_needs_review",
+                "type": "string"
+              }
+            ],
+            "title": "Reason"
+          },
+          "requirement": {
+            "$ref": "#/components/schemas/JDRequirementRef"
+          },
+          "requirement_label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Label"
+          },
+          "state": {
+            "enum": [
+              "supported",
+              "partial",
+              "communication_gap",
+              "evidence_gap",
+              "experience_gap",
+              "knowledge_gap",
+              "unresolved"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "requirement",
+          "priority",
+          "state",
+          "reason",
+          "evidence",
+          "summary"
+        ],
+        "title": "HiringBriefEntry",
+        "type": "object"
+      },
+      "InterviewStory": {
+        "properties": {
+          "action": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Action",
+            "type": "string"
+          },
+          "constraint": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraint"
+          },
+          "constraint_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceRevisionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "context_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceRevisionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceRevisionRef"
+          },
+          "implementation": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation"
+          },
+          "method": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Method",
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownership": {
+            "enum": [
+              "individual",
+              "shared",
+              "team",
+              "unknown"
+            ],
+            "title": "Ownership",
+            "type": "string"
+          },
+          "ownership_scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownership Scope"
+          },
+          "qualifiers": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "title": "Qualifiers",
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/JDRequirementRef"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceRevisionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_ownership": {
+            "anyOf": [
+              {
+                "enum": [
+                  "individual",
+                  "shared",
+                  "team",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Ownership"
+          },
+          "result_qualifiers": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "title": "Result Qualifiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "evidence",
+          "requirements",
+          "action",
+          "method",
+          "implementation",
+          "ownership",
+          "ownership_scope",
+          "qualifiers",
+          "result",
+          "metric"
+        ],
+        "title": "InterviewStory",
         "type": "object"
       },
       "JDAnalysisResponse": {
@@ -3974,6 +4330,67 @@
           "daily_stats"
         ],
         "title": "JobStats",
+        "type": "object"
+      },
+      "LearningStep": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceRevisionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "practice",
+              "clarify_experience",
+              "clarify_requirement"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "requirement": {
+            "$ref": "#/components/schemas/JDRequirementRef"
+          },
+          "requirement_label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Label"
+          },
+          "status": {
+            "const": "suggested",
+            "default": "suggested",
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Suggestion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement",
+          "evidence",
+          "kind",
+          "suggestion"
+        ],
+        "title": "LearningStep",
         "type": "object"
       },
       "LinkedInCopyRequest": {
@@ -5524,6 +5941,89 @@
         "title": "ResumeListResponse",
         "type": "object"
       },
+      "ResumeMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceRevisionRef"
+          },
+          "unit": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "estimated",
+          "evidence"
+        ],
+        "title": "ResumeMetric",
+        "type": "object"
+      },
+      "ResumeOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Description",
+            "type": "string"
+          },
+          "measurement_method": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measurement Method"
+          },
+          "measurement_scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measurement Scope"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "ResumeOutcome",
+        "type": "object"
+      },
       "ResumePolicyProfile": {
         "additionalProperties": false,
         "properties": {
@@ -6381,6 +6881,126 @@
         ],
         "title": "RoleTemplate",
         "type": "string"
+      },
+      "SavedCareerPreparation": {
+        "additionalProperties": false,
+        "properties": {
+          "brief": {
+            "items": {
+              "$ref": "#/components/schemas/HiringBriefEntry"
+            },
+            "title": "Brief",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "generator_version": {
+            "const": "career-preparation-v1",
+            "default": "career-preparation-v1",
+            "title": "Generator Version",
+            "type": "string"
+          },
+          "jd_evaluation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Jd Evaluation Id",
+            "type": "string"
+          },
+          "jd_extraction_sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-f]+$",
+            "title": "Jd Extraction Sha256",
+            "type": "string"
+          },
+          "jd_source": {
+            "$ref": "#/components/schemas/SourceRef"
+          },
+          "jd_text_sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-f]+$",
+            "title": "Jd Text Sha256",
+            "type": "string"
+          },
+          "learning_plan": {
+            "items": {
+              "$ref": "#/components/schemas/LearningStep"
+            },
+            "title": "Learning Plan",
+            "type": "array"
+          },
+          "omitted_entries": {
+            "minimum": 0,
+            "title": "Omitted Entries",
+            "type": "integer"
+          },
+          "resume_document_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Resume Document Id",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "schema_version": {
+            "const": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewStory"
+            },
+            "title": "Stories",
+            "type": "array"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "created_at",
+          "reviewed_at",
+          "schema_version",
+          "target_id",
+          "jd_evaluation_id",
+          "resume_document_id",
+          "jd_source",
+          "jd_text_sha256",
+          "jd_extraction_sha256",
+          "stories",
+          "brief",
+          "learning_plan",
+          "omitted_entries"
+        ],
+        "title": "SavedCareerPreparation",
+        "type": "object"
       },
       "ScoreBreakdown": {
         "properties": {
@@ -11612,6 +12232,482 @@
           }
         ],
         "summary": "Get Target Jd Mapping",
+        "tags": [
+          "career-targets"
+        ]
+      }
+    },
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}": {
+      "get": {
+        "operationId": "list_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CareerPreparationVersion"
+                  },
+                  "title": "Response List Preparation Api V1 Career Targets  Target Id  Preparation  Evaluation Id  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Preparation",
+        "tags": [
+          "career-targets"
+        ]
+      },
+      "post": {
+        "operationId": "generate_preparation_api_v1_career_targets__target_id__preparation__evaluation_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateCareerPreparation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCareerPreparation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Generate Preparation",
+        "tags": [
+          "career-targets"
+        ]
+      }
+    },
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}/{version}": {
+      "get": {
+        "operationId": "get_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCareerPreparation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Preparation",
+        "tags": [
+          "career-targets"
+        ]
+      }
+    },
+    "/api/v1/career/targets/{target_id}/preparation/{evaluation_id}/{version}/review": {
+      "post": {
+        "operationId": "review_preparation_api_v1_career_targets__target_id__preparation__evaluation_id___version__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCareerPreparation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Review Preparation",
         "tags": [
           "career-targets"
         ]
