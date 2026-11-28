@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { APIError, makeAPIRequest } from '@/app/lib/api/config';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
+import { CareerPreparation } from '@/features/career-preparation/career-preparation';
 import { supportLevels, type EvidenceOwner } from '@/features/evidence/evidence-model';
 import type { components } from '@/generated/api/types';
 
@@ -90,7 +91,8 @@ function TargetReview({ owner, isCurrentUser, evaluationId }: EvidenceOwner & { 
     gcTime: 0,
   });
   const available = [...new Map(targets.data?.pages.flat().map(item => [item.target_id, item])).values()];
-  const selected = available.some(target => target.target_id === targetId);
+  const activeTarget = available.find(target => target.target_id === targetId);
+  const selected = activeTarget !== undefined;
   const report = useQuery({
     queryKey: ['target-defensibility', owner, evaluationId, targetId],
     enabled: selected,
@@ -179,6 +181,8 @@ function TargetReview({ owner, isCurrentUser, evaluationId }: EvidenceOwner & { 
         clearPreview();
         void report.refetch();
       }}>{report.isError ? 'Retry evidence review' : 'Refresh evidence'}</Button>}
+      {activeTarget?.job_description && report.isSuccess && !report.isFetching && <CareerPreparation
+        key={targetId} targetId={targetId} evaluationId={evaluationId} />}
       {selected && report.isSuccess && !report.isFetching && <>
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Evidence for this target</h2>
