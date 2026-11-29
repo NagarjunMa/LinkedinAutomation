@@ -22,6 +22,7 @@ class TailoredResumeListItem(BaseModel):
     accepted_change_count: int
     created_at: datetime | None = None
     accepted_at: datetime | None = None
+    is_grounded: bool = False
 
 
 class TailoredResumeDetail(TailoredResumeListItem):

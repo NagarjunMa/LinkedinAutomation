@@ -154,7 +154,7 @@ function PreparationHistory({ owner, targetId, evaluationId, isCurrentUser }: Co
   </div>;
 }
 
-function PreparationContent({ version }: { version: Saved }) {
+export function PreparationContent({ version }: { version: Saved }) {
   return <div className="grid min-w-0 gap-4 lg:grid-cols-3">
     <section className="space-y-2">
       <h3 className="font-semibold">Interview stories</h3>

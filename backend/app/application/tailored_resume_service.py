@@ -177,6 +177,7 @@ def _list_item(version, document) -> TailoredResumeListItem:
         accepted_change_count=len(changes),
         created_at=version.created_at,
         accepted_at=version.accepted_at,
+        is_grounded=isinstance(receipt, dict) and "grounded" in receipt,
     )
 
 

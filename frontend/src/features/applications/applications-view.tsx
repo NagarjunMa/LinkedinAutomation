@@ -218,7 +218,7 @@ function ApplicationList({ applications, hasFilters, loadingJobId, onOpenExtract
   return (
     <div className="border border-foreground/5">
       {applications.map((application) => (
-        <article key={application.id} className="border-b border-foreground/5 bg-card/30 p-5 last:border-b-0 hover:bg-card/60">
+        <article key={application.applicationId ?? application.id} className="border-b border-foreground/5 bg-card/30 p-5 last:border-b-0 hover:bg-card/60">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-3">

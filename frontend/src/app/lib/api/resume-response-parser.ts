@@ -86,6 +86,8 @@ const upload = z.object({
   certifications: strings.default([]),
 }) satisfies z.ZodType<UploadResponse>;
 
+export const submittedResume = upload.omit({ resume_document_id: true });
+
 const evaluation = z.object({
   ...evaluationFields, evaluation_id: id, summary_critique: text.nullable(),
   ats_parseability: integer, ats_raw_text: text,

@@ -295,6 +295,7 @@ export interface ResumeEvaluation {
 
 export interface RecentApplication {
     id: string;
+    applicationId?: number;
     title: string;
     company: string;
     appliedAt: string;

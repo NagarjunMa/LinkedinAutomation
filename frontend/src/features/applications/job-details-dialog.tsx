@@ -10,12 +10,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { JobDetails } from './model';
+import { ApplicationSubmissionPanel } from './application-submission-panel';
 
 interface JobDetailsDialogProps {
   details?: JobDetails;
   error: Error | null;
   isLoading: boolean;
   open: boolean;
+  owner?: string;
+  applicationId?: number;
   onOpenChange: (open: boolean) => void;
   onRetry: () => void;
 }
@@ -25,6 +28,8 @@ export function JobDetailsDialog({
   error,
   isLoading,
   open,
+  owner,
+  applicationId,
   onOpenChange,
   onRetry,
 }: JobDetailsDialogProps) {
@@ -72,6 +77,10 @@ export function JobDetailsDialog({
 
             <TextSection title="Job description" value={details.description} />
             <TextSection title="Requirements" value={details.requirements} />
+
+            {owner && applicationId != null && (
+              <ApplicationSubmissionPanel key={`${owner}:${applicationId}`} owner={owner} applicationId={applicationId} />
+            )}
 
             {details.skills.length > 0 && (
               <section className="space-y-2">

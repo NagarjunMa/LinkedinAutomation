@@ -2,13 +2,15 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response
 
-from app.api.dependencies import get_job_application_service
+from app.api.dependencies import get_application_submission_service, get_job_application_service
 from app.api.error_mapping import to_http_exception
+from app.application.application_submissions import ApplicationSubmissionService
 from app.application.errors import ApplicationError
 from app.application.job_service import JobApplicationService
 from app.core.auth import get_authenticated_user_id
+from app.schemas.application_submission import ApplicationSubmission, LinkApplicationSubmission
 from app.schemas.job import (
     ApplicationStatus,
     JobAppliedUpdate,
@@ -168,6 +170,32 @@ def update_application_status(
         )
     except ApplicationError as exc:
         raise to_http_exception(exc) from exc
+
+
+@router.get("/applications/{application_id}/submission")
+def get_application_submission(
+    application_id: int, response: Response,
+    service: ApplicationSubmissionService = Depends(get_application_submission_service),
+) -> ApplicationSubmission | None:
+    """Read the owner's original submission context and currently available artifacts."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return service.get(application_id)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
+
+
+@router.put("/applications/{application_id}/submission")
+def link_application_submission(
+    application_id: int, data: LinkApplicationSubmission, response: Response,
+    service: ApplicationSubmissionService = Depends(get_application_submission_service),
+) -> ApplicationSubmission:
+    """Record one immutable submission from an exact grounded résumé version."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return service.link(application_id, data)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from None
 
 
 @router.get("/cleanup/stats", include_in_schema=False)
