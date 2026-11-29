@@ -17,6 +17,19 @@ StoredLabel = Annotated[Label, AfterValidator(_without_null)]
 StoredContent = Annotated[str, Field(min_length=1, max_length=100_000), AfterValidator(_without_null)]
 
 
+class CareerSourceImportInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    after: Identifier | None = None
+
+
+class CareerSourceImportProgress(BaseModel):
+    imported: int
+    already_imported: int
+    skipped: int
+    next_after: Identifier | None
+
+
 class CareerSourceCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

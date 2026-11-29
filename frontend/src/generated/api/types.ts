@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/career/evidence/import-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Sources
+         * @description Import one batch. Send next_after as after to continue. No claims are confirmed.
+         */
+        post: operations["import_sources_api_v1_career_evidence_import_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/career/linkedin-profiles": {
         parameters: {
             query?: never;
@@ -1507,6 +1527,22 @@ export interface components {
             reviewed_at: string | null;
             /** Version */
             version: number;
+        };
+        /** CareerSourceImportInput */
+        CareerSourceImportInput: {
+            /** After */
+            after?: string | null;
+        };
+        /** CareerSourceImportProgress */
+        CareerSourceImportProgress: {
+            /** Already Imported */
+            already_imported: number;
+            /** Imported */
+            imported: number;
+            /** Next After */
+            next_after: string | null;
+            /** Skipped */
+            skipped: number;
         };
         /**
          * CareerStage
@@ -4105,6 +4141,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceHistory"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    import_sources_api_v1_career_evidence_import_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerSourceImportInput"];
+            };
+        };
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerSourceImportProgress"];
                 };
             };
             /** @description Unprocessable Entity */
