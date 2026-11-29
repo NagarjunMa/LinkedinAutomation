@@ -49,13 +49,15 @@ class CareerRepository:
             CareerSourceRow.id == source.source_id, CareerSourceRow.version == source.source_version,
         )
         if include_content:
-            query = query.options(undefer(CareerSourceRow.content))
+            query = query.options(undefer(CareerSourceRow.content), undefer(CareerSourceRow.import_ciphertext))
         return self.session.scalar(query.with_for_update(read=True) if lock else query)
 
     def source_content(self, row: CareerSourceRow) -> str:
-        if row.extraction_version != LINKEDIN_PDF_EXTRACTION_VERSION:
-            return row.content
-        return self.linkedin_document(row).raw_text
+        if row.extraction_version == LINKEDIN_PDF_EXTRACTION_VERSION:
+            return self.linkedin_document(row).raw_text
+        if row.import_ciphertext is not None:
+            return open_private_text(career_cipher(scope="Career source import"), row.import_ciphertext)
+        return row.content
 
     def linkedin_document(self, row: CareerSourceRow) -> LinkedInDocument:
         upload = self.session.get(LinkedInPdfUploadRow, (self.user_id, row.id, row.version))

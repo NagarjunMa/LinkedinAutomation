@@ -304,6 +304,9 @@ class Settings(BaseSettings):
     ENABLE_LEGACY_JOB_EXTRACTION: bool = False
     """Mount deprecated URL extraction/demo endpoints. Disabled for MVP publication."""
 
+    ENABLE_CAREER_SOURCE_IMPORT: bool = False
+    """Allow owners to import existing career material in bounded batches."""
+
     model_config = ConfigDict(
         case_sensitive=True,
         env_file=".env",

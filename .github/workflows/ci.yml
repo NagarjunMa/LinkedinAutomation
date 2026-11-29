@@ -143,6 +143,7 @@ jobs:
             tests/integration/test_user_profile_migration.py \
             tests/integration/test_resume_storage_migration.py \
             tests/integration/test_career_persistence.py \
+            tests/integration/test_career_source_import.py \
             tests/integration/test_career_interview_persistence.py \
             tests/integration/test_career_evidence_ledger.py \
             tests/integration/test_linkedin_pdf_source.py \
