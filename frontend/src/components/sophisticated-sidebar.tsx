@@ -16,10 +16,48 @@ import {
     MessageSquare,
     NotebookPen,
     FileSearch,
-    Coins
+    Coins,
+    Target,
+    Search,
+    type LucideIcon,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from "@/contexts/auth-context";
+import { careerWorkspaceEnabled } from '@/lib/career-workspace';
+
+type Destination = [path: string, label: string, icon: LucideIcon];
+type NavigationGroup = { label: string; items: (keyof typeof destinations)[] };
+
+const destinations = {
+    dashboard: ['/dashboard', 'Dashboard', LayoutGrid],
+    coach: ['/dashboard/career', 'Career Coach', MessageSquare],
+    evidence: ['/dashboard/evidence', 'Evidence Notebook', NotebookPen],
+    targets: ['/dashboard/targets', 'Target Views', Target],
+    resume: ['/dashboard/resume', 'Resume', FileText],
+    tailor: ['/dashboard/resume/tailor', 'Tailor', Wand2],
+    linkedin: ['/dashboard/linkedin-review', 'LinkedIn Review', FileSearch],
+    library: ['/dashboard/library', 'Library', LibraryBig],
+    applications: ['/dashboard/applications', 'Applications', Briefcase],
+    jobs: ['/dashboard/jobs', 'Jobs', Search],
+    credits: ['/dashboard/credits', 'Credits', Coins],
+    settings: ['/dashboard/settings', 'Settings', Settings],
+    profile: ['/dashboard/profile', 'Profile', FileText],
+} satisfies Record<string, Destination>;
+
+const careerGroups: NavigationGroup[] = [
+    { label: 'Workspace', items: ['dashboard'] },
+    { label: 'Career Evidence', items: ['coach', 'evidence', 'targets'] },
+    { label: 'Resume and LinkedIn', items: ['resume', 'tailor', 'linkedin', 'library'] },
+    { label: 'Job search', items: ['applications', 'jobs'] },
+];
+const legacyGroup: NavigationGroup = {
+    label: 'Workspace',
+    items: ['dashboard', 'resume', 'tailor', 'library', 'coach', 'evidence', 'linkedin', 'applications'],
+};
+const groups: NavigationGroup[] = [
+    ...(careerWorkspaceEnabled ? careerGroups : [legacyGroup]),
+    { label: 'Account', items: ['credits', 'settings', 'profile'] },
+];
 
 // Sidebar State Management
 const SidebarContext = createContext<{
@@ -59,9 +97,11 @@ const NavItem: React.FC<{
             href={to}
             onNavigate={onNavigate}
             aria-label={label}
+            aria-current={isActive ? 'page' : undefined}
             className={`
           flex items-center gap-4 py-3 px-4 transition-all duration-500 group relative rounded-md mx-2
-          ${isActive ? 'text-app-text bg-app-text/5 font-extrabold shadow-sm' : 'text-app-text opacity-60 hover:opacity-100 hover:bg-app-text/5 font-bold'}
+          focus-visible:outline-2 focus-visible:outline-offset-2
+          ${isActive ? 'text-app-text bg-app-text/5 font-extrabold shadow-sm' : 'text-app-text/75 hover:text-app-text hover:bg-app-text/5 font-bold'}
         `}
         >
             <span className={`shrink-0 transition-transform duration-500 group-hover:scale-110 ${isActive ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'}`}>
@@ -134,45 +174,35 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
             </div>
 
             {/* Main Content */}
-            <div className="flex-1 px-2 py-8 space-y-10 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar">
-                <div>
-                    {!isCollapsed && (
-                        <p className="px-6 mb-4 text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text opacity-40">Workspace</p>
-                    )}
-                    <div className="space-y-1">
-                        <NavItem to="/dashboard" label="Dashboard" icon={<LayoutGrid className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/resume" label="Resume" icon={<FileText className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/resume/tailor" label="Tailor" icon={<Wand2 className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/library" label="Library" icon={<LibraryBig className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/career" label="Career Coach" icon={<MessageSquare className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/evidence" label="Evidence Notebook" icon={<NotebookPen className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/linkedin-review" label="LinkedIn Review" icon={<FileSearch className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/applications" label="Applications" icon={<Briefcase className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
+            <div className={`flex-1 px-2 py-8 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar ${careerWorkspaceEnabled ? 'space-y-5' : 'space-y-10'}`}>
+                {groups.map(({ label, items }) => (
+                    <div key={label} role="group" aria-label={label}>
+                        {!isCollapsed && (
+                            <p className="px-6 mb-4 text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text/70">{label}</p>
+                        )}
+                        <div className="space-y-1">
+                            {items.map(item => {
+                                const [to, name, Icon] = destinations[item];
+                                return <NavItem key={to} to={to} label={name} icon={<Icon aria-hidden="true" className="size-5" />}
+                                    isCollapsed={isCollapsed} onNavigate={onClose} />;
+                            })}
+                            {label === 'Account' && (
+                                <button
+                                    type="button"
+                                    aria-label="Sign Out"
+                                    onClick={() => {
+                                        onClose?.();
+                                        void signOutUser().catch(error => console.error('Error signing out:', error));
+                                    }}
+                                    className="mx-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-4 rounded-md px-4 py-3 text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2"
+                                >
+                                    <LogOut aria-hidden="true" className="size-5 shrink-0" />
+                                    {!isCollapsed && <span className="truncate text-xs font-bold uppercase tracking-wider">Sign Out</span>}
+                                </button>
+                            )}
+                        </div>
                     </div>
-                </div>
-
-                <div>
-                    {!isCollapsed && (
-                        <p className="px-6 mb-4 text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text opacity-40">Account</p>
-                    )}
-                    <div className="space-y-1">
-                        <NavItem to="/dashboard/credits" label="Credits" icon={<Coins className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/settings" label="Settings" icon={<Settings className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <NavItem to="/dashboard/profile" label="Profile" icon={<FileText className="w-5 h-5" />} isCollapsed={isCollapsed} onNavigate={onClose} />
-                        <button
-                            type="button"
-                            aria-label="Sign Out"
-                            onClick={() => {
-                                onClose?.();
-                                void signOutUser().catch(error => console.error('Error signing out:', error));
-                            }}
-                            className="mx-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-4 rounded-md px-4 py-3 text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2"
-                        >
-                            <LogOut aria-hidden="true" className="size-5 shrink-0" />
-                            {!isCollapsed && <span className="truncate text-xs font-bold uppercase tracking-wider">Sign Out</span>}
-                        </button>
-                    </div>
-                </div>
+                ))}
             </div>
             {/* Footer */}
             <div className="p-5 border-t border-app-text/5 bg-app-card/30 shrink-0 backdrop-blur-md">

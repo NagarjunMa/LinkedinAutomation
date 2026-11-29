@@ -16,6 +16,9 @@ import { useDashboard } from '@/app/contexts/dashboard-context';
 import { PremiumButton } from '@/components/ui/premium-button';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { TargetCoverage } from '@/features/career-workspace/target-coverage';
+import { careerWorkspaceEnabled } from '@/lib/career-workspace';
 
 const LeicaBezier: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -83,6 +86,22 @@ export default function DashboardPage() {
 
     return (
         <div className="min-h-screen bg-app-bg text-app-text max-w-[1400px] mx-auto pb-24 px-4 md:px-8 transition-colors duration-300">
+            {careerWorkspaceEnabled && (
+                <div className="mb-10 grid min-w-0 gap-4 xl:grid-cols-2">
+                    <section aria-labelledby="career-workspace-title" className="min-w-0 space-y-4 rounded-lg border border-app-text/10 bg-app-card p-4 sm:p-6">
+                        <h1 id="career-workspace-title" className="text-3xl font-serif-italic tracking-tight">
+                            Career Evidence
+                        </h1>
+                        <p className="max-w-prose text-sm text-app-text/75">
+                            Talk through a project, how you handled it, and what changed because of your work. Review the proposed evidence before using it.
+                        </p>
+                        <Button asChild className="min-h-11">
+                            <Link href="/dashboard/career">Open Career Coach <ArrowRight aria-hidden="true" /></Link>
+                        </Button>
+                    </section>
+                    <TargetCoverage />
+                </div>
+            )}
 
             {/* Profile Calibration Alert */}
             {needsCalibration && !isWarningIgnored && !loading && (
@@ -120,22 +139,24 @@ export default function DashboardPage() {
             )}
 
             {/* Welcome Header */}
-            <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, ease: LeicaBezier }}
-                className="mb-12 md:mb-16"
-            >
-                <p className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text/40 mb-3">
-                    Prism Pro — Resume Intelligence
-                </p>
-                <h1 className="text-4xl md:text-5xl font-serif-italic text-app-text tracking-tight">
-                    {userName ? `Welcome back, ${userName}.` : 'Welcome back.'}
-                </h1>
-                <p className="mt-4 text-sm text-app-text/60 font-medium max-w-xl">
-                    Your resume workspace. Review content suggestions separately from document checks; neither predicts a hiring outcome.
-                </p>
-            </motion.div>
+            {!careerWorkspaceEnabled && (
+                <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, ease: LeicaBezier }}
+                    className="mb-12 md:mb-16"
+                >
+                    <p className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text/40 mb-3">
+                        Prism Pro — Resume Intelligence
+                    </p>
+                    <h1 className="text-4xl md:text-5xl font-serif-italic text-app-text tracking-tight">
+                        {userName ? `Welcome back, ${userName}.` : 'Welcome back.'}
+                    </h1>
+                    <p className="mt-4 text-sm text-app-text/60 font-medium max-w-xl">
+                        Your resume workspace. Review content suggestions separately from document checks; neither predicts a hiring outcome.
+                    </p>
+                </motion.div>
+            )}
 
             {/* Primary Action Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6 md:gap-8 mb-20">
@@ -181,30 +202,32 @@ export default function DashboardPage() {
             </div>
 
             {/* Quick-start hint */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, ease: LeicaBezier, delay: 0.5 }}
-                className="border border-app-text/5 bg-app-card/20 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center gap-6 rounded-sm"
-            >
-                <div className="w-10 h-10 border border-app-text/10 flex items-center justify-center bg-app-bg text-app-text/40 shrink-0 rounded-sm">
-                    <Zap className="w-5 h-5" />
-                </div>
-                <div className="flex-1">
-                    <p className="text-xs font-extrabold uppercase tracking-widest text-app-text mb-1">
-                        New here? Start with Resume Polish.
-                    </p>
-                    <p className="text-xs text-app-text/50 font-medium leading-relaxed">
-                        Upload your current resume, review its content and document findings, then use Tailor to compare it with a target job description.
-                    </p>
-                </div>
-                <Link
-                    href="/dashboard/resume"
-                    className="shrink-0 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider border border-app-text/20 px-4 py-2 hover:bg-app-text hover:text-app-bg transition-all duration-500 rounded-sm text-app-text"
+            {!careerWorkspaceEnabled && (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.8, ease: LeicaBezier, delay: 0.5 }}
+                    className="border border-app-text/5 bg-app-card/20 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center gap-6 rounded-sm"
                 >
-                    Get Started <ArrowRight className="w-3 h-3" />
-                </Link>
-            </motion.div>
+                    <div className="w-10 h-10 border border-app-text/10 flex items-center justify-center bg-app-bg text-app-text/40 shrink-0 rounded-sm">
+                        <Zap className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1">
+                        <p className="text-xs font-extrabold uppercase tracking-widest text-app-text mb-1">
+                            New here? Start with Resume Polish.
+                        </p>
+                        <p className="text-xs text-app-text/50 font-medium leading-relaxed">
+                            Upload your current resume, review its content and document findings, then use Tailor to compare it with a target job description.
+                        </p>
+                    </div>
+                    <Link
+                        href="/dashboard/resume"
+                        className="shrink-0 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider border border-app-text/20 px-4 py-2 hover:bg-app-text hover:text-app-bg transition-all duration-500 rounded-sm text-app-text"
+                    >
+                        Get Started <ArrowRight className="w-3 h-3" />
+                    </Link>
+                </motion.div>
+            )}
 
             <footer className="mt-32 pt-16 border-t border-app-text/10 flex flex-col sm:flex-row gap-4 justify-between items-center text-center sm:text-left">
                 <p className="text-xs font-mono text-app-text/40 tracking-[0.2em] uppercase font-medium">Prism Pro — Recruiter-Grade Resume Intelligence</p>
