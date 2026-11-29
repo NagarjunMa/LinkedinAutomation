@@ -721,6 +721,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/applications/{application_id}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Application Submission
+         * @description Read the owner's original submission context and currently available artifacts.
+         */
+        get: operations["get_application_submission_api_v1_jobs_applications__application_id__submission_get"];
+        /**
+         * Link Application Submission
+         * @description Record one immutable submission from an exact grounded résumé version.
+         */
+        put: operations["link_application_submission_api_v1_jobs_applications__application_id__submission_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/applications/{job_id}/apply": {
         parameters: {
             query?: never;
@@ -1234,6 +1258,44 @@ export interface components {
          * @enum {string}
          */
         ApplicationStatus: "interested" | "pending" | "want_to_apply" | "maybe_later" | "not_interested" | "applied" | "interview_scheduled" | "interviewed" | "rejected" | "hired";
+        /** ApplicationSubmission */
+        ApplicationSubmission: {
+            /** Application Id */
+            application_id: number;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /** Company */
+            company: string;
+            /** Evidence Revisions */
+            evidence_revisions?: components["schemas"]["EvidenceRevisionRef"][];
+            /** Jd Evaluation Id */
+            jd_evaluation_id: string;
+            job_description: components["schemas"]["SourceRef"];
+            /** Job Description Text */
+            job_description_text?: string | null;
+            /** Job Title */
+            job_title: string;
+            preparation?: components["schemas"]["SavedCareerPreparation"] | null;
+            /** Preparation Version */
+            preparation_version?: number | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            resume?: components["schemas"]["ResumeDocumentJSON"] | null;
+            /** Resume Version Id */
+            resume_version_id: string;
+            /** Target Id */
+            target_id: string;
+            /** Target Role */
+            target_role: string | null;
+            /** Target Seniority */
+            target_seniority: string | null;
+        };
         /** ApplyTailorRequest */
         ApplyTailorRequest: {
             /** Accepted Changes */
@@ -2480,6 +2542,13 @@ export interface components {
             /** Suggestion */
             suggestion: string;
         };
+        /** LinkApplicationSubmission */
+        LinkApplicationSubmission: {
+            /** Preparation Version */
+            preparation_version?: number | null;
+            /** Resume Version Id */
+            resume_version_id: string;
+        };
         /** LinkedInCopyRequest */
         LinkedInCopyRequest: {
             selection: components["schemas"]["LinkedInRecommendationSelection"];
@@ -2837,6 +2906,23 @@ export interface components {
             grounded_evaluation_id?: string | null;
             grounded_review?: components["schemas"]["GroundedResumeReview"] | null;
             resume: components["schemas"]["ResumeListItem"];
+        };
+        /** ResumeDocumentJSON */
+        ResumeDocumentJSON: {
+            /** Certifications */
+            certifications?: string[];
+            contact: components["schemas"]["Contact"];
+            /** Education */
+            education?: components["schemas"]["EducationEntry"][];
+            /** Experience */
+            experience?: components["schemas"]["ExperienceEntry"][];
+            /** Projects */
+            projects?: components["schemas"]["ProjectEntry"][];
+            /** Raw Text */
+            raw_text: string;
+            skills?: components["schemas"]["Skills"];
+            /** Summary */
+            summary?: string | null;
         };
         /** ResumeEvaluationResponse */
         ResumeEvaluationResponse: {
@@ -3370,6 +3456,11 @@ export interface components {
             grounded_requirements?: {
                 [key: string]: components["schemas"]["JDRequirementRef"][];
             } | null;
+            /**
+             * Is Grounded
+             * @default false
+             */
+            is_grounded?: boolean;
             /** Match Score */
             match_score?: number | null;
             /** Resume Document Id */
@@ -3405,6 +3496,11 @@ export interface components {
             country_hint?: string | null;
             /** Created At */
             created_at?: string | null;
+            /**
+             * Is Grounded
+             * @default false
+             */
+            is_grounded?: boolean;
             /** Match Score */
             match_score?: number | null;
             /** Resume Document Id */
@@ -6221,6 +6317,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_application_submission_api_v1_jobs_applications__application_id__submission_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationSubmission"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_application_submission_api_v1_jobs_applications__application_id__submission_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkApplicationSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationSubmission"];
                 };
             };
             /** @description Validation Error */

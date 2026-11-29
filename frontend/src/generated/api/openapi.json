@@ -126,6 +126,148 @@
         "title": "ApplicationStatus",
         "type": "string"
       },
+      "ApplicationSubmission": {
+        "additionalProperties": false,
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "availability": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Availability",
+            "type": "string"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "evidence_revisions": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRevisionRef"
+            },
+            "title": "Evidence Revisions",
+            "type": "array"
+          },
+          "jd_evaluation_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Jd Evaluation Id",
+            "type": "string"
+          },
+          "job_description": {
+            "$ref": "#/components/schemas/SourceRef"
+          },
+          "job_description_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description Text"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "preparation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedCareerPreparation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preparation_version": {
+            "anyOf": [
+              {
+                "maximum": 2147483647,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparation Version"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeDocumentJSON"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resume_version_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Resume Version Id",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Role"
+          },
+          "target_seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Seniority"
+          }
+        },
+        "required": [
+          "resume_version_id",
+          "company",
+          "job_title",
+          "target_id",
+          "target_role",
+          "target_seniority",
+          "job_description",
+          "jd_evaluation_id",
+          "application_id",
+          "recorded_at",
+          "availability"
+        ],
+        "title": "ApplicationSubmission",
+        "type": "object"
+      },
       "ApplyTailorRequest": {
         "properties": {
           "accepted_changes": {
@@ -4452,6 +4594,36 @@
         "title": "LearningStep",
         "type": "object"
       },
+      "LinkApplicationSubmission": {
+        "additionalProperties": false,
+        "properties": {
+          "preparation_version": {
+            "anyOf": [
+              {
+                "maximum": 2147483647,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparation Version"
+          },
+          "resume_version_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "title": "Resume Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_version_id"
+        ],
+        "title": "LinkApplicationSubmission",
+        "type": "object"
+      },
       "LinkedInCopyRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5760,6 +5932,65 @@
           "evaluation"
         ],
         "title": "ResumeDetailResponse",
+        "type": "object"
+      },
+      "ResumeDocumentJSON": {
+        "properties": {
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationEntry"
+            },
+            "title": "Education",
+            "type": "array"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntry"
+            },
+            "title": "Experience",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectEntry"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "raw_text": {
+            "title": "Raw Text",
+            "type": "string"
+          },
+          "skills": {
+            "$ref": "#/components/schemas/Skills"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "contact",
+          "raw_text"
+        ],
+        "title": "ResumeDocumentJSON",
         "type": "object"
       },
       "ResumeEvaluationResponse": {
@@ -7586,6 +7817,11 @@
             ],
             "title": "Grounded Requirements"
           },
+          "is_grounded": {
+            "default": false,
+            "title": "Is Grounded",
+            "type": "boolean"
+          },
           "match_score": {
             "anyOf": [
               {
@@ -7734,6 +7970,11 @@
               }
             ],
             "title": "Created At"
+          },
+          "is_grounded": {
+            "default": false,
+            "title": "Is Grounded",
+            "type": "boolean"
           },
           "match_score": {
             "anyOf": [
@@ -13781,6 +14022,118 @@
           }
         ],
         "summary": "Update Application Status",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/applications/{application_id}/submission": {
+      "get": {
+        "description": "Read the owner's original submission context and currently available artifacts.",
+        "operationId": "get_application_submission_api_v1_jobs_applications__application_id__submission_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApplicationSubmission"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Application Submission Api V1 Jobs Applications  Application Id  Submission Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Application Submission",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "put": {
+        "description": "Record one immutable submission from an exact grounded résumé version.",
+        "operationId": "link_application_submission_api_v1_jobs_applications__application_id__submission_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkApplicationSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationSubmission"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Link Application Submission",
         "tags": [
           "jobs"
         ]

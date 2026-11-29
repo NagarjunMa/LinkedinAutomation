@@ -59,13 +59,21 @@ class CareerPreparationService:
         self.db.commit()
         return result
 
-    def get(self, version: int, *, review: bool = False) -> SavedCareerPreparation:
-        if review and not self.career.repo.lock_owner_for_insert():
+    def get(self, version: int, *, review: bool = False, lock: bool = False) -> SavedCareerPreparation:
+        lock = lock or review
+        if lock and not self.career.repo.lock_owner_for_insert():
             raise ResourceNotFoundError("Account not found")
-        row = self.db.scalar(self.versions.where(Version.version == version))
+        query = self.versions.where(Version.version == version)
+        row = self.db.scalar(query)
         if row is None:
             raise ResourceNotFoundError("Preparation version not found")
-        return self._view(row, review=review)
+        result = self._view(row, review=review, lock=lock)
+        # Acquire the preparation row lock after its source and evaluation locks.
+        if lock and not review and self.db.scalar(
+            query.with_only_columns(Version.version).with_for_update(read=True),
+        ) is None:
+            raise ResourceNotFoundError("Preparation version not found")
+        return result
 
     def _replay(self, row: Version, request: GenerateCareerPreparation) -> SavedCareerPreparation:
         if request.previous_version != (row.version - 1 or None):
@@ -87,7 +95,7 @@ class CareerPreparationService:
             raise ResourceConflictError("The saved job analysis changed.")
         return row
 
-    def _view(self, row: Version, *, review: bool = False) -> SavedCareerPreparation:
+    def _view(self, row: Version, *, review: bool = False, lock: bool = False) -> SavedCareerPreparation:
         cipher = career_cipher(scope="Career preparation")
         try:
             snapshot = CareerArtifactPreview.model_validate_json(open_private_text(cipher, row.ciphertext))
@@ -98,7 +106,7 @@ class CareerPreparationService:
         evaluation = self._context()
         if not self.career.repo.ready_resume(evaluation.resume_document_id):
             raise ResourceConflictError("The preparation résumé is unavailable.")
-        if review and self.career.repo.get_source(snapshot.jd_source, lock=True) is None:
+        if lock and self.career.repo.get_source(snapshot.jd_source, lock=True) is None:
             raise ResourceConflictError("The preparation job description changed.")
         entries = (snapshot.stories, snapshot.brief, snapshot.learning_plan)
         refs = {(item.evidence.evidence_id, item.evidence.revision)
@@ -107,7 +115,7 @@ class CareerPreparationService:
             refs.update((ref.evidence_id, ref.revision) for ref in (
                 story.context_evidence, story.constraint_evidence, story.result_evidence,
             ) if ref is not None)
-        if review:
+        if lock:
             try:
                 self.evidence.lock_eligible_revisions(refs)
             except InvalidOperationError:
@@ -119,7 +127,7 @@ class CareerPreparationService:
             snapshot.jd_source.source_id, snapshot.jd_source.source_version,
         ):
             raise ResourceConflictError("The preparation target changed.")
-        self._evaluation(lock=review, snapshot=snapshot)
+        self._evaluation(lock=lock, snapshot=snapshot)
         jd = self.career.repo.get_source(snapshot.jd_source)
         if jd is None or jd.content_sha256 != snapshot.jd_text_sha256:
             raise ResourceConflictError("The preparation job description changed.")
@@ -131,9 +139,9 @@ class CareerPreparationService:
         removed_blocks = 0
         for story in stories:
             removed_blocks += _redact_story(story, current)
+        if lock and not refs.issubset(current):
+            raise ResourceConflictError("Preparation evidence changed. Generate a new version to review.")
         if review:
-            if not refs.issubset(current):
-                raise ResourceConflictError("Preparation evidence changed. Generate a new version to review.")
             # Reload after the target lock so simultaneous reviews preserve the first timestamp.
             self.db.refresh(row, ["reviewed_at"])
             if row.reviewed_at is None:

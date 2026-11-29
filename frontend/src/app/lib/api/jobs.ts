@@ -130,13 +130,14 @@ export async function updateJobApplicationStatus(jobId: string, statusUpdate: Jo
     });
 }
 
-export async function fetchRecentApplications(limit: number = 5): Promise<RecentApplication[]> {
+export async function fetchRecentApplications(limit: number = 5, expectedUserId?: string): Promise<RecentApplication[]> {
     const url = `/api/v1/jobs/recent-applications?limit=${limit}`;
-    const data = await makeAPIRequest<RecentApplicationResponse[]>(url);
+    const data = await makeAPIRequest<RecentApplicationResponse[]>(url, { expectedUserId });
 
     // Map backend response to frontend interface
     return data.map((app) => ({
         id: String(app.id),
+        applicationId: typeof app.application_id === 'number' ? app.application_id : undefined,
         title: app.title ?? 'Unknown Position',
         company: app.company ?? 'Unknown Company',
         appliedAt: app.applied_date || '',
@@ -151,6 +152,6 @@ export async function fetchRecentApplications(limit: number = 5): Promise<Recent
     }));
 }
 
-export async function fetchJobDetails(jobId: string): Promise<JobApiResponse> {
-    return makeAPIRequest<JobApiResponse>(`/api/v1/jobs/${encodeURIComponent(jobId)}`);
+export async function fetchJobDetails(jobId: string, expectedUserId?: string): Promise<JobApiResponse> {
+    return makeAPIRequest<JobApiResponse>(`/api/v1/jobs/${encodeURIComponent(jobId)}`, { expectedUserId });
 }

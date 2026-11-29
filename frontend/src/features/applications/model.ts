@@ -9,6 +9,7 @@ export type ApplicationStatus =
 
 export interface TrackedApplication {
   id: string;
+  applicationId?: number;
   title: string;
   company: string;
   location: string;
@@ -31,6 +32,7 @@ export interface ApplicationStats {
 
 export interface ExtractedJobPayload {
   job_id?: string;
+  application_id?: number | null;
   id?: string;
   extracted_job?: {
     title?: string;
@@ -71,6 +73,7 @@ function deriveSource(source?: string): string {
 export function mapRecentApplication(app: RecentApplication): TrackedApplication {
   return {
     id: app.id,
+    applicationId: app.applicationId,
     title: app.title || 'Unknown Position',
     company: app.company || 'Unknown Company',
     location: app.location || 'Remote',
@@ -111,6 +114,7 @@ export function createExtractedApplication(job: ExtractedJobPayload): TrackedApp
 
   return {
     id: String(fallbackId),
+    applicationId: job.application_id ?? undefined,
     title: job.extracted_job?.title || job.title || 'Unknown Position',
     company: job.extracted_job?.company || job.company || 'Unknown Company',
     location: job.extracted_job?.location || job.location || 'Remote',

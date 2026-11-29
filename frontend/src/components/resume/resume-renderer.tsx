@@ -10,6 +10,7 @@ export interface ResumeRendererProps {
 }
 
 export function ResumeRenderer({ doc, flags = [], onBulletClick }: ResumeRendererProps) {
+  const certifications = doc.certifications ?? [];
   const flagByBullet = useMemo(() => {
     const m = new Map<string, BulletFlag[]>();
     for (const f of flags) m.set(f.bullet_id, [...(m.get(f.bullet_id) ?? []), f]);
@@ -41,7 +42,7 @@ export function ResumeRenderer({ doc, flags = [], onBulletClick }: ResumeRendere
             <div key={i} className="mb-3">
               <div className="flex justify-between text-sm font-semibold">
                 <span>{exp.role} — {exp.company}</span>
-                <span className="opacity-70">{exp.dates}</span>
+                <span className="opacity-70">{[exp.dates, exp.location].filter(Boolean).join(' · ')}</span>
               </div>
               <ul className="ml-4 mt-1">
                 {exp.bullets.map((b) => (
@@ -87,6 +88,8 @@ export function ResumeRenderer({ doc, flags = [], onBulletClick }: ResumeRendere
               <span className="font-semibold">{e.school}</span>
               {e.degree && <span> — {e.degree}</span>}
               {e.dates && <span className="opacity-70"> ({e.dates})</span>}
+              {e.location && <span className="opacity-70"> · {e.location}</span>}
+              {e.gpa && <span className="opacity-70"> · GPA {e.gpa}</span>}
             </div>
           ))}
         </section>
@@ -99,6 +102,15 @@ export function ResumeRenderer({ doc, flags = [], onBulletClick }: ResumeRendere
           {doc.skills.soft.length > 0 && (
             <p className="text-xs opacity-70 mt-1">{doc.skills.soft.join(' · ')}</p>
           )}
+        </section>
+      )}
+
+      {certifications.length > 0 && (
+        <section className="mt-4">
+          <h2 className="text-sm font-bold uppercase tracking-wide mb-1">Certifications</h2>
+          <ul className="ml-4 list-disc text-sm">
+            {certifications.map((certification, i) => <li key={i}>{certification}</li>)}
+          </ul>
         </section>
       )}
     </article>

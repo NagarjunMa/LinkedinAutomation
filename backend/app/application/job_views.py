@@ -28,6 +28,7 @@ def recent_application_response(
 ) -> dict[str, Any]:
     return {
         "id": job.id,
+        "application_id": application.id,
         "title": job.title,
         "company": job.company,
         "location": job.location or "Remote",

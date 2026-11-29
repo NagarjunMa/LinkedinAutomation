@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, Text, Boolean, ForeignKey, JSON, Float, Index, Date
+from sqlalchemy import Column, Integer, String, DateTime, Text, Boolean, ForeignKey, ForeignKeyConstraint, JSON, Float, Index, Date, func
 from sqlalchemy.orm import relationship
 from app.db.base_class import Base
 
@@ -146,3 +146,18 @@ class JobApplication(Base):
 # Composite indexes for efficient queries
 Index('idx_job_applications_user_status', JobApplication.user_id, JobApplication.application_status)
 Index('idx_job_applications_user_date', JobApplication.user_id, JobApplication.application_date.desc())
+
+
+class ApplicationSubmissionRow(Base):
+    __tablename__ = "application_submissions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "application_id"], ["job_applications.user_id", "job_applications.id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    user_id = Column(String(100), ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)
+    application_id = Column(Integer, primary_key=True)
+    ciphertext = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
