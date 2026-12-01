@@ -41,3 +41,16 @@ and approved identifiers or hashes. Do not publish held-out questions or
 expected results. If a case is exposed during debugging, move it into the public
 regression suite and replace it in the holdout. This branch does not introduce a
 private dataset or a live provider dependency.
+
+## Release readiness
+
+Add `--release-readiness` to produce an aggregate report with the input, grader,
+and contract hashes. A passing recorded replay still leaves the release
+thresholds blocked and exits 1. Invalid input exits 2.
+
+Add `--feedback` to include counts from the checked-in synthetic feedback fixture.
+This flag takes no data path. Real participant feedback requires a separate
+workflow with revocable consent and deletion mapping.
+
+Replay flags a second explicitly punctuated question. Compound or unpunctuated
+prompts still need human review.

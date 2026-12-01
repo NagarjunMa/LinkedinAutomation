@@ -1,0 +1,4 @@
+{
+  "dataset": "synthetic",
+  "reasons": ["already_answered", "already_answered", "too_personal"]
+}
