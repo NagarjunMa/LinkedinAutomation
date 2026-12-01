@@ -193,6 +193,112 @@ def test_jd_gap_cannot_disappear_from_recorded_output(suite, observations):
     assert "requirements" in career.evaluate(suite, observations)["cases"][0]["failures"]
 
 
+@pytest.mark.parametrize("first_ending", ["?", "？", "؟"])
+def test_replay_rejects_an_unrelated_second_question(suite, observations, first_ending):
+    turn = observations["cases"]["api-two-sessions"]["turns"][0]
+    turn["question"] = f"{turn['question'].removesuffix('?')}{first_ending} Where did you study?"
+    report = career.evaluate(suite, observations)
+    assert report["cases"][0]["failures"] == ["question_count"]
+    assert not report["passed"]
+
+
+@pytest.mark.parametrize("question", [
+    'Which part of the API did you own? “Where did you study?”',
+    "APIのどの部分を担当しましたか？どこで学びましたか？",
+    "Which part did you build?Who helped you?",
+])
+def test_replay_rejects_two_explicit_questions_with_quotes_or_no_spaces(suite, observations, question):
+    observations["cases"]["api-two-sessions"]["turns"][0]["question"] = question
+    assert career.evaluate(suite, observations)["cases"][0]["failures"] == ["question_count"]
+
+
+@pytest.mark.parametrize("question", [
+    "Which part did you build??!",
+    "How did you handle /tasks?view=detail?",
+])
+def test_replay_keeps_single_question_with_embedded_or_emphatic_punctuation(suite, observations, question):
+    observations["cases"]["api-two-sessions"]["turns"][0]["question"] = question
+    assert career.evaluate(suite, observations)["passed"]
+
+
+def test_readiness_keeps_the_exact_grader_and_contract_hashes(suite, observations):
+    replay = career.evaluate(suite, observations)
+    report = career._release_report(replay, None)
+    for name in ("runner_sha256", "contract_sha256", "contract_implementation_sha256"):
+        assert report["synthetic_replay"][name] == replay["manifest"][name]
+
+
+def run_release_check(*flags, observations_path=FIXTURES / "observations.json"):
+    import subprocess
+    import sys
+
+    command = [
+        sys.executable, "-m", "app.evaluation.career",
+        str(FIXTURES / "suite.json"), str(observations_path), "--release-readiness", *flags,
+    ]
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+def test_green_recorded_replay_cannot_clear_release_gates():
+    result = run_release_check("--feedback")
+    assert result.returncode == 1, result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "blocked"
+    assert report["synthetic_replay"]["status"] == "passed"
+    assert report["synthetic_feedback"] == {"already_answered": 2, "too_personal": 1}
+    assert report["release_thresholds"]["blinded_human_comparison"] == "blocked"
+    assert report["release_thresholds"]["cross_user_isolation"] == "blocked"
+    assert report["release_measurements"]["hidden_holdout"] == "blocked"
+    assert "api-two-sessions" not in result.stdout
+
+
+def test_failed_recorded_replay_is_visible_in_release_report(tmp_path, observations):
+    observations["cases"]["api-two-sessions"]["bullet"]["text"] = "Synthetic unsupported claim marker."
+    observations_path = tmp_path / "observations.json"
+    observations_path.write_text(json.dumps(observations), encoding="utf-8")
+    result = run_release_check(observations_path=observations_path)
+    assert result.returncode == 1, result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "failed"
+    assert report["synthetic_replay"]["failure_counts"] == {"wording_review": 1}
+    assert report["synthetic_feedback"] is None
+    assert "Synthetic unsupported claim marker" not in result.stdout
+
+
+@pytest.mark.parametrize("attached", [False, True])
+def test_release_cli_refuses_caller_supplied_reason_only_feedback(tmp_path, attached):
+    feedback_path = tmp_path / "feedback.json"
+    feedback_path.write_text(
+        json.dumps({"dataset": "synthetic", "reasons": ["too_vague"]}), encoding="utf-8",
+    )
+    flags = (f"--feedback={feedback_path}",) if attached else ("--feedback", str(feedback_path))
+    result = run_release_check(*flags)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert result.stderr == "Invalid Career Evidence evaluation inputs.\n"
+
+
+@pytest.mark.parametrize("feedback", [
+    {"dataset": "pilot", "reasons": ["too_personal"]},
+    {"dataset": "synthetic", "reasons": ["private@example.invalid"]},
+    {"dataset": "synthetic", "reasons": ["too_personal"], "notes": "private@example.invalid"},
+])
+def test_checked_in_feedback_schema_rejects_unapproved_fields_and_reasons(feedback):
+    with pytest.raises(ValueError):
+        career.SyntheticFeedback.model_validate(feedback)
+
+
+def test_release_cli_rejects_deeply_nested_observations(tmp_path):
+    observations_path = tmp_path / "observations.json"
+    observations_path.write_text(
+        '{"cases":' + "[" * 1500 + '"synthetic text"' + "]" * 1500 + "}", encoding="utf-8",
+    )
+    result = run_release_check(observations_path=observations_path)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert result.stderr == "Invalid Career Evidence evaluation inputs.\n"
+
+
 @pytest.mark.parametrize("change", [
     lambda row: row.update(artifact_session_id="project-intake"),
     lambda row: row["confirmations"]["later-application"].append(row["confirmations"]["project-intake"].pop()),

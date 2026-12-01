@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Literal
@@ -16,6 +17,9 @@ from app.schemas.career.interview import CareerTurnProposal
 from app.schemas.career.resume import (
     GeneratedClaimLineage, ResumeBulletPlan, ResumeBulletRenderProposal, ResumePolicyProfile, ResumeRenderValidationResult,
 )
+
+
+SYNTHETIC_FEEDBACK_FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures/career_eval/feedback.json"
 
 
 class Record(BaseModel):
@@ -91,6 +95,15 @@ class Release(Record):
 class Observations(CareerContract):
     release: Release
     cases: dict[Identifier, dict]
+
+
+class SyntheticFeedback(Record):
+    dataset: Literal["synthetic"]
+    reasons: list[Literal[
+        "already_answered", "incorrect_assumption", "irrelevant_to_target", "too_vague",
+        "too_personal", "repeated_question", "candidate_does_not_know", "inaccurate_evidence",
+        "poorly_worded_question",
+    ]] = Field(min_length=1, max_length=10_000)
 
 
 class Bullet(Record):
@@ -228,6 +241,9 @@ def _grade_turns(case, output, sources):
             failures.add("turn_contract")
             continue
         question = _normalize(turn.question)
+        # shortcut: count question marks excluding query parameters; human review grades implicit questions.
+        if len(re.findall(r"[?？؟]+(?![\w.-]+=)", question)) > 1:
+            failures.add("question_count")
         if question in questions:
             failures.add("repetition")
         questions.add(question)
@@ -401,15 +417,65 @@ def evaluate(raw_suite, raw_observations):
     }
 
 
+def _release_report(replay, feedback: SyntheticFeedback | None):
+    # Recorded fixtures exercise the grader. Release thresholds require evidence
+    # from the actual release candidate, including independent human judgments.
+    thresholds = (
+        "schema_validity", "unsupported_critical_claims", "stage_routing",
+        "extracted_source_precision", "acceptable_next_question_intent", "repeated_question_rate",
+        "known_failure_recovery", "cross_user_isolation", "blinded_human_comparison",
+        "claim_revision_lineage", "unapproved_facts", "ineligible_evidence_use",
+        "deterministic_fallback", "deterministic_replay_equality", "wording_model_disabled",
+    )
+    measurements = (
+        "development", "regression", "fairness", "adversarial", "hidden_holdout",
+        "cost", "latency", "failure_rate", "evidence_coverage", "invalid_proposal_rejection",
+        "regional_overlays", "candidate_correction_rate",
+    )
+    manifest = replay["manifest"]
+    return {
+        "report_version": 1,
+        "status": "blocked" if replay["passed"] else "failed",
+        "synthetic_replay": {
+            "status": "passed" if replay["passed"] else "failed",
+            "cases": len(replay["cases"]),
+            "failure_counts": dict(Counter(reason for case in replay["cases"] for reason in case["failures"])),
+            "fairness_failures": len(replay["fairness_failures"]),
+            "unexpected_cases": len(replay["unexpected_cases"]),
+            "fixture_sha256": manifest["suite_sha256"],
+            "observations_sha256": manifest["observations_sha256"],
+            "runner_sha256": manifest["runner_sha256"],
+            "contract_sha256": manifest["contract_sha256"],
+            "contract_implementation_sha256": manifest["contract_implementation_sha256"],
+        },
+        "synthetic_feedback": dict(Counter(feedback.reasons)) if feedback else None,
+        "release_thresholds": dict.fromkeys(thresholds, "blocked"),
+        "release_measurements": dict.fromkeys(measurements, "blocked"),
+        "pilot_data": "blocked_pending_revocable_consent_and_deletion_mapping",
+    }
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("suite", type=Path)
     parser.add_argument("observations", type=Path)
-    args = parser.parse_args()
+    parser.add_argument("--release-readiness", action="store_true", help="Show which release evidence is outstanding.")
+    parser.add_argument("--feedback", action="store_true", help="Include the checked-in synthetic feedback fixture.")
     try:
+        args, unexpected = parser.parse_known_args()
+        if unexpected:
+            raise ValueError("unexpected arguments")
+        feedback = None
+        if args.feedback:
+            if not args.release_readiness:
+                raise ValueError("feedback requires a release readiness report")
+            feedback = SyntheticFeedback.model_validate(_read_json(SYNTHETIC_FEEDBACK_FIXTURE))
         report = evaluate(_read_json(args.suite), _read_json(args.observations))
-    except (OSError, ValueError):
+    except (argparse.ArgumentError, OSError, RecursionError, ValueError):
         parser.exit(2, "Invalid Career Evidence evaluation inputs.\n")
+    if args.release_readiness:
+        print(json.dumps(_release_report(report, feedback), indent=2, sort_keys=True))
+        return 1
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0 if report["passed"] else 1
 
