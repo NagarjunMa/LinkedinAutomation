@@ -5605,6 +5605,186 @@
         "title": "PaginatedJobApplications",
         "type": "object"
       },
+      "PilotFeedback": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "save_feedback",
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "already_answered",
+              "incorrect_assumption",
+              "irrelevant_to_target",
+              "too_vague",
+              "too_personal",
+              "repeated_question",
+              "candidate_does_not_know",
+              "inaccurate_evidence",
+              "poorly_worded_question"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "revision",
+          "action",
+          "reason"
+        ],
+        "title": "PilotFeedback",
+        "type": "object"
+      },
+      "PilotOptIn": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "action": {
+            "const": "opt_in",
+            "title": "Action",
+            "type": "string"
+          },
+          "notice_version": {
+            "title": "Notice Version",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "revision",
+          "action",
+          "accepted",
+          "notice_version"
+        ],
+        "title": "PilotOptIn",
+        "type": "object"
+      },
+      "PilotRemoval": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "delete_feedback",
+              "revoke"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "revision",
+          "action"
+        ],
+        "title": "PilotRemoval",
+        "type": "object"
+      },
+      "PilotState": {
+        "properties": {
+          "consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consented At"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "notice_version": {
+            "title": "Notice Version",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "already_answered",
+                  "incorrect_assumption",
+                  "irrelevant_to_target",
+                  "too_vague",
+                  "too_personal",
+                  "repeated_question",
+                  "candidate_does_not_know",
+                  "inaccurate_evidence",
+                  "poorly_worded_question"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "notice_version",
+          "notice",
+          "revision",
+          "consented_at",
+          "reason"
+        ],
+        "title": "PilotState",
+        "type": "object"
+      },
       "Placeholder": {
         "properties": {
           "token": {
@@ -11331,6 +11511,194 @@
         "summary": "Preview Linkedin Review",
         "tags": [
           "linkedin-pdf"
+        ]
+      }
+    },
+    "/api/v1/career/pilot": {
+      "get": {
+        "operationId": "get_pilot_api_v1_career_pilot_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Pilot",
+        "tags": [
+          "career-pilot"
+        ]
+      },
+      "patch": {
+        "operationId": "change_pilot_api_v1_career_pilot_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "delete_feedback": "#/components/schemas/PilotRemoval",
+                    "opt_in": "#/components/schemas/PilotOptIn",
+                    "revoke": "#/components/schemas/PilotRemoval",
+                    "save_feedback": "#/components/schemas/PilotFeedback"
+                  },
+                  "propertyName": "action"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PilotOptIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PilotFeedback"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PilotRemoval"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Pilot",
+        "tags": [
+          "career-pilot"
         ]
       }
     },

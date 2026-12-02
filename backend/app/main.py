@@ -179,6 +179,7 @@ security_config = {
             '/api/v1/career/evidence': 48 * 1024,
             # Leave room for the maximum target labels encoded as JSON surrogate pairs.
             '/api/v1/career/targets': 128 * 1024,
+            '/api/v1/career/pilot': 1024,
             '/api/v1/public-preview/events': 1024,
             '/api/v1/resumes/upload': settings.MAX_UPLOAD_SIZE + 1024 * 1024,
             '/api/v1/career/linkedin-profiles': settings.MAX_UPLOAD_SIZE + 1024 * 1024,
@@ -188,6 +189,7 @@ security_config = {
             '/api/v1/career/sessions',
             '/api/v1/career/evidence',
             '/api/v1/career/targets',
+            '/api/v1/career/pilot',
             '/api/v1/career/linkedin-profiles',
             '/api/v1/public-preview/events',
         ],
