@@ -253,6 +253,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/career/pilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot */
+        get: operations["get_pilot_api_v1_career_pilot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Pilot */
+        patch: operations["change_pilot_api_v1_career_pilot_patch"];
+        trace?: never;
+    };
     "/api/v1/career/sessions": {
         parameters: {
             query?: never;
@@ -2807,6 +2825,58 @@ export interface components {
             /** Total Pages */
             total_pages: number;
         };
+        /** PilotFeedback */
+        PilotFeedback: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "save_feedback";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "already_answered" | "incorrect_assumption" | "irrelevant_to_target" | "too_vague" | "too_personal" | "repeated_question" | "candidate_does_not_know" | "inaccurate_evidence" | "poorly_worded_question";
+            /** Revision */
+            revision: string | null;
+        };
+        /** PilotOptIn */
+        PilotOptIn: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "opt_in";
+            /** Notice Version */
+            notice_version: string;
+            /** Revision */
+            revision: string | null;
+        };
+        /** PilotRemoval */
+        PilotRemoval: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "delete_feedback" | "revoke";
+            /** Revision */
+            revision: string | null;
+        };
+        /** PilotState */
+        PilotState: {
+            /** Consented At */
+            consented_at: string | null;
+            /** Notice */
+            notice: string;
+            /** Notice Version */
+            notice_version: string;
+            /** Reason */
+            reason: ("already_answered" | "incorrect_assumption" | "irrelevant_to_target" | "too_vague" | "too_personal" | "repeated_question" | "candidate_does_not_know" | "inaccurate_evidence" | "poorly_worded_question") | null;
+            /** Revision */
+            revision: string | null;
+        };
         /** Placeholder */
         Placeholder: {
             /** Token */
@@ -4782,6 +4852,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinkedInReviewPreview"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_pilot_api_v1_career_pilot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotState"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_pilot_api_v1_career_pilot_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PilotOptIn"] | components["schemas"]["PilotFeedback"] | components["schemas"]["PilotRemoval"];
+            };
+        };
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotState"];
                 };
             };
             /** @description Unprocessable Entity */

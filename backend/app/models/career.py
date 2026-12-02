@@ -1,10 +1,33 @@
-"""Career source snapshots and target lanes. PostgreSQL owns cross-row integrity."""
+"""Career source snapshots, target lanes, and pilot participation."""
+from typing import get_args
+
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint, func
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import DateTime, Integer, String, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import mapped_column
 
 from app.db.base_class import Base
+from app.schemas.career.pilot import PilotReason
+
+
+class CareerPilotRow(Base):
+    __tablename__ = "career_pilot"
+    __table_args__ = (
+        CheckConstraint(
+            "(notice_version IS NULL) = (consented_at IS NULL) AND (reason IS NULL OR consented_at IS NOT NULL)",
+            name="ck_career_pilot_consent",
+        ),
+        CheckConstraint(
+            "reason IN (" + ", ".join(repr(reason) for reason in get_args(PilotReason)) + ")",
+            name="ck_career_pilot_reason",
+        ),
+    )
+
+    user_id = mapped_column(String(100), ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)
+    revision = mapped_column(Uuid, nullable=False)
+    notice_version = mapped_column(String(32), nullable=True)
+    consented_at = mapped_column(DateTime(timezone=True), nullable=True)
+    reason = mapped_column(String(32), nullable=True)
 
 
 class CareerSourceRow(Base):
