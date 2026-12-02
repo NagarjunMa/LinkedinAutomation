@@ -322,9 +322,11 @@ async def suggest_grounded_wording(
             store=False, max_completion_tokens=160, response_format={"type": "json_object"},
         )
         response = await asyncio.wait_for(request, timeout=8)
-        raw = response.choices[0].message.content if response.choices else None
+        choices = getattr(response, "choices", None)
+        message = getattr(choices[0], "message", None) if isinstance(choices, list) and choices else None
+        raw = getattr(message, "content", None)
+        return validate_grounded_wording(bullet, raw if isinstance(raw, str) else None, templates=templates)
     except TimeoutError:
         return validate_grounded_wording(bullet, None, unavailable="model_timeout")
-    except (OpenAIError, OpenAIConfigurationError):
+    except (OpenAIError, OpenAIConfigurationError, json.JSONDecodeError, UnicodeError):
         return validate_grounded_wording(bullet, None)
-    return validate_grounded_wording(bullet, raw, templates=templates)

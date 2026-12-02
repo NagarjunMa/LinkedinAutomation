@@ -35,7 +35,8 @@ from app.services.credits.ledger import get_balance, grant_monthly
 pytestmark = pytest.mark.postgres
 
 
-def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database, monkeypatch):
+@pytest.mark.parametrize("change", ["mark_private", "confirm"], ids=["private", "superseded"])
+def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database, monkeypatch, change):
     engine, config = migrated_database
     command.upgrade(config, "head")
     owner, peer, document_id, version_id, review_id, jd_id = (str(uuid4()) for _ in range(6))
@@ -184,6 +185,7 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
             assert detail["accepted_change_count"] == 1
             assert detail["grounded_claims"][0]["evidence_revisions"] == choice["evidence"]
             assert client.get(library, headers=peer_headers).status_code == 404
+            assert client.post(library + "/download", headers=peer_headers, json={}).status_code == 404
             grant_monthly(db, owner, 3)
             db.commit()
             downloaded = client.post(library + "/download", headers=owner_headers, json={})
@@ -226,7 +228,7 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
             review = read_review(review_service, *args)
             with Session(engine) as writer:
                 EvidenceService(writer, owner).decide(confirmed.evidence_id, EvidenceDecisionInput(
-                    revision=confirmed.revision, action="mark_private",
+                    revision=confirmed.revision, action=change,
                 ))
             return review
 
@@ -235,7 +237,14 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
             with pytest.raises(ResourceConflictError, match="Evidence changed"):
                 service.preview_grounded(**request, user_id=owner)
 
-        assert not service.preview_grounded(**request, user_id=owner).bullets
+        current = service.preview_grounded(**request, user_id=owner)
+        if change == "mark_private":
+            assert not current.bullets
+        else:
+            [updated] = current.bullets
+            assert [(ref.evidence_id, ref.revision) for ref in updated.plan.evidence_revisions] == [
+                (confirmed.evidence_id, confirmed.revision + 1),
+            ]
         db.rollback()
         with client:
             assert client.get(library, headers=owner_headers).status_code == 409

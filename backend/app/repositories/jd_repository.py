@@ -23,9 +23,6 @@ class JDEvaluationRepository:
         ).execution_options(populate_existing=True)
         return self.session.scalar(query.with_for_update(read=True) if lock else query)
 
-    def get(self, evaluation_id: str | None) -> JDEvaluation | None:
-        return self.session.get(JDEvaluation, evaluation_id) if evaluation_id else None
-
     def add(self, evaluation: JDEvaluation) -> None:
         self.session.add(evaluation)
 

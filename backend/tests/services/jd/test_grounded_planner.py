@@ -90,10 +90,14 @@ async def test_wording_is_accepted_only_when_it_matches_an_approved_variant(monk
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
 
+    import httpx
+    from openai import AsyncOpenAI, OpenAIError
+
     from app.application.grounded_tailor import (
         GroundedTailorBullet, suggest_grounded_wording, validate_grounded_wording, wording_options,
     )
     from app.core.config import settings
+    from app.core.openai_client import ModelRuntime
     from app.schemas.career.resume import ResumeBulletPlan
 
     ref = EvidenceRevisionRef(evidence_id="candidate", revision=2)
@@ -127,3 +131,40 @@ async def test_wording_is_accepted_only_when_it_matches_an_approved_variant(monk
     provider.create.assert_awaited_once()
     assert provider.create.await_args.kwargs["store"] is False
     assert "deployments" not in str(provider.create.await_args) and "Python" not in str(provider.create.await_args)
+
+    for response in (
+        SimpleNamespace(choices=[SimpleNamespace(message=None)]),
+        SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content={"unexpected": "shape"}))]),
+        SimpleNamespace(choices={"unexpected": "shape"}),
+        SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="\ud800"))]),
+    ):
+        provider.create.reset_mock()
+        provider.create.return_value = response
+        option, validation = await suggest_grounded_wording(bullet, fake_model)
+        assert option == "safe" and validation.used_fallback and not validation.accepted
+        assert validation.reason_codes == ["model_unavailable", "safe_render_used"]
+        provider.create.assert_awaited_once()
+
+    for failure, expected in ((TimeoutError(), "model_timeout"), (OpenAIError("synthetic"), "model_unavailable")):
+        provider.create.reset_mock()
+        provider.create.side_effect = failure
+        option, validation = await suggest_grounded_wording(bullet, fake_model)
+        assert option == "safe" and validation.used_fallback and not validation.accepted
+        assert validation.reason_codes == [expected, "safe_render_used"]
+        provider.create.assert_awaited_once()
+
+    transport_calls = []
+
+    def malformed_json(request):
+        transport_calls.append(request)
+        return httpx.Response(200, headers={"Content-Type": "application/json"}, content=b'{"choices":')
+
+    async with AsyncOpenAI(
+        api_key="synthetic", base_url="https://provider.example/v1/",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(malformed_json)),
+    ) as client:
+        runtime = ModelRuntime(client_factory=lambda: client)
+        option, validation = await suggest_grounded_wording(bullet, runtime)
+    assert option == "safe" and validation.used_fallback and not validation.accepted
+    assert validation.reason_codes == ["model_unavailable", "safe_render_used"]
+    assert len(transport_calls) == 1
