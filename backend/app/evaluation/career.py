@@ -14,6 +14,7 @@ from app.schemas import career as contracts
 from app.schemas.career.common import CandidateStage, CareerContract, Identifier, Label, Sha256, SourceRef
 from app.schemas.career.evidence import CareerEvidenceItem, EvidenceRevisionRef
 from app.schemas.career.interview import CareerTurnProposal
+from app.schemas.career.pilot import PilotReason
 from app.schemas.career.resume import (
     GeneratedClaimLineage, ResumeBulletPlan, ResumeBulletRenderProposal, ResumePolicyProfile, ResumeRenderValidationResult,
 )
@@ -99,11 +100,7 @@ class Observations(CareerContract):
 
 class SyntheticFeedback(Record):
     dataset: Literal["synthetic"]
-    reasons: list[Literal[
-        "already_answered", "incorrect_assumption", "irrelevant_to_target", "too_vague",
-        "too_personal", "repeated_question", "candidate_does_not_know", "inaccurate_evidence",
-        "poorly_worded_question",
-    ]] = Field(min_length=1, max_length=10_000)
+    reasons: list[PilotReason] = Field(min_length=1, max_length=10_000)
 
 
 class Bullet(Record):

@@ -54,3 +54,24 @@ workflow with revocable consent and deletion mapping.
 
 Replay flags a second explicitly punctuated question. Compound or unpunctuated
 prompts still need human review.
+
+## Career Coach feedback pilot
+
+The signed-in participant can read and change their state at `/api/v1/career/pilot`.
+Opt-in requires an explicit acceptance of the current versioned notice. The
+pilot stores one current reason code per opted-in account. It collects no
+free text or copies of interviews, résumés, or evidence.
+
+Deleting feedback clears its reason and keeps the current consent. Revoking
+consent clears the reason, notice version, and consent time. The retained
+account key and opaque revision reject stale requests after revocation.
+Account deletion removes the row. No persistent report or export is created,
+so any reason totals must be computed from the current consenting rows.
+The offline release evaluator continues to accept its checked-in synthetic
+feedback fixture only.
+
+If the pilot table is empty, an operator can run the reviewed downgrade before
+restoring the previous backend image. Once a pilot row exists, recover with a
+backend build that recognizes the pilot migration and preserves consent
+revocation and feedback deletion. Startup requires the database revision to
+match the image's migration head. The downgrade refuses a nonempty table.
