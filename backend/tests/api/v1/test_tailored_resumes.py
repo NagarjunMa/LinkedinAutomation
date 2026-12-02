@@ -1,6 +1,8 @@
 import uuid
 from unittest.mock import patch
 
+import pytest
+
 
 def _seed_tailored_resume(db_session, user_id: str):
     from app.models.jd_evaluation import JDEvaluation
@@ -106,6 +108,24 @@ def test_tailored_resume_list_and_detail_are_user_scoped(
     assert detail["source_jd_text"] == "Senior backend engineer role at Acme."
     assert detail["extracted_requirements"]["company_name"] == "Acme"
     assert detail["accepted_changes"][0]["new_text"] == "Edited pointer."
+
+
+@pytest.mark.parametrize("same_owner", [False, True], ids=["other-account", "other-document"])
+def test_tailored_detail_omits_analysis_outside_the_saved_document(
+    client, auth_headers, db_session, test_user_id, same_owner,
+):
+    version = _seed_tailored_resume(db_session, test_user_id)
+    peer = _seed_tailored_resume(db_session, test_user_id if same_owner else "other-user")
+    version.jd_evaluation_id = peer.jd_evaluation_id
+    version.source_jd_text = None
+    db_session.commit()
+
+    response = client.get(f"/api/v1/tailored-resumes/{version.id}", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    detail = response.json()
+    assert detail["resume_json"]["contact"]["name"]
+    assert detail["source_jd_text"] is None
+    assert detail["extracted_requirements"] == detail["diff_plan"] == {}
 
 
 def test_tailored_resume_download_renders_json_debits_and_does_not_store_pdf(

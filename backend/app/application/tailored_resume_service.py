@@ -56,7 +56,10 @@ class TailoredResumeApplicationService:
     def get(self, version_id: str, user_id: str) -> TailoredResumeDetail:
         version, document = self._owned_version(version_id, user_id)
         artifact = LineageService(self.session, user_id).require_grounded_resume(version)
-        evaluation = self.evaluations.get(version.jd_evaluation_id)
+        evaluation = (self.evaluations.current_owned(version.jd_evaluation_id, user_id)
+                      if version.jd_evaluation_id else None)
+        if evaluation is not None and evaluation.resume_document_id != document.id:
+            evaluation = None
         return TailoredResumeDetail(
             **_list_item(version, document).model_dump(),
             resume_json=version.parsed_json,
