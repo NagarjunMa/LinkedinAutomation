@@ -893,3 +893,181 @@ test('claim defensibility keeps evidence and unknowns visible on desktop and mob
   await expect(panel.getByText('Eligible evidence unavailable')).toBeVisible();
   await expect(panel.getByRole('link', { name: /Evidence revision 2/ })).toHaveCount(0);
 });
+
+test('Career Coach pilot Settings requires consent and separates deletion from revocation', async ({ context, page }) => {
+  await seedResumeSession(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const consentedAt = '2026-12-02T05:00:00Z';
+  let state: components['schemas']['PilotState'] = {
+    notice: 'Share one optional feedback category for this pilot.',
+    notice_version: 'career-feedback-v1',
+    consented_at: null,
+    reason: null,
+    revision: null,
+  };
+  const changes: string[] = [];
+  await page.route(API + '/api/v1/**', route => route.fulfill({
+    json: new URL(route.request().url()).pathname === '/api/v1/jobs/recent-applications' ? [] : {},
+  }));
+  await page.route(API + '/api/v1/career/pilot', route => {
+    const request = route.request();
+    expect(request.headers().authorization).toBe('Bearer synthetic-resume-test-token');
+    if (request.method() === 'GET') return route.fulfill({ json: state });
+    expect(request.method()).toBe('PATCH');
+    const { action, ...payload } = request.postDataJSON();
+    expect(payload.revision).toBe(state.revision);
+    changes.push(action);
+    switch (action) {
+      case 'opt_in':
+        expect(payload).toEqual({ revision: null, accepted: true, notice_version: 'career-feedback-v1' });
+        state = { ...state, consented_at: consentedAt };
+        break;
+      case 'save_feedback':
+        expect(payload).toEqual({ revision: state.revision, reason: 'too_vague' });
+        state = { ...state, reason: 'too_vague' };
+        break;
+      case 'delete_feedback':
+        expect(payload).toEqual({ revision: state.revision });
+        state = { ...state, reason: null };
+        break;
+      case 'revoke':
+        expect(payload).toEqual({ revision: state.revision });
+        state = { ...state, consented_at: null, reason: null };
+        break;
+      default:
+        throw new Error('Unexpected pilot action');
+    }
+    state.revision = crypto.randomUUID();
+    return route.fulfill({ json: state });
+  });
+
+  await page.goto('/dashboard/settings');
+  const pilot = page.getByRole('region', { name: 'Career Coach pilot' });
+  const optIn = pilot.getByRole('button', { name: 'Opt in' });
+  const agreement = pilot.getByRole('checkbox', { name: 'I agree to participate in the Career Coach pilot' });
+  const category = pilot.getByRole('combobox', { name: 'Feedback category' });
+  await expect(pilot.getByText(state.notice)).toBeVisible();
+  await expect(optIn).toBeDisabled();
+  await expect(category).toHaveCount(0);
+  await agreement.focus();
+  await agreement.press('Space');
+  await optIn.click();
+  await expect(pilot.getByRole('status')).toHaveText('Pilot consent saved.');
+  await category.selectOption('too_vague');
+  await pilot.getByRole('button', { name: 'Save feedback' }).click();
+  await expect(pilot.getByRole('status')).toHaveText('Pilot feedback saved.');
+  await page.reload();
+  await expect(category).toHaveValue('too_vague');
+  expect(await pilot.evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
+
+  const remove = pilot.getByRole('button', { name: 'Delete feedback' });
+  await remove.click();
+  const deletion = page.getByRole('alertdialog', { name: 'Delete feedback?' });
+  await expect(deletion.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await deletion.getByRole('button', { name: 'Cancel' }).click();
+  expect(changes).toHaveLength(2);
+  await remove.click();
+  await deletion.getByRole('button', { name: 'Delete feedback' }).click();
+  await expect(pilot.getByRole('status')).toHaveText('Feedback deleted. You are still opted in.');
+  await page.reload();
+  await expect(category).toHaveValue('');
+  await category.selectOption('too_vague');
+  await pilot.getByRole('button', { name: 'Save feedback' }).click();
+  await expect(pilot.getByRole('status')).toHaveText('Pilot feedback saved.');
+
+  await pilot.getByRole('button', { name: 'Revoke consent' }).click();
+  await page.getByRole('alertdialog', { name: 'Revoke consent?' }).getByRole('button', { name: 'Revoke consent' }).click();
+  await expect(pilot.getByRole('status')).toHaveText('Consent revoked and feedback cleared.');
+  await page.reload();
+  await expect(optIn).toBeDisabled();
+  await expect(agreement).not.toBeChecked();
+  await expect(category).toHaveCount(0);
+  expect(changes).toEqual(['opt_in', 'save_feedback', 'delete_feedback', 'save_feedback', 'revoke']);
+});
+
+test('Career Coach pilot Settings reloads current state after a conflict without resubmitting', async ({ context, page }) => {
+  await seedResumeSession(context);
+  const version = 'career-feedback-v1';
+  let revision: string | null = null;
+  let failedRead = false;
+  let patchCount = 0;
+  await page.route(API + '/api/v1/**', route => route.fulfill({
+    json: new URL(route.request().url()).pathname === '/api/v1/jobs/recent-applications' ? [] : {},
+  }));
+  await page.route(API + '/api/v1/career/pilot', route => {
+    if (route.request().method() === 'PATCH') {
+      patchCount++;
+      revision = crypto.randomUUID();
+      return route.fulfill({ status: 409, json: { detail: 'Unsafe diagnostic sentinel' } });
+    }
+    if (failedRead) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: { notice_version: version, notice: 'Pilot notice ' + version,
+      consented_at: null, reason: null, revision } });
+  });
+
+  await page.goto('/dashboard/settings');
+  const pilot = page.getByRole('region', { name: 'Career Coach pilot' });
+  const agreement = pilot.getByRole('checkbox', { name: 'I agree to participate in the Career Coach pilot' });
+  await agreement.check();
+  failedRead = true;
+  await pilot.getByRole('button', { name: 'Opt in' }).click();
+  await expect(pilot.getByRole('alert')).toHaveText('Pilot settings changed. Reload them before trying again.');
+  await expect(pilot.getByText('Unsafe diagnostic sentinel')).toHaveCount(0);
+  const reload = pilot.getByRole('button', { name: 'Reload pilot settings' });
+  await reload.click();
+  await expect(pilot.getByRole('alert')).toHaveText('Could not load pilot settings.');
+  failedRead = false;
+  await reload.click();
+  await expect(pilot.getByRole('button', { name: 'Clear previous pilot data' })).toBeEnabled();
+  await expect(agreement).not.toBeChecked();
+  await expect(pilot.getByRole('button', { name: 'Opt in' })).toBeDisabled();
+  expect(patchCount).toBe(1);
+});
+
+test('Career Coach pilot Settings can clear prior consent without accepting a new notice', async ({ context, page }) => {
+  await seedResumeSession(context);
+  const revision = crypto.randomUUID();
+  let noticeVersion = 'career-feedback-v1';
+  let priorData = true;
+  const attempts: unknown[] = [];
+  await page.route(API + '/api/v1/**', route => route.fulfill({
+    json: new URL(route.request().url()).pathname === '/api/v1/jobs/recent-applications' ? [] : {},
+  }));
+  await page.route(API + '/api/v1/career/pilot', route => {
+    const request = route.request();
+    if (request.method() === 'PATCH') {
+      const change = request.postDataJSON();
+      attempts.push(change);
+      if (change.action === 'opt_in') {
+        noticeVersion = 'career-feedback-v2';
+        return route.fulfill({ status: 422, json: {} });
+      }
+      expect(change).toEqual({ action: 'revoke', revision });
+      priorData = false;
+    }
+    return route.fulfill({ json: { notice_version: noticeVersion, notice: 'Pilot notice ' + noticeVersion,
+      consented_at: null, reason: null, revision: priorData ? revision : crypto.randomUUID() } });
+  });
+
+  await page.goto('/dashboard/settings');
+  const pilot = page.getByRole('region', { name: 'Career Coach pilot' });
+  const agreement = pilot.getByRole('checkbox', { name: 'I agree to participate in the Career Coach pilot' });
+  await agreement.check();
+  await pilot.getByRole('button', { name: 'Opt in' }).click();
+  await expect(pilot.getByRole('alert')).toHaveText('Could not confirm the pilot change. Reload settings before trying again.');
+  await pilot.getByRole('button', { name: 'Reload pilot settings' }).click();
+  await expect(pilot.getByText('Pilot notice career-feedback-v2')).toBeVisible();
+  await expect(agreement).not.toBeChecked();
+  const clearLabel = 'Clear previous pilot data';
+  const clear = pilot.getByRole('button', { name: clearLabel });
+  await expect(clear).toBeEnabled();
+  await clear.click();
+  await page.getByRole('alertdialog', { name: clearLabel + '?' }).getByRole('button', { name: clearLabel }).click();
+  await expect(pilot.getByRole('status')).toHaveText('Previous pilot consent and feedback cleared.');
+  await expect(agreement).not.toBeChecked();
+  expect(priorData).toBe(false);
+  expect(attempts).toEqual([
+    { action: 'opt_in', accepted: true, notice_version: 'career-feedback-v1', revision },
+    { action: 'revoke', revision },
+  ]);
+});
