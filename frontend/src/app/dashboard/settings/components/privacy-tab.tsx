@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Shield } from "lucide-react"
 import { profileApi } from '@/app/lib/api/profile'
 import { useAuth } from '@/contexts/auth-context'
+import PilotCard from './pilot-card'
 
 interface PrivacyTabProps {
     userId: string
@@ -125,6 +126,7 @@ function PrivacyTab({ userId }: PrivacyTabProps) {
                     </div>
                 </CardContent>
             </Card>
+            <PilotCard userId={userId} />
         </div>
     )
 }
