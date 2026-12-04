@@ -705,7 +705,7 @@ test('profile preferences leave unrelated legacy values untouched', async ({ con
         submitted = request.postDataJSON();
         return route.fulfill({ json: { desired_roles: ['QA Engineer'], preferred_locations: preferredLocations } });
       case '/api/v1/resumes/list':
-        return route.fulfill({ json: { resumes: [], total_count: 0 } });
+        return route.fulfill({ json: { resumes: [], total_count: 0, totalCount: 0 } });
       case '/api/v1/jobs/recent-applications':
       case '/api/v1/tailored-resumes':
         return route.fulfill({ json: [] });
@@ -720,6 +720,55 @@ test('profile preferences leave unrelated legacy values untouched', async ({ con
   await page.getByRole('button', { name: 'Commit Changes' }).click();
   await expect(page.getByText('Preferences updated successfully')).toBeVisible();
   expect(submitted).toEqual({ desired_roles: ['QA Engineer'] });
+});
+
+function profileResume(id: string, filename: string, primary: boolean): components['schemas']['ResumeListItem'] {
+  return {
+    id, resume_document_id: id, filename, original_filename: filename, file_size: 100, file_type: 'pdf',
+    uploaded_at: '2026-01-05T12:00:00Z', evaluation_status: 'pending', is_primary: primary, evaluation_result: null,
+  };
+}
+
+test('profile lists evaluated résumés without a combined score', async ({ context, page }) => {
+  await seedResumeSession(context);
+  const detailRequests: string[] = [];
+  const active = profileResume('prior-review', 'Reviewed.pdf', true);
+  active.evaluation_status = 'completed';
+  active.evaluation_result = {
+    id: 'evaluation-1', resume_id: active.id, resume_document_id: active.id,
+    overall_score: 87, readiness_label: 'minor_edits', parser_confidence: 'high',
+    score_breakdown: { content_quality: 87, role_fit: 87, evidence_strength: 87, recruiter_readability: 87 },
+    score_explanation: [], top_actions_before_applying: [], bullet_flags: [], format_issues: [],
+    ats_score: 80, ats_compliance_score: 80, content_quality_score: 87, experience_points_score: 87,
+    job_relevance_score: 87, quality_checks_score: 87, strengths: [], improvements: [],
+    ats_compatibility: 'good', detailed_feedback: null,
+    keyword_analysis: { relevant: [], missing: [], score: 87 }, created_at: null,
+  };
+  const archived = profileResume('older-review', 'Previous.pdf', false);
+  await context.route(`${API}/api/v1/**`, route => {
+    switch (new URL(route.request().url()).pathname) {
+      case '/api/v1/resumes/list':
+        return route.fulfill({ json: { resumes: [active, archived], total_count: 2, totalCount: 2 } });
+      case '/api/v1/resumes/prior-review':
+      case '/api/v1/resumes/older-review':
+        detailRequests.push(route.request().url());
+        return route.fulfill({ json: { evaluation: active.evaluation_result } });
+      case '/api/v1/tailored-resumes':
+      case '/api/v1/jobs/recent-applications':
+        return route.fulfill({ json: [] });
+      default:
+        return route.fulfill({ json: {} });
+    }
+  });
+  await page.goto('/dashboard/profile');
+  const row = page.getByRole('row').filter({ hasText: 'Reviewed.pdf' });
+  await expect(row).toBeVisible();
+  await expect.soft(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  const previous = page.getByRole('row').filter({ hasText: 'Previous.pdf' });
+  await expect(previous.getByRole('cell', { name: 'Archived' })).toBeVisible();
+  expect(detailRequests).toEqual([]);
+  await expect(page.getByRole('columnheader', { name: /score/i })).toHaveCount(0);
+  await expect(row).not.toContainText('87.0');
 });
 
 test('profile keeps the preference draft and latest résumé list after an upload', async ({ context, page }) => {
@@ -740,9 +789,9 @@ test('profile keeps the preference draft and latest résumé list after an uploa
         if (!uploaded) {
           staleReads++;
           await staleRead;
-          return route.fulfill({ json: { resumes: [], total_count: 0 }, headers: { 'x-qa-snapshot': 'before-upload' } });
+          return route.fulfill({ json: { resumes: [], total_count: 0, totalCount: 0 }, headers: { 'x-qa-snapshot': 'before-upload' } });
         }
-        return route.fulfill({ json: { resumes: [{ id: 'qa-upload', original_filename: 'qa-upload.pdf' }], total_count: 1 } });
+        return route.fulfill({ json: { resumes: [profileResume('qa-upload', 'qa-upload.pdf', true)], total_count: 1, totalCount: 1 } });
       case '/api/v1/jobs/recent-applications':
       case '/api/v1/tailored-resumes':
         return route.fulfill({ json: [] });
