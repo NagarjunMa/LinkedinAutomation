@@ -24,7 +24,7 @@ import { JobPreferences, ProfileData } from './types';
 import { useAuth } from '@/contexts/auth-context';
 import { profileApi } from '@/app/lib/api/profile';
 import { resumeApi } from '@/app/lib/api/resume';
-import { ResumeFile } from '@/app/lib/api/types';
+import { resumeV2Api } from '@/app/lib/api/resume-v2';
 import type { components } from '@/generated/api/types';
 import { TailoredResumeLibrary } from '@/components/tailored-resumes/library';
 import { useToast } from "@/components/ui/use-toast";
@@ -76,16 +76,15 @@ function AccountProfile({ userId }: { userId: string }) {
   const fetchData = useCallback(async (loadPreferences = true) => {
     const load = ++latestLoad.current;
     if (loadPreferences) setLoading(true);
-    const resumes = resumeApi.listResumes().then(resumeData => {
+    const resumes = resumeV2Api.list().then(resumeData => {
       if (load !== latestLoad.current) return;
       setData(prev => ({
         ...prev,
-        resumes: resumeData.resumes.map((r: ResumeFile) => ({
+        resumes: resumeData.resumes.map((r) => ({
           id: r.id,
           fileName: r.filename,
-          uploadDate: new Date(r.uploaded_at).toLocaleDateString(),
-          score: r.evaluation_result?.overall_score || 0,
-          isActive: r.is_primary || false,
+          uploadDate: r.uploaded_at ? new Date(r.uploaded_at).toLocaleDateString() : 'Date unavailable',
+          isActive: r.is_primary,
         })),
       }));
     }).catch(error => {
@@ -478,7 +477,6 @@ function AccountProfile({ userId }: { userId: string }) {
                   <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Version ID</th>
                   <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Asset Name</th>
                   <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Timestamp</th>
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">AI Score</th>
                   <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40 text-right">Status</th>
                   <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40 w-12"></th>
                 </tr>
@@ -486,10 +484,10 @@ function AccountProfile({ userId }: { userId: string }) {
               <tbody>
                 {data.resumes.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-[10px] uppercase tracking-widest text-foreground/40">No resumes found</td>
+                    <td colSpan={5} className="py-8 text-center text-[10px] uppercase tracking-widest text-foreground/40">No resumes found</td>
                   </tr>
                 ) : (
-                  data.resumes.map((resume, idx) => (
+                  data.resumes.map((resume) => (
                     <tr
                       key={resume.id}
                       className={`border-b border-foreground/5 hover:bg-card/40 dark:hover:bg-card/20 transition-colors group ${resume.isActive ? 'bg-card/20 dark:bg-card/10' : ''}`}
@@ -500,19 +498,6 @@ function AccountProfile({ userId }: { userId: string }) {
                         <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" />
                       </td>
                       <td className="py-5 px-6 font-mono text-xs text-foreground/40">{resume.uploadDate}</td>
-                      <td className="py-5 px-6">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-bold">{resume.score.toFixed(1)}</span>
-                          <div className="w-16 h-1 bg-foreground/5 rounded-full overflow-hidden hidden sm:block">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${resume.score}%` }}
-                              transition={{ duration: 1, ease: LeicaBezier, delay: 0.8 + (idx * 0.1) }}
-                              className="h-full bg-foreground/40"
-                            />
-                          </div>
-                        </div>
-                      </td>
                       <td className="py-5 px-6 text-right">
                         {resume.isActive ? (
                           <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-widest font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-sm">

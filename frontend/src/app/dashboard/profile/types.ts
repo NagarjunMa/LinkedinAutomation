@@ -8,7 +8,6 @@ export interface ResumeVersion {
     id: string;
     fileName: string;
     uploadDate: string;
-    score: number;
     isActive: boolean;
 }
 
