@@ -3,7 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -16,7 +16,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.application.career_service import CareerApplicationService
-from app.application.errors import ResourceConflictError, ResourceNotFoundError
+from app.application.errors import ExternalServiceError, ResourceConflictError, ResourceNotFoundError
 from app.application.evidence_service import EvidenceService
 from app.application.jd_service import JDTailoringApplicationService
 from app.application.resume_service import ResumeApplicationService
@@ -29,6 +29,7 @@ from app.models.resume_document import ResumeDocument, ResumeVersion
 from app.models.resume_evaluation_v2 import ResumeEvaluationV2
 from app.models.user import User
 from app.schemas.career.evidence import EvidenceDecisionInput, EvidenceProposal
+from app.schemas.jd import DiffPlan, JDExtraction
 from app.schemas.career.persistence import CareerSourceCreate, CareerTargetInput
 from app.services.credits.ledger import get_balance, grant_monthly
 
@@ -158,6 +159,45 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
             assert client.post(endpoint + "/preview", json=body, headers=peer_headers).status_code == 404
             assert client.post(endpoint + "/preview", json=body).status_code == 401
             saved_context = {key: value for key, value in body.items() if key != "evaluation_id"}
+            # Start the browser flow with the original reviewed document and no JD analysis.
+            db.delete(db.get(JDEvaluation, jd_id))
+            db.commit()
+            assert client.post(endpoint + "/preview", json=saved_context, headers=owner_headers).status_code == 412
+            def analyze(headers=owner_headers, context=saved_context):
+                return client.post("/api/v1/jd/analyze/saved-target", json=context, headers=headers)
+
+            assert analyze(peer_headers).status_code == 404
+            assert analyze(context={**saved_context, "review_id": original_review_id}).status_code == 409
+            assert analyze().status_code == 402
+            grant_monthly(db, owner, 2)
+            db.commit()
+            extractor = AsyncMock(return_value=JDExtraction.model_validate(extraction))
+            tailor = AsyncMock(return_value=DiffPlan(
+                match_score=0, must_have_coverage_found=[], must_have_coverage_missing=[],
+                good_to_have_coverage_found=[], good_to_have_coverage_missing=[], bullets=[],
+            ))
+            monkeypatch.setattr("app.application.jd_service.extract_jd_requirements", extractor)
+            monkeypatch.setattr("app.application.jd_service.tailor_resume_to_jd", tailor)
+            async def unavailable(*args, **kwargs):
+                with Session(engine) as observer:
+                    assert get_balance(observer, owner) == 0
+                raise ExternalServiceError("Synthetic provider failure")
+
+            extractor.side_effect = unavailable
+            assert analyze().status_code == 503
+            assert get_balance(db, owner) == 2
+            extractor.reset_mock(side_effect=True)
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                responses = [task.result(timeout=20) for task in (workers.submit(analyze), workers.submit(analyze))]
+            assert 200 in [r.status_code for r in responses], [r.text for r in responses]
+            assert all(r.status_code in {200, 429} for r in responses)
+            jd_id = next(r.json()["evaluation_id"] for r in responses if r.status_code == 200)
+            assert analyze().json() == {"evaluation_id": jd_id}
+            extractor.assert_awaited_once()
+            assert extractor.await_args.args == (jd_text,)
+            tailor.assert_awaited_once()
+            assert get_balance(db, owner) == 0
+            body["evaluation_id"] = request["evaluation_id"] = jd_id
             draft = client.post(endpoint + "/preview", json=saved_context, headers=owner_headers)
             assert draft.status_code == 200, draft.text
             assert draft.headers["cache-control"] == "no-store"
@@ -167,7 +207,8 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
             }, headers=owner_headers)
             assert original.status_code == 200 and original.json()["resume_version_id"] is None
             [choice] = draft.json()["choices"]
-            assert choice["plan_id"] == bullet.plan.plan_id
+            assert choice["plan_id"] == service.preview_grounded(**request, user_id=owner).bullets[0].plan.plan_id
+            db.rollback()
             request_body = {**body, "selections": {choice["plan_id"]: "safe"}}
 
             def apply():

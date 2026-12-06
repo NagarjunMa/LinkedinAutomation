@@ -12,7 +12,10 @@ from app.application.jd_service import JDTailoringApplicationService
 from app.core.auth import get_current_user_id
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
-from app.schemas.grounded_tailor import GroundedTailorApplyRequest, GroundedTailorPreviewRequest, GroundedTailorResponse
+from app.schemas.grounded_tailor import (
+    GroundedAnalysisRequest, GroundedAnalysisResponse, GroundedTailorApplyRequest,
+    GroundedTailorPreviewRequest, GroundedTailorResponse,
+)
 from app.schemas.jd import BulletDiff
 from app.schemas.resume_v2 import ApplyTailorRequest, ApplyTailorResponse
 from app.schemas.workflow_responses import JDAnalysisResponse
@@ -41,6 +44,21 @@ async def analyze(
         )
     except ApplicationError as exc:
         raise to_http_exception(exc) from exc
+
+@router.post("/analyze/saved-target", response_model=GroundedAnalysisResponse)
+async def analyze_saved_target(
+    body: GroundedAnalysisRequest,
+    response: Response,
+    service: JDTailoringApplicationService = Depends(get_jd_application_service),
+    current_user_id: str = Depends(get_current_user_id),
+):
+    try:
+        evaluation_id = await service.analyze_saved_target(**body.model_dump(), user_id=current_user_id)
+        response.headers["Cache-Control"] = "no-store"
+        return {"evaluation_id": evaluation_id}
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from exc
+
 
 @router.post("/grounded/preview", response_model=GroundedTailorResponse)
 async def preview_grounded(

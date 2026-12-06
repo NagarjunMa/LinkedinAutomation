@@ -10,13 +10,20 @@ from app.schemas.career.jd_mapping import JDRequirementRef
 from app.schemas.career.resume import ResumeRenderValidationResult
 
 
-class GroundedTailorRequest(BaseModel):
+class GroundedAnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document_id: Identifier
     target_id: Identifier
     resume_version_id: Identifier | None
     review_id: Identifier
+
+
+class GroundedAnalysisResponse(BaseModel):
+    evaluation_id: Identifier
+
+
+class GroundedTailorRequest(GroundedAnalysisRequest):
     evaluation_id: Identifier | None = None
 
 

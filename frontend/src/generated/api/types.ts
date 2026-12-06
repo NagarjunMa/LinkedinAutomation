@@ -617,6 +617,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jd/analyze/saved-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze Saved Target */
+        post: operations["analyze_saved_target_api_v1_jd_analyze_saved_target_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jd/grounded/apply": {
         parameters: {
             query?: never;
@@ -2066,6 +2083,22 @@ export interface components {
              * @constant
              */
             schema_version: 1;
+        };
+        /** GroundedAnalysisRequest */
+        GroundedAnalysisRequest: {
+            /** Document Id */
+            document_id: string;
+            /** Resume Version Id */
+            resume_version_id: string | null;
+            /** Review Id */
+            review_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** GroundedAnalysisResponse */
+        GroundedAnalysisResponse: {
+            /** Evaluation Id */
+            evaluation_id: string;
         };
         /** GroundedResumeReview */
         GroundedResumeReview: {
@@ -6108,6 +6141,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JDAnalysisResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    analyze_saved_target_api_v1_jd_analyze_saved_target_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroundedAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroundedAnalysisResponse"];
                 };
             };
             /** @description Unprocessable Entity */
