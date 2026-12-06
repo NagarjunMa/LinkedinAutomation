@@ -459,3 +459,113 @@ Local browser tests do not constitute a fresh production smoke result.
 - Second test user cannot read the first user's resume, JD, export, profile, or application data.
 - Legacy URL extraction/demo endpoints are not public launch APIs.
 - No Stripe/payment/top-up UI appears.
+
+## Career Evidence release gate (PRI-60)
+
+Run this gate on the authorized internal deployment before opening public access.
+Record the frontend and backend commit SHAs, Railway deployment IDs, verified
+Alembic head, previous healthy revisions and CI link in PRI-60. Check the active
+revision of each service separately against its intended build. A healthy backend
+can still be an older candidate. Use the deployment order and rollback procedures
+above for the configured release mode.
+
+Use two synthetic non-admin accounts in independent browser sessions. Record the
+expected and observed result, pass/fail/blocked, reviewer and time for each check.
+Keep raw résumés, transcripts, identities, tokens and signed URLs out of evidence.
+
+All checks below remain pending on the deployed pair until the testing session records
+the result for each workflow. Capture the request count on a fresh Profile load using
+the browser Network panel. Record counts and status codes only.
+
+| Check | Passing observation |
+| --- | --- |
+| Access and navigation | Both accounts can sign in internally. With the Career workspace enabled at frontend build time, desktop and mobile users can open Coach, Notebook and existing tools. The public preview continues to restrict signed-in access. |
+| Résumé and Profile | Upload and evaluate a synthetic résumé. Profile labels the primary and archived rows correctly. Loading the list makes zero résumé-detail requests. Review shows findings and document parseability separately. Profile and the editor show no combined résumé score. |
+| Coach and Notebook | Disconnect and reconnect a synthetic turn. The transcript has one user message and one final reply for that turn. A proposed claim becomes confirmed only after the owner's decision. |
+| LinkedIn and targets | Upload a synthetic profile PDF, select a Career Target and inspect a recommendation and its evidence revision. Private evidence is excluded. Changing targets preserves the underlying evidence. |
+| Tailor and artifacts | Preview an eligible grounded bullet with `suggest_wording=false`. Apply the deterministic wording, reopen the saved version and export it. Confirm the selected facts cite the expected current revisions. Also exercise controlled provider unavailability on the authorized internal candidate and verify safe recovery. |
+| Isolation, invalidation and credits | Account B is denied access to A's saved version, preparation and export. Make one of A's cited claims private and supersede another. Verify fresh output excludes the withheld revisions and affected older artifacts are blocked. Record balances before and after a denied export and a successful billed operation. |
+| Deletion and pilot consent | Exercise opt-in, feedback deletion and revocation with synthetic data. Verify readback and account isolation. Delete only the designated disposable fixtures or account and verify removal through the supported workflow. |
+
+From the candidate backend directory, generate the aggregate report:
+
+```sh
+python -m app.evaluation.career tests/fixtures/career_eval/suite.json \
+  tests/fixtures/career_eval/observations.json --release-readiness
+```
+
+Use the [evaluation guide](career-evidence-evaluation.md) to interpret the exit status.
+Record separate candidate
+measurements, the access-controlled holdout result and the blinded human comparison.
+A passing synthetic replay alone leaves release thresholds blocked. Carry forward the
+PRI-59 hosted ingress and recovery checks with their tested revision and outcome.
+
+Record the owner's launch decision only after CI (including Docker image smoke and
+secret scanning), deployed security checks and release measurements pass. For launch,
+record the approved environment, audience, frontend build flag
+(`NEXT_PUBLIC_PRISM_PRO_CAREER_WORKSPACE`) and public-preview settings on both
+services. Verify the intended access with a signed-out browser and both test accounts.
+
+If a gate fails, keep or restore restricted access, record the failing revision and
+repeat the affected smoke on the corrected candidate. For a frontend regression,
+restore the previous compatible frontend build. For backend recovery, preserve the
+active schema, transcript key, credits and pilot withdrawal/deletion capability.
+Verify health, access restrictions and the affected workflow after recovery. Follow
+the [schema-specific deployment guidance](../DEPLOYMENT.md) before any database rollback.
+
+### Development verification, 2026-12-04
+
+Both Railway development services reached SUCCESS for main `8b3b2257431a43a48df35d20096bbfe01b1ece74`.
+[Main CI passed](https://github.com/NagarjunMa/LinkedinAutomation/actions/runs/47397538661).
+The frontend was already on that commit (deployment `0ab63ed0-cd9a-4563-8217-442d320cd3b0`).
+The backend was deployed from a clean Git archive (deployment `b208fa5e-ca8a-468d-8180-95901cdf6610`).
+Startup logs reported `2026_12_01_career_pilot`. After cutover, the public development
+health endpoint returned HTTP 200 with a connected database.
+
+An authenticated desktop Profile check during rollout showed one active and three
+archived résumés and no combined score. The request count, mobile view and separate
+account remain to be verified on the deployed pair. The candidate's local evaluation
+replayed three synthetic cases with zero failures. Release readiness exited 1 with
+12 blocked measurements and 15 blocked thresholds. Holdout and blinded human
+comparison evidence remain outstanding.
+
+### Railway configuration verified December 6, 2026
+
+The following active deployments showed SUCCESS at `8b3b225`. Railway deployment
+metadata and the configured preview flags were inspected read-only.
+
+| Environment | Backend in `ample-perception` | Frontend in `passionate-curiosity` | Access configuration |
+| --- | --- | --- | --- |
+| Development | `development-backend / remarkable-reverence`, no pre-deploy command, readiness at `/health` | `development / pure-warmth`, no Railway health check | Public preview false on both services. Career workspace flag true on frontend. |
+| Production | `production / LinkedinAutomation`, pre-deploy runs `sh scripts/migrate.sh`, readiness at `/health` | `production / LinkedinAutomation`, no Railway health check | Public preview true on both services. |
+
+Before a release, refresh the active deployment IDs with
+`railway deployment list -p PROJECT -e ENVIRONMENT -s SERVICE --limit 2 --json`
+for each service above. Record its commit (or the verified archive revision),
+previous healthy image, and effective flags. Keep backend and frontend releases
+separate when ordering matters. Independent GitHub deployments can start together.
+
+1. In development, apply any pending reviewed migration to the development database
+   using the authorized migration procedure. Web startup checks the Alembic head.
+   In production the observed web service runs the migration during pre-deploy.
+   Follow the split-service procedure in [DEPLOYMENT.md](../DEPLOYMENT.md) only
+   after confirming that the target has actually switched to that configuration.
+2. Verify the backend revision, schema head and an HTTP 200 with a connected
+   database at `/health` before exposing a dependent frontend. Verify the frontend
+   revision and open the expected page in a browser. Rebuild the frontend when
+   changing `NEXT_PUBLIC_PRISM_PRO_CAREER_WORKSPACE`. Keep both production
+   preview flags true until the owner approves opening access.
+3. If recovery is needed, identify the last successful compatible build **for that
+   environment**. In Railway, open the service's Deployments tab and select the
+   previous deployment's rollback action. It restores its image and custom variables.
+   Check preview mode, credential scope and schema compatibility before confirming.
+   If historical variables are unsafe or the deployment has aged out, release the
+   reviewed compatible revision with current approved settings. Keep preview
+   restrictions in effect during recovery and recheck health and browser access.
+   [Railway deployment actions](https://docs.railway.com/deployments/deployment-actions)
+
+The preceding development revisions were `99d0307` (backend) and `678aa5d`
+(frontend). Both preceding production deployments were at `678aa5d`. These are
+historical references. Their compatibility, retention and effective configuration
+must be checked at rollback time. A live rollback rehearsal, the full two-account
+smoke, release evaluations and owner launch approval remain pending.
