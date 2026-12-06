@@ -9,6 +9,7 @@ from app.application.errors import (
     ExternalServiceError,
     InsufficientBalanceError,
     InvalidOperationError,
+    MissingJobAnalysisError,
     OperationRejectedError,
     RenderError,
     ResourceBusyError,
@@ -22,6 +23,8 @@ def to_http_exception(error: ApplicationError) -> HTTPException:
         status_code = 402
     elif isinstance(error, AuthorizationError):
         status_code = 403
+    elif isinstance(error, MissingJobAnalysisError):
+        status_code = 412
     elif isinstance(error, ResourceNotFoundError):
         status_code = 404
     elif isinstance(error, ResourceConflictError):
@@ -51,6 +54,7 @@ def safe_error_envelope(status_code: int, request_id: str) -> APIErrorEnvelope:
         404: ("resource_not_found", "Resource not found."),
         405: ("method_not_allowed", "Request method not allowed."),
         409: ("resource_conflict", "The request conflicts with the current state."),
+        412: ("resource_conflict", "Analyze the saved target for this résumé first."),
         413: ("request_too_large", "The uploaded file or request is too large."),
         415: ("unsupported_media_type", "This file or content type is not supported."),
         422: ("invalid_request", "Check the request and try again."),

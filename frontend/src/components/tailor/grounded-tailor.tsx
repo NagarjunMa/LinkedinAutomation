@@ -36,12 +36,13 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
   const [selections, setSelections] = useState<Selection>({});
   const [saved, setSaved] = useState<Schemas['ApplyTailorResponse']>();
   const [suggest, setSuggest] = useState(false);
-  const [pending, setPending] = useState<'preview' | 'apply'>();
+  const [pending, setPending] = useState<'preview' | 'analyze' | 'apply'>();
+  const [needsAnalysis, setNeedsAnalysis] = useState(false);
   const [error, setError] = useState('');
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  async function run(action: 'preview' | 'apply') {
+  async function run(action: 'preview' | 'analyze' | 'apply') {
     if (request.current || !isCurrentUser(owner) || (action === 'apply' && !draft)) return;
     const controller = new AbortController();
     request.current = controller;
@@ -51,13 +52,21 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
     const options = { method: 'POST', cache: 'no-store' as const, signal: controller.signal, expectedUserId: owner };
     const current = () => !controller.signal.aborted && isCurrentUser(owner);
     try {
-      if (action === 'preview') {
+      if (action !== 'apply') {
         setDraft(undefined);
         setSelections({});
+        if (action === 'analyze') {
+          await makeAPIRequest('/api/v1/jd/analyze/saved-target', { ...options, body: JSON.stringify(context) });
+          if (!current()) return;
+          setNeedsAnalysis(false);
+        }
         const value = await makeAPIRequest<Schemas['GroundedTailorResponse']>('/api/v1/jd/grounded/preview', {
           ...options, body: JSON.stringify({ ...context, suggest_wording: suggest }),
         });
-        if (current() && value.resume_version_id === context.resume_version_id) setDraft(value);
+        if (current() && value.resume_version_id === context.resume_version_id) {
+          setNeedsAnalysis(false);
+          setDraft(value);
+        }
       } else if (draft) {
         const value = await makeAPIRequest<Schemas['ApplyTailorResponse']>('/api/v1/jd/grounded/apply', {
           ...options, body: JSON.stringify({
@@ -67,7 +76,13 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
         if (current()) setSaved(value);
       }
     } catch (problem) {
-      if (current()) setError(problem instanceof APIError ? problem.message : 'Tailor could not complete this request.');
+      if (!current()) return;
+      if (action === 'preview' && problem instanceof APIError && problem.status === 412) {
+        setNeedsAnalysis(true);
+        setError('No job analysis is saved for this résumé and target. Analysis sends the original résumé upload and saved job description to the analysis provider.');
+      } else {
+        setError(problem instanceof APIError ? problem.message : 'Tailor could not complete this request.');
+      }
     } finally {
       if (request.current === controller) request.current = null;
       if (current()) setPending(undefined);
@@ -82,18 +97,21 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
         <Button disabled={!!pending} onClick={() => void run('preview')}>
           {draft ? 'Refresh grounded draft' : 'Build grounded draft'}
         </Button>
+        {needsAnalysis && <Button disabled={!!pending} onClick={() => void run('analyze')}>
+          Analyze saved target (2 credits)
+        </Button>}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={suggest} disabled={!!pending}
             onChange={event => setSuggest(event.target.checked)} />
           Suggest wording when available
         </label>
-        {pending && <Button variant="outline" onClick={() => {
+        {pending && pending !== 'analyze' && <Button variant="outline" onClick={() => {
           request.current?.abort();
           request.current = null;
           setPending(undefined);
         }}>Cancel</Button>}
       </div>
-      {pending && <p role="status">{pending === 'preview' ? 'Checking confirmed evidence…' : 'Saving selected contributions…'}</p>}
+      {pending && <p role="status">{pending === 'preview' ? 'Checking confirmed evidence…' : pending === 'analyze' ? 'Analyzing saved target…' : 'Saving selected contributions…'}</p>}
       {error && <p role="alert" className="break-words text-sm">{error}</p>}
     </div>
     {draft && draft.choices.length === 0 && <p role="status">No confirmed contribution is ready for this job analysis.</p>}

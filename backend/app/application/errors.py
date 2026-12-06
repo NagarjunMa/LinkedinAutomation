@@ -13,6 +13,10 @@ class AuthorizationError(ApplicationError):
     """The caller is authenticated but cannot perform the operation."""
 
 
+class MissingJobAnalysisError(ApplicationError):
+    """The reviewed résumé and target still need a saved job analysis."""
+
+
 class ResourceConflictError(ApplicationError):
     """The operation conflicts with another owner's use of a resource."""
 

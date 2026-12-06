@@ -98,3 +98,33 @@ it('aborts canceled requests and ignores data returned after an account switch',
   rerender(<GroundedTailorEntry />);
   await waitFor(() => expect(screen.queryByLabelText('Tailor from confirmed evidence')).not.toBeInTheDocument());
 });
+
+it('offers analysis for the reviewed document and retries the free preview after explicit consent', async () => {
+  mocks.request.mockRejectedValueOnce(new APIError('Missing analysis.', 412))
+    .mockResolvedValueOnce({ evaluation_id: 'evaluation-1' }).mockResolvedValueOnce(draft);
+  render(<GroundedTailorEntry />);
+  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  const analyze = await screen.findByRole('button', { name: 'Analyze saved target (2 credits)' });
+  expect(mocks.request).toHaveBeenCalledTimes(1);
+  fireEvent.click(analyze);
+  expect(await screen.findByLabelText('Choose wording')).toBeInTheDocument();
+  expect(mocks.request.mock.calls[1][0]).toBe('/api/v1/jd/analyze/saved-target');
+  expect(JSON.parse(mocks.request.mock.calls[1][1].body)).toEqual({
+    document_id: 'doc-1', target_id: 'target-1', review_id: 'review-1', resume_version_id: null,
+  });
+  expect(JSON.parse(mocks.request.mock.calls[2][1].body).suggest_wording).toBe(false);
+});
+
+it('offers a free preview retry after the paid analysis already succeeded', async () => {
+  mocks.request.mockRejectedValueOnce(new APIError('Missing analysis.', 412))
+    .mockResolvedValueOnce({ evaluation_id: 'evaluation-1' })
+    .mockRejectedValueOnce(new APIError('Preview unavailable.', 503)).mockResolvedValueOnce(draft);
+  render(<GroundedTailorEntry />);
+  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyze saved target (2 credits)' }));
+  expect(await screen.findByText('Preview unavailable.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /2 credits/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  expect(await screen.findByLabelText('Choose wording')).toBeInTheDocument();
+  expect(mocks.request.mock.calls.filter(([path]) => path === '/api/v1/jd/analyze/saved-target')).toHaveLength(1);
+});

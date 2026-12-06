@@ -1,23 +1,29 @@
 """Application orchestration for JD analysis and evidence-safe tailoring."""
 
+import asyncio
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from os import getenv
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.application.career_encryption import career_cipher, open_private_text
 from app.application.career_service import CareerApplicationService
 from app.application.credits import paid_operation
-from app.application.errors import ExternalServiceError, OperationRejectedError, ResourceConflictError, ResourceNotFoundError
+from app.application.errors import (
+    CreditReconciliationError, ExternalServiceError, InsufficientBalanceError, MissingJobAnalysisError, OperationRejectedError,
+    ResourceBusyError, ResourceConflictError, ResourceNotFoundError,
+)
 from app.application.evidence_service import EvidenceService
 from app.application.grounded_tailor import GroundedTailorPreview, plan_grounded_bullets, wording_options
 from app.application.lineage_service import LineageService
 from app.application.resume_service import ResumeApplicationService
 from app.core.openai_client import ModelRuntime, get_model_runtime
+from app.models.credit_ledger import CreditLedger
 from app.models.jd_evaluation import JDEvaluation
 from app.models.resume_document import ResumeDocument, ResumeVersion
 from app.models.user import User
@@ -31,6 +37,7 @@ from app.schemas.jd import BulletDiff, JDExtraction
 from app.schemas.resume_v2 import (
     ApplyTailorRequest, ApplyTailorResponse, Bullet, ProjectEntry, ResumeDocumentJSON,
 )
+from app.services.credits.ledger import InsufficientCredits, debit, refund, validate_credit_transaction
 from app.services.jd.extractor import extract_jd_requirements
 from app.services.jd.tailor import generate_bullet_options, tailor_resume_to_jd
 from app.services.pdf.export_options import slugify_filename_part
@@ -42,6 +49,8 @@ from app.services.pdf.template_engine import (
 from app.services.resume.changes import apply_changes, find_bullet_text
 from app.services.resume.hallucination_guard import HallucinationError
 
+
+logger = logging.getLogger(__name__)
 
 _COUNTRY_MAP = {"US": "us", "IN": "in"}
 _ROLE_MAP = {"SWE": "swe", "DS": "ds", "PM": "pm"}
@@ -66,45 +75,125 @@ class JDTailoringApplicationService:
             raise ResourceNotFoundError("Resume document not found")
 
         with paid_operation(self.session, user_id, amount=2, reason="tailor"):
-            extraction = await extract_jd_requirements(jd_text, user_id=user_id, runtime=self.runtime)
-            resume = ResumeDocumentJSON.model_validate(document.parsed_json)
-            try:
-                plan = await tailor_resume_to_jd(resume, extraction, user_id=user_id, runtime=self.runtime)
-            except HallucinationError as exc:
-                raise OperationRejectedError(f"Tailor rejected: {exc}") from exc
-            row = JDEvaluation(
-                id=str(uuid.uuid4()),
-                user_id=user_id,
-                resume_document_id=resume_document_id,
-                jd_text=jd_text,
-                extracted_requirements=extraction.model_dump(),
-                diff_plan=plan.model_dump(),
-                match_score=plan.match_score,
-            )
-            self.evaluations.add(row)
+            row = await self._analyze_document(document, jd_text, user_id)
             payload = {
                 "jd_evaluation_id": row.id,
-                "extracted_requirements": extraction.model_dump(),
-                "diff_plan": plan.model_dump(),
+                "extracted_requirements": row.extracted_requirements,
+                "diff_plan": row.diff_plan,
             }
+            self.evaluations.add(row)
             self.session.commit()
         return payload
 
-    def resolve_grounded_evaluation(self, document_id: str, target_id: str, user_id: str) -> str:
+    async def _analyze_document(self, document: ResumeDocument, jd_text: str, user_id: str) -> JDEvaluation:
+        extraction = await extract_jd_requirements(jd_text, user_id=user_id, runtime=self.runtime)
+        resume = ResumeDocumentJSON.model_validate(document.parsed_json)
+        try:
+            plan = await tailor_resume_to_jd(resume, extraction, user_id=user_id, runtime=self.runtime)
+        except HallucinationError as exc:
+            raise OperationRejectedError(f"Tailor rejected: {exc}") from exc
+        return JDEvaluation(
+            id=str(uuid.uuid4()), user_id=user_id, resume_document_id=document.id,
+            jd_text=jd_text, extracted_requirements=extraction.model_dump(),
+            diff_plan=plan.model_dump(), match_score=plan.match_score,
+        )
+
+    def _saved_job(self, document_id: str, target_id: str, user_id: str) -> tuple[ResumeDocument, SourceRef, str]:
         career = CareerApplicationService(self.session, user_id)
         target = career.get_target(target_id)
         if target.status != "active" or target.job_description is None:
             raise ResourceConflictError("Choose an active target with a saved job description.")
-        if not self.resumes.get_owned_ready(document_id, user_id):
+        document = self.resumes.get_owned_ready(document_id, user_id)
+        if not document:
             raise ResourceNotFoundError("Résumé not found")
-        jd_text = career.read_source_content(target.job_description)
-        evaluation_id = self.session.scalar(select(JDEvaluation.id).where(
+        return document, target.job_description, career.read_source_content(target.job_description)
+
+    def _matching_analysis(self, document_id: str, jd_text: str, user_id: str) -> str | None:
+        return self.session.scalar(select(JDEvaluation.id).where(
             JDEvaluation.user_id == user_id, JDEvaluation.resume_document_id == document_id,
             JDEvaluation.jd_text == jd_text,
         ).order_by(JDEvaluation.created_at.desc(), JDEvaluation.id.desc()).limit(1))
+
+    def resolve_grounded_evaluation(self, document_id: str, target_id: str, user_id: str) -> str:
+        _, _, jd_text = self._saved_job(document_id, target_id, user_id)
+        evaluation_id = self._matching_analysis(document_id, jd_text, user_id)
         if evaluation_id is None:
-            raise ResourceNotFoundError("Save a job analysis for this résumé and target first.")
+            raise MissingJobAnalysisError("Save a job analysis for this résumé and target first.")
         return evaluation_id
+
+    async def analyze_saved_target(
+        self, *, document_id: str, target_id: str, resume_version_id: str | None, review_id: str, user_id: str,
+    ) -> str:
+        document, source, jd_text = self._saved_job(document_id, target_id, user_id)
+        review = ResumeApplicationService(self.session, runtime=self.runtime).get_grounded_review(
+            document_id, review_id, user_id,
+        )
+        if review.target_id != target_id or review.resume_version_id != resume_version_id:
+            raise ResourceConflictError("Review does not match the selected target and version")
+        if validate_credit_transaction(self.session) == "postgresql":
+            # Serialize paid analyses for this account without blocking other account operations
+            # or waiting on a synchronous database lock during the asynchronous provider call.
+            key = func.hashtextextended("grounded-analysis:" + user_id, 0)
+            if not self.session.scalar(select(func.pg_try_advisory_xact_lock(key))):
+                raise ResourceBusyError("Analysis already in progress")
+        existing = self._matching_analysis(document_id, jd_text, user_id)
+        if existing:
+            return existing
+        # Keep the advisory lock in the outer transaction while the short billing
+        # transaction reserves credits. A process restart reuses the same debit.
+        reservation = str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(["grounded-analysis", user_id, document_id, jd_text])))
+        bind = self.session.get_bind()
+        debit_id = None
+        try:
+            with Session(bind) as billing:
+                entry = billing.scalar(select(CreditLedger).where(CreditLedger.external_ref == reservation))
+                if entry is None:
+                    try:
+                        entry = debit(billing, user_id, amount=2, reason="tailor")
+                    except InsufficientCredits as exc:
+                        raise InsufficientBalanceError("Insufficient credits") from exc
+                    entry.external_ref = reservation
+                    debit_id = entry.id
+                    billing.commit()
+                else:
+                    debit_id = entry.id
+            row = await self._analyze_document(document, jd_text, user_id)
+            if not self.session.scalar(select(ResumeDocument.id).where(
+                ResumeDocument.id == document_id, ResumeDocument.user_id == user_id,
+                ResumeDocument.storage_status == "ready",
+            ).with_for_update(read=True)):
+                raise ResourceNotFoundError("Résumé not found")
+            self._lock_grounded_target(CareerRepository(self.session, user_id), target_id, source)
+            row.id = reservation
+            self.evaluations.add(row)
+            self.session.commit()
+        except BaseException:
+            if debit_id is None:
+                raise
+            try:
+                self.session.rollback()
+                # A failed flush or ambiguous commit may have released our lock.
+                # Settle on a fresh connection after any competing retry finishes.
+                await asyncio.to_thread(self._settle_analysis_failure, bind, user_id, reservation, debit_id)
+            except Exception as exc:
+                logger.critical("Grounded analysis credit needs reconciliation: %s", debit_id, exc_info=False)
+                raise CreditReconciliationError("Credit settlement unavailable") from exc
+            raise
+        return reservation
+
+    @staticmethod
+    def _settle_analysis_failure(bind, user_id: str, reservation: str, debit_id: str) -> None:
+        with Session(bind) as billing:
+            if validate_credit_transaction(billing) == "postgresql":
+                billing.execute(select(func.pg_advisory_xact_lock(
+                    func.hashtextextended("grounded-analysis:" + user_id, 0),
+                )))
+            entry = billing.get(CreditLedger, debit_id)
+            if entry is None or entry.external_ref != reservation or billing.get(JDEvaluation, reservation):
+                return
+            refund(billing, user_id, amount=2, reason="tailor")
+            entry.external_ref = None
+            billing.commit()
 
     def preview_grounded(
         self,
