@@ -61,6 +61,10 @@ _GENERIC_HEADINGS = {
     "minimum requirements", "qualifications", "required qualifications", "minimum qualifications",
     "preferred qualifications", "must have", "good to have", "nice to have",
 }
+# Only recover flattened quotes from a standalone, unqualified requirements list.
+# A single introductory "job description for ..." title is metadata.
+_JD_TITLE = re.compile(r"(?:[\w-]+ ){0,4}job description for [\w -]+\.", re.I)
+_PLAIN_SKILL_BULLET = re.compile(r"- [\w+#.-]+")
 _MAX_REQUIREMENTS = 80
 _MAX_SKILL_LABEL_LENGTH = 200
 
@@ -100,7 +104,7 @@ def project_target_jd_mapping(
                 or (full_description and full_description in normalized_phrase(label))
             ):
                 raise InvalidOperationError("Saved job analysis has an invalid requirement label")
-            context = _source_context(jd_text, requirement, lines, line_ends, nested_lines)
+            context = _source_context(jd_text, requirement, lines, line_ends, nested_lines, priority)
             entries.append((priority, index, requirement, context))
 
     focus = [requirement.skill for _, _, requirement, context in entries if context is not None]
@@ -130,13 +134,35 @@ def project_target_jd_mapping(
 
 def _source_context(
     jd_text: str, requirement: Requirement, lines: list[str], line_ends: tuple[int, ...], nested_lines: set[int],
+    priority: RequirementPriority,
 ) -> _SourceContext | None:
     excerpt = requirement.evidence_from_jd.strip()
     skill = normalized_phrase(requirement.skill)
     if not excerpt or len(excerpt) > 4000 or not skill:
         return None
     start = jd_text.find(excerpt)
-    if start == -1 or jd_text.find(excerpt, start + 1) != -1:
+    if start == -1:
+        # Extractors may prepend the list heading to each bullet. Cite the
+        # original bullet only when its literal heading and list both match.
+        heading, separator, label = excerpt.partition(": - ")
+        if (priority != "must_have" or not separator or heading.casefold() != "required qualifications"
+                or label != requirement.skill.strip()):
+            return None
+        excerpt = "- " + label
+        start = jd_text.find(excerpt)
+        if start == -1:
+            return None
+        header_index = next((i for i, raw in enumerate(lines) if raw.rstrip("\r\n") == heading + ":"), None)
+        if header_index is None:
+            return None
+        title = "".join(lines[:header_index]).strip()
+        if title and (not _JD_TITLE.fullmatch(title) or _is_non_affirmative(title)):
+            return None
+        bullets = [raw.rstrip("\r\n") for raw in lines[header_index + 1:] if raw.strip()]
+        if excerpt not in bullets or any(not _PLAIN_SKILL_BULLET.fullmatch(raw) or _is_non_affirmative(raw)
+                                         for raw in bullets):
+            return None
+    if jd_text.find(excerpt, start + 1) != -1:
         return None
     end = start + len(excerpt)
     # Search against the original text so the quote cannot hide an adjacent character.
