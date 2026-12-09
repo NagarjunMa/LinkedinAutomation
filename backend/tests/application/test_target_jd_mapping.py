@@ -314,3 +314,37 @@ def test_saved_extraction_cannot_serialize_job_description_fragments(project):
     assert all("skill" not in item.model_dump() for item in result.requirements)
     payload = result.model_dump_json()
     assert first not in payload and second not in payload
+
+
+@pytest.mark.parametrize("skill", ["Quillforge", "CloudSuture"])
+def test_flattened_list_quote_cites_the_literal_source_item(project, skill):
+    jd = "Synthetic PRI-53 job description for Copperfern.\n\nRequired qualifications:\n- Quillforge\n- CloudSuture"
+    [item] = project(jd, f"Required qualifications: - {skill}", skill, evidence_skill=skill).requirements
+    assert item.state == "supported"
+    assert jd[item.requirement.source_start:item.requirement.source_end] == f"- {skill}"
+
+
+@pytest.mark.parametrize("jd", [
+    "Preferred skills:\n- Python",
+    "Required qualifications:\n- Python\n- Python",
+    "Required qualifications:\n- Python or Go",
+    "Required qualifications:\n- Python\n  unless you use Go",
+    "We do not require these skills:\nRequired qualifications:\n- Python",
+    "We do not require any of the following:\n\nRequired qualifications:\n- Python",
+    "Required qualifications:\n- Choose one of the following:\n- Python\n- Go",
+    "Required qualifications:\n- Python\n- OR\n- Go",
+    "Required qualifications:\n- Go\nOther tools:\n- Python",
+])
+def test_flattened_list_quote_rejects_ambiguous_or_mismatched_context(project, jd):
+    [item] = project(jd, "Required qualifications: - Python").requirements
+    assert item.state == "unresolved"
+    assert item.evidence is None
+
+
+
+def test_flattened_required_list_does_not_upgrade_preferred_extractions(project):
+    jd = "Required qualifications:\n- Python\n- Go"
+    mapping = project(jd, "Python", additional_requirements=[("Go", "Required qualifications: - Go")])
+    assert mapping.requirements[1].requirement.source_start is None
+    [preferred_header] = project("Preferred skills:\n- Python", "Preferred skills: - Python").requirements
+    assert preferred_header.requirement.source_start is None
