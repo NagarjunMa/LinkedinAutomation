@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, type ReactNode } from "react"
+import { type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import {
@@ -11,7 +11,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-    Search,
     Bell,
     Settings,
     User,
@@ -23,7 +22,6 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useTheme } from "@/contexts/theme-context"
-import { JobSearchModal } from "@/components/job-search-modal"
 import { CreditsBalanceBadge } from '@/components/credits/credits-balance-badge'
 
 interface SophisticatedHeaderProps {
@@ -37,8 +35,6 @@ export function SophisticatedHeader({
     notificationCount = 2,
     navigationControl
 }: SophisticatedHeaderProps) {
-    const [searchQuery, setSearchQuery] = useState("")
-    const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
     const { user, loading, signOutUser } = useAuth()
     const { isDark, toggleTheme } = useTheme()
     const router = useRouter()
@@ -54,19 +50,6 @@ export function SophisticatedHeader({
         router.push('/dashboard/settings')
     }
 
-    // Keyboard shortcut for search (Cmd+F)
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
-                e.preventDefault()
-                setIsSearchModalOpen(true)
-            }
-        }
-
-        document.addEventListener('keydown', handleKeyDown)
-        return () => document.removeEventListener('keydown', handleKeyDown)
-    }, [])
-
     return (
         <header className="sticky top-0 z-40 flex h-24 items-center justify-between gap-1 border-b border-app-text/5 bg-app-bg/80 px-2 backdrop-blur-md transition-colors duration-300 @min-[540px]:px-4 @min-[900px]:gap-6 @min-[900px]:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3 @min-[900px]:gap-6">
@@ -79,35 +62,11 @@ export function SophisticatedHeader({
                         <h1 className="text-xl font-light tracking-tight text-app-text">Prism <span className="font-serif-italic font-medium text-app-accent">Pro</span></h1>
                     </Link>
                 </div>
-
-                {/* Search Bar */}
-                <div className="relative hidden min-w-0 w-full max-w-80 @min-[900px]:block">
-                    <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-app-text opacity-40" />
-                    <input
-                        type="text"
-                        aria-label="Search jobs and companies"
-                        placeholder="Search jobs, companies... (⌘F)"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onFocus={() => setIsSearchModalOpen(true)}
-                        className="h-11 w-full rounded-sm border border-app-text/10 bg-app-card pl-11 pr-3 text-xs font-medium text-app-text placeholder:text-app-text/60 focus-visible:outline-2 focus-visible:outline-offset-2"
-                    />
-                </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-1 @min-[540px]:gap-2">
                 <div className="flex items-center gap-1 @min-[540px]:gap-2">
                     <CreditsBalanceBadge />
-                    {/* Search Icon Mobile */}
-                    <button
-                        type="button"
-                        aria-label="Search jobs and companies"
-                        onClick={() => setIsSearchModalOpen(true)}
-                        className={`${iconControl} @min-[900px]:hidden`}
-                    >
-                        <Search className="w-5 h-5" />
-                    </button>
-
                     {/* Notifications */}
                     <div className="relative hidden @min-[540px]:block" aria-label={`${notificationCount} notifications`}>
                         <Bell className="w-5 h-5 text-app-text opacity-40 group-hover:opacity-100 transition-opacity" />
@@ -193,13 +152,6 @@ export function SophisticatedHeader({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-
-            {/* Global Search Modal */}
-            <JobSearchModal
-                isOpen={isSearchModalOpen}
-                onClose={() => setIsSearchModalOpen(false)}
-                initialQuery={searchQuery}
-            />
         </header>
     )
 }

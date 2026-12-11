@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import {
   Briefcase,
   Calendar,
@@ -8,7 +7,6 @@ import {
   Clock,
   ExternalLink,
   MapPin,
-  Plus,
   Search,
   Target,
   TrendingUp,
@@ -17,24 +15,18 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ApplicationStats, TrackedApplication } from './model';
 
 interface ApplicationsViewProps {
   error: Error | null;
-  extractor: ReactNode;
   filteredApplications: TrackedApplication[];
-  isExtractorOpen: boolean;
   isLoading: boolean;
   loadingJobId: string | null;
-  recentlyExtractedJob: TrackedApplication | null;
   searchTerm: string;
   stats: ApplicationStats;
   statusFilter: string;
-  onDismissRecent: () => void;
-  onOpenExtractor: () => void;
   onRetry: () => void;
   onSearchChange: (value: string) => void;
   onStatusChange: (value: string) => void;
@@ -51,17 +43,12 @@ const statusConfig = {
 export function ApplicationsView(props: ApplicationsViewProps) {
   const {
     error,
-    extractor,
     filteredApplications,
-    isExtractorOpen,
     isLoading,
     loadingJobId,
-    recentlyExtractedJob,
     searchTerm,
     stats,
     statusFilter,
-    onDismissRecent,
-    onOpenExtractor,
     onRetry,
     onSearchChange,
     onStatusChange,
@@ -75,24 +62,10 @@ export function ApplicationsView(props: ApplicationsViewProps) {
           <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-foreground/40">Workspace</p>
           <h1 className="font-serif-italic text-3xl tracking-tight text-foreground">Applications</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Track roles, status, resume fit, and interview follow-up from one quiet ledger.
+            Your application history: roles, status, and the resume version you sent.
           </p>
         </div>
-        <Button onClick={onOpenExtractor} className="rounded-sm px-5 py-2 text-[10px] font-bold uppercase tracking-widest">
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-          Extract Job URL
-        </Button>
       </header>
-
-      {isExtractorOpen && extractor}
-
-      {recentlyExtractedJob && (
-        <RecentApplicationCard
-          application={recentlyExtractedJob}
-          onDismiss={onDismissRecent}
-          onView={onViewJob}
-        />
-      )}
 
       {isLoading && (
         <div className="flex items-center justify-center py-12" role="status">
@@ -122,7 +95,6 @@ export function ApplicationsView(props: ApplicationsViewProps) {
             applications={filteredApplications}
             hasFilters={Boolean(searchTerm) || statusFilter !== 'all'}
             loadingJobId={loadingJobId}
-            onOpenExtractor={onOpenExtractor}
             onViewJob={onViewJob}
           />
         </>
@@ -195,11 +167,10 @@ function ApplicationFilters({ searchTerm, statusFilter, onSearchChange, onStatus
   );
 }
 
-function ApplicationList({ applications, hasFilters, loadingJobId, onOpenExtractor, onViewJob }: {
+function ApplicationList({ applications, hasFilters, loadingJobId, onViewJob }: {
   applications: TrackedApplication[];
   hasFilters: boolean;
   loadingJobId: string | null;
-  onOpenExtractor: () => void;
   onViewJob: (application: TrackedApplication) => void;
 }) {
   if (applications.length === 0) {
@@ -207,10 +178,9 @@ function ApplicationList({ applications, hasFilters, loadingJobId, onOpenExtract
       <div className="flex flex-col items-center justify-center border border-foreground/5 bg-card/30 px-6 py-14">
         <Briefcase className="mb-4 h-12 w-12 text-muted-foreground" aria-hidden="true" />
         <h2 className="mb-2 text-base font-semibold">No applications found</h2>
-        <p className="mb-5 text-center text-sm text-muted-foreground">
-          {hasFilters ? 'Try adjusting your search or filter criteria.' : 'Start by extracting a job from a URL.'}
+        <p className="text-center text-sm text-muted-foreground">
+          {hasFilters ? 'Try adjusting your search or filter criteria.' : 'No applications recorded yet. Applications you submit with a resume version appear here.'}
         </p>
-        {!hasFilters && <Button variant="outline" onClick={onOpenExtractor}><Plus className="mr-2 h-4 w-4" />Extract Job URL</Button>}
       </div>
     );
   }
@@ -244,40 +214,6 @@ function ApplicationList({ applications, hasFilters, loadingJobId, onOpenExtract
         </article>
       ))}
     </div>
-  );
-}
-
-function RecentApplicationCard({ application, onDismiss, onView }: {
-  application: TrackedApplication;
-  onDismiss: () => void;
-  onView: (application: TrackedApplication) => void;
-}) {
-  return (
-    <Card className="rounded-sm border-foreground/10 bg-card shadow-none">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm uppercase tracking-widest">Recently extracted job</CardTitle>
-          <Button variant="ghost" size="icon" onClick={onDismiss} aria-label="Dismiss extracted job"><X className="h-4 w-4" /></Button>
-        </div>
-        <CardDescription>Job successfully extracted from URL</CardDescription>
-      </CardHeader>
-      <CardContent className="flex items-end justify-between gap-4">
-        <div><h2 className="font-semibold">{application.title}</h2><p className="text-sm text-muted-foreground">{application.company} · {application.location}</p></div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => onView(application)}>View details</Button>
-          {application.sourceUrl && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.open(application.sourceUrl, '_blank', 'noopener,noreferrer')}
-            >
-              <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
-              Open job
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

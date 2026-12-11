@@ -47,7 +47,6 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
     ['LinkedIn Review', '/dashboard/linkedin-review'],
     ['Library', '/dashboard/library'],
     ['Applications', '/dashboard/applications'],
-    ['Jobs', '/dashboard/jobs'],
     ['Profile', '/dashboard/profile'],
     ['Settings', '/dashboard/settings'],
     ['Credits', '/dashboard/credits'],
@@ -59,6 +58,13 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
     await expect(page.getByRole('dialog', { name: 'Workspace navigation' })).toHaveCount(0);
     if (!isMobile) await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
   }
+  // Job search is not part of PrismPro; the Applications tracker stays as a read-only history.
+  const nav = await openNavigation(page, isMobile);
+  await expect(nav.getByRole('link', { name: 'Jobs', exact: true })).toHaveCount(0);
+  await expect(nav.getByText('Job search', { exact: true })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Applications', exact: true }).click();
+  await expect(page).toHaveURL(url => url.pathname === '/dashboard/applications');
+  await expect(page.getByRole('button', { name: /extract job url/i })).toHaveCount(0);
 });
 
 test('Dashboard shows counts from the selected target and Target Views shows the underlying gaps', async ({ page }) => {
@@ -155,8 +161,13 @@ test('Turning off the workspace restores the legacy dashboard without loading co
   }
   await navigation.getByRole('link', { name: 'Resume', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/resume$/);
-  await page.goto('/dashboard/jobs');
-  await expect(page).toHaveURL(/\/dashboard\/jobs$/);
+  // Job search is not part of PrismPro: no navigation entry and no route.
+  const jobsNavigation = await openNavigation(page, isMobile);
+  await expect(jobsNavigation.getByRole('link', { name: 'Jobs', exact: true })).toHaveCount(0);
+  await expect(jobsNavigation.getByText('Job search', { exact: true })).toHaveCount(0);
+  if (isMobile) await page.keyboard.press('Escape');
+  const jobsRoute = await page.goto('/dashboard/jobs');
+  expect(jobsRoute?.status()).toBe(404);
   await page.goto('/dashboard/targets?target=data');
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText('New here? Start with Resume Polish.')).toBeVisible();

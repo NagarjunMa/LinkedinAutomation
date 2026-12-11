@@ -20,7 +20,6 @@ test.describe('Dashboard Navigation UI/UX Tests', () => {
   test('should navigate between dashboard sections', async ({ page }) => {
     // Test navigation to different dashboard sections
     const sections = [
-      { text: 'Jobs', url: '/dashboard/jobs' },
       { text: 'Referrals', url: '/dashboard/referrals' },
       { text: 'Resume', url: '/dashboard/resume-evaluation' },
       { text: 'Applications', url: '/dashboard/applications' }

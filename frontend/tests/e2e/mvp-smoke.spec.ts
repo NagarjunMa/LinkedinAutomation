@@ -254,14 +254,14 @@ test('shared dashboard header keeps its controls in view on mobile', async ({ pa
     await expect(header.getByTestId('credits-badge')).toHaveText('123456789');
     await expect(account).toBeInViewport({ ratio: 1 });
     await expect(header.getByRole('button', { name: 'Open navigation' })).toBeInViewport({ ratio: 1 });
-    await expect(header.getByRole('button', { name: 'Search jobs and companies' })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByRole('button', { name: 'Search jobs and companies' })).toHaveCount(0);
     await expect(header.getByRole('button', { name: 'Toggle theme' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
   await page.setViewportSize({ width: 320, height: 844 });
   await expect(account).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  for (const name of ['Open navigation', 'Search jobs and companies', 'Toggle theme', 'Account menu']) {
+  for (const name of ['Open navigation', 'Toggle theme', 'Account menu']) {
     const button = header.getByRole('button', { name, exact: true });
     await expect(button).toBeInViewport({ ratio: 1 });
     expect(await button.boundingBox()).toMatchObject({ width: 44, height: 44 });
@@ -272,7 +272,14 @@ test('shared dashboard header keeps its controls in view on mobile', async ({ pa
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(header.getByPlaceholder(/Search jobs, companies/)).toBeVisible();
+  await expect(header.getByPlaceholder(/Search jobs, companies/)).toHaveCount(0);
+  // The browser's own find shortcut is no longer hijacked by a job-search modal.
+  const findShortcut = await page.evaluate(() => {
+    const event = new KeyboardEvent('keydown', { key: 'f', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true });
+    return document.dispatchEvent(event);
+  });
+  expect(findShortcut).toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(account).toBeInViewport({ ratio: 1 });
 });
 

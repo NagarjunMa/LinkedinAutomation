@@ -18,7 +18,6 @@ import {
     FileSearch,
     Coins,
     Target,
-    Search,
     type LucideIcon,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -38,7 +37,6 @@ const destinations = {
     linkedin: ['/dashboard/linkedin-review', 'LinkedIn Review', FileSearch],
     library: ['/dashboard/library', 'Library', LibraryBig],
     applications: ['/dashboard/applications', 'Applications', Briefcase],
-    jobs: ['/dashboard/jobs', 'Jobs', Search],
     credits: ['/dashboard/credits', 'Credits', Coins],
     settings: ['/dashboard/settings', 'Settings', Settings],
     profile: ['/dashboard/profile', 'Profile', FileText],
@@ -47,8 +45,7 @@ const destinations = {
 const careerGroups: NavigationGroup[] = [
     { label: 'Workspace', items: ['dashboard'] },
     { label: 'Career Evidence', items: ['coach', 'evidence', 'targets'] },
-    { label: 'Resume and LinkedIn', items: ['resume', 'tailor', 'linkedin', 'library'] },
-    { label: 'Job search', items: ['applications', 'jobs'] },
+    { label: 'Resume and LinkedIn', items: ['resume', 'tailor', 'linkedin', 'library', 'applications'] },
 ];
 const legacyGroup: NavigationGroup = {
     label: 'Workspace',

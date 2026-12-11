@@ -30,22 +30,6 @@ export interface ApplicationStats {
   averageCompatibilityScore: number;
 }
 
-export interface ExtractedJobPayload {
-  job_id?: string;
-  application_id?: number | null;
-  id?: string;
-  extracted_job?: {
-    title?: string;
-    company?: string;
-    location?: string;
-    application_url?: string;
-  };
-  title?: string;
-  company?: string;
-  location?: string;
-  original_url?: string;
-}
-
 export interface JobDetails {
   id: string;
   title: string;
@@ -101,31 +85,6 @@ export function mapJobDetails(job: JobApiResponse): JobDetails {
     requirements: job.requirements,
     skills: Array.isArray(job.skills) ? job.skills : [],
     applicationUrl: job.application_url || job.source_url,
-  };
-}
-
-export function createExtractedApplication(job: ExtractedJobPayload): TrackedApplication {
-  const fallbackId = job.job_id || job.id || (
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${Date.now()}`
-  );
-  const now = new Date().toISOString();
-
-  return {
-    id: String(fallbackId),
-    applicationId: job.application_id ?? undefined,
-    title: job.extracted_job?.title || job.title || 'Unknown Position',
-    company: job.extracted_job?.company || job.company || 'Unknown Company',
-    location: job.extracted_job?.location || job.location || 'Remote',
-    salary: 'TBD',
-    status: 'applied',
-    appliedDate: now,
-    source: 'URL Extraction',
-    compatibilityScore: 0,
-    notes: '',
-    sourceUrl: job.extracted_job?.application_url || job.original_url,
-    extractedAt: now,
   };
 }
 
