@@ -428,3 +428,113 @@ test('recovers failed session loading and refreshes before continuing a supersed
   await refresh.press('Enter');
   await expect(page.getByLabel('Your reply')).toBeEnabled();
 });
+
+test('shows the sent reply at once and the coach reply as soon as the stream delivers it', async ({ page, context }) => {
+  await seedResumeSession(context);
+  const timestamp = '2026-12-11T10:00:00Z';
+  const session = {
+    schema_version: 1, owner_id: 'resume-test-user', session_id: 'live-reply', mode: 'foundation',
+    status: 'active', chapter: 'introduction', candidate_stage: 'early_career', state_version: 1,
+    prompt_version: '2', turns_remaining: 9, tokens_remaining: 12000, created_at: timestamp, updated_at: timestamp,
+  };
+  const reply = 'I rebuilt our release checklist.';
+  const question = 'Which step of that checklist caught the most problems?';
+  let releaseStream!: () => void;
+  const streamGate = new Promise<void>(resolve => { releaseStream = resolve; });
+  let releaseTranscript!: () => void;
+  const transcriptGate = new Promise<void>(resolve => { releaseTranscript = resolve; });
+  let turnKey = '';
+  let completed = false;
+  await page.route('**/api/v1/career/**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/evidence')) return route.fulfill({ json: [] });
+    if (path.endsWith('/sessions')) {
+      return request.method() === 'POST' ? route.fulfill({ status: 201, json: session }) : route.fulfill({ json: [] });
+    }
+    if (path.endsWith('/messages')) {
+      if (completed) await transcriptGate;
+      return route.fulfill({ json: completed ? [
+        { key: turnKey, role: 'user', content: reply, position: 1, processing_status: 'complete', created_at: timestamp },
+        { key: turnKey, role: 'assistant', content: question, position: 2, processing_status: 'complete', created_at: timestamp },
+      ] : [] });
+    }
+    if (path.endsWith('/turns')) {
+      turnKey = request.postDataJSON().key;
+      await streamGate;
+      completed = true;
+      const message = { key: turnKey, role: 'assistant', content: question, position: 2,
+        processing_status: 'complete', created_at: timestamp };
+      return route.fulfill({ contentType: 'text/event-stream', body: [
+        { type: 'turn.started', key: turnKey, position: 1 },
+        { type: 'analysis.progress', status: 'validating' },
+        { type: 'assistant.message', message },
+        { type: 'turn.completed', state: { ...session, state_version: 3 } },
+      ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') });
+    }
+    return route.fulfill({ json: { ...session, state_version: completed ? 3 : 1 } });
+  });
+
+  await page.goto('/dashboard/career');
+  await page.getByLabel('Career stage', { exact: true }).selectOption('early_career');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  const transcript = page.getByRole('list', { name: 'Conversation transcript' });
+  const input = page.getByLabel('Your reply');
+  await input.fill(reply);
+  await input.press('Enter');
+
+  try {
+    await expect(transcript.getByText(reply, { exact: true })).toBeVisible();
+    await expect(input).toHaveValue('');
+    await expect(transcript.getByTestId('coach-typing')).toBeVisible();
+  } finally {
+    releaseStream();
+  }
+  try {
+    await expect(transcript.getByText(question, { exact: true })).toBeVisible();
+    await expect(transcript.getByTestId('coach-typing')).toHaveCount(0);
+    await expect(page.getByRole('status', { name: 'Coach reply' })).toHaveText(`Coach: ${question}`);
+  } finally {
+    releaseTranscript();
+  }
+  await expect(transcript.getByText(question, { exact: true })).toHaveCount(1);
+  await expect(transcript.getByText(reply, { exact: true })).toHaveCount(1);
+  await expect(input).toBeFocused();
+});
+
+test('keeps an interrupted reply visible in the conversation until it is retried', async ({ page, context }) => {
+  await seedResumeSession(context);
+  const timestamp = '2026-12-11T10:00:00Z';
+  const session = {
+    schema_version: 1, owner_id: 'resume-test-user', session_id: 'interrupted-reply', mode: 'foundation',
+    status: 'active', chapter: 'introduction', candidate_stage: 'early_career', state_version: 1,
+    prompt_version: '2', turns_remaining: 9, tokens_remaining: 12000, created_at: timestamp, updated_at: timestamp,
+  };
+  const reply = 'I migrated our billing jobs to a queue.';
+  await page.route('**/api/v1/career/**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/evidence') || path.endsWith('/messages')) return route.fulfill({ json: [] });
+    if (path.endsWith('/sessions')) {
+      return request.method() === 'POST' ? route.fulfill({ status: 201, json: session }) : route.fulfill({ json: [] });
+    }
+    if (path.endsWith('/turns')) {
+      const { key } = request.postDataJSON();
+      return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify(
+        { type: 'turn.interrupted', key, state_version: 2, can_retry: true })}\n\n` });
+    }
+    return route.fulfill({ json: session });
+  });
+
+  await page.goto('/dashboard/career');
+  await page.getByLabel('Career stage', { exact: true }).selectOption('early_career');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByLabel('Your reply').fill(reply);
+  await page.getByLabel('Your reply').press('Enter');
+
+  await expect(page.getByRole('button', { name: 'Retry reply' })).toBeVisible();
+  const transcript = page.getByRole('list', { name: 'Conversation transcript' });
+  await expect(transcript.getByText(reply, { exact: true })).toBeVisible();
+  await expect(transcript.getByText('Not confirmed yet')).toBeVisible();
+  await expect(transcript.getByText('Tell the coach about a project')).toHaveCount(0);
+});

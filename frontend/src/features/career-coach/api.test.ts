@@ -32,6 +32,47 @@ describe('Career turn stream', () => {
     await expect(readTurn(Response.json({}), vi.fn())).rejects.toThrow('Expected a Career turn stream');
   });
 
+  it('hands the saved coach reply over as soon as its event arrives', async () => {
+    const reply = {
+      key: 'turn-key', content: 'What did you build?', position: 2, role: 'assistant',
+      processing_status: 'complete', created_at: '2026-12-11T10:00:00Z',
+    };
+    const order: string[] = [];
+    const state = { session_id: 'session', owner_id: 'owner' };
+    await expect(readTurn(stream(
+      `data: ${JSON.stringify({ type: 'assistant.message', message: reply })}\n\n`,
+      `data: ${JSON.stringify({ type: 'turn.completed', state })}\n\n`,
+    ), vi.fn(), message => order.push(`reply:${message.content}`))).resolves.toEqual({ type: 'turn.completed', state });
+    expect(order).toEqual(['reply:What did you build?']);
+  });
+
+  it('ignores a malformed coach reply event and still waits for the outcome', async () => {
+    const onReply = vi.fn();
+    const state = { session_id: 'session', owner_id: 'owner' };
+    await expect(readTurn(stream(
+      'data: {"type":"assistant.message","message":{"key":"turn-key","role":"assistant"}}\n\n',
+      `data: ${JSON.stringify({ type: 'turn.completed', state })}\n\n`,
+    ), vi.fn(), onReply)).resolves.toEqual({ type: 'turn.completed', state });
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  it('keeps the saved reply carried by a replayed turn', async () => {
+    const state = { session_id: 'session', owner_id: 'owner' };
+    const message = {
+      key: 'turn-key', content: 'Recovered question', position: 4, role: 'assistant',
+      processing_status: 'complete', created_at: '2026-12-11T10:00:00Z',
+    };
+    await expect(readTurn(stream(`data: ${JSON.stringify({ type: 'turn.replayed', state, message, recovered: true })}\n\n`), vi.fn()))
+      .resolves.toEqual({ type: 'turn.replayed', state, message, recovered: true });
+  });
+
+  it('still recovers a replayed turn whose message cannot be read', async () => {
+    const state = { session_id: 'session', owner_id: 'owner' };
+    await expect(readTurn(stream(`data: ${JSON.stringify({
+      type: 'turn.replayed', state, recovered: true, message: { key: 'turn-key', role: 'assistant', processing_status: 'archived' },
+    })}\n\n`), vi.fn())).resolves.toEqual({ type: 'turn.replayed', state, recovered: true });
+  });
+
   it('reads pending and replay as distinct server outcomes', async () => {
     await expect(readTurn(stream('data: {"type":"turn.pending","key":"same-key"}\n\n'), vi.fn()))
       .resolves.toEqual({ type: 'turn.pending', key: 'same-key' });

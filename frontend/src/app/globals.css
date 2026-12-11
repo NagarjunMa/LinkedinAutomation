@@ -639,3 +639,36 @@ body.landing-dark .bento-card {
   background-color: var(--app-text);
   /* Ensures it fills with white in dark mode */
 }
+
+/* ── Career Coach live replies ─────────────────────────────────────────── */
+@keyframes coach-word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes coach-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.coach-word {
+  animation: coach-word-in 220ms ease-out both;
+}
+
+.coach-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: 2px;
+  vertical-align: -0.1em;
+  border-radius: 9999px;
+  background-color: hsl(var(--foreground) / 0.7);
+  animation: coach-caret-blink 900ms steps(1) infinite;
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { APIError } from '@/app/lib/api/config';
-import { careerApi, pageSize, type Decision, type Evidence, type Message, type Session, type StartSession, type Turn } from './api';
+import { careerApi, pageSize, type Decision, type Evidence, type Message, type SavedMessage, type Session, type StartSession, type Turn } from './api';
 
 const initial = {
   sessions: [] as Session[], evidence: [] as Evidence[], sessionOffset: 0, evidenceOffset: 0,
@@ -12,6 +12,10 @@ const initial = {
 const requestDeadlineMs = 65_000;
 type Activity = { label: string; stopWaiting?: () => void };
 type Recovery = { request: Turn; saved: boolean };
+/** The reply being sent, shown in the transcript until the saved transcript includes it. */
+type Outgoing = { sessionId: string; key: string; content: string };
+/** A saved coach reply received from the turn stream, shown before the transcript refresh. */
+type LiveReply = { sessionId: string; prompt: Pick<Outgoing, 'key' | 'content'>; message: SavedMessage };
 
 export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boolean) {
   const [lists, setLists] = useState(initial);
@@ -25,6 +29,9 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
   const [error, setError] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const [needsConversationRefresh, setNeedsConversationRefresh] = useState(false);
+  const [outgoing, setOutgoing] = useState<Outgoing>();
+  const [liveReply, setLiveReply] = useState<LiveReply>();
+  const [revealKey, setRevealKey] = useState('');
   const operation = useRef<AbortController | null>(null);
   const submitted = useRef<{ id: string; key: string; rejected: boolean } | undefined>(undefined);
   const unretryable = useRef<{ id: string; key: string } | null>(null);
@@ -145,6 +152,8 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
     const reply = completedReply ?? (session?.session_id === row.session_id && saved);
     setAnnouncement(reply ? `Coach: ${reply.content}` : '');
     setNeedsConversationRefresh(false);
+    // The saved transcript is authoritative once loaded; it already contains any live reply.
+    setLiveReply(undefined);
     setSession(row);
     setMessages(transcript);
     setRecovery(canCheck ? { saved: true, request: {
@@ -161,6 +170,7 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
 
   function open(id: string, resume = false) {
     return run('Opening session…', async (api, current) => {
+      setRevealKey('');
       const { row, transcript } = await readConversation(api, id, resume).catch(failure => {
         if (current() && session?.session_id === id && failure instanceof APIError && failure.status === 409) {
           setNeedsConversationRefresh(true);
@@ -191,6 +201,27 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
   function submit(id: string, request: Turn, { fresh = false, saved = false } = {}) {
     const label = request.retry ? 'Retrying reply…' : saved ? 'Checking turn status…' : 'Sending reply…';
     return run(label, async (api, current, updateActivity) => {
+      setOutgoing({ sessionId: id, key: request.key, content: request.content });
+      try {
+        await deliver(api, current, updateActivity);
+      } finally {
+        setOutgoing(previous => previous?.key === request.key ? undefined : previous);
+      }
+    }, true);
+
+    async function deliver(
+      api: ReturnType<typeof careerApi>, current: () => boolean,
+      updateActivity: (label: string, stoppable?: boolean) => void,
+    ) {
+      // The server saves a reply before streaming it, so it can be shown before the transcript refresh.
+      const showReply = (message: SavedMessage) => {
+        if (!current() || message.role !== 'assistant' || message.key !== request.key
+          || message.processing_status !== 'complete') return;
+        setLiveReply({ sessionId: id, prompt: { key: request.key, content: request.content }, message });
+        // A recovered reply that is already on screen should not be blanked and revealed again.
+        if (!messages.some(row => row.role === 'assistant' && row.key === message.key)) setRevealKey(message.key);
+        setAnnouncement(`Coach: ${message.content}`);
+      };
       if (fresh) submitted.current = { id, key: request.key, rejected: false };
       setAnnouncement('');
       const pending = { request: { ...request, retry: false }, saved };
@@ -200,7 +231,7 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
         if (!current()) return;
         setRecovery(previous => previous?.saved ? previous : { ...pending, saved: true });
         updateActivity('Preparing the next question…');
-      }).catch(failure => {
+      }, showReply).catch(failure => {
         if (current() && failure instanceof APIError) {
           if (failure.status === 409) setNeedsConversationRefresh(true);
           if (submitted.current?.key === request.key) {
@@ -222,6 +253,7 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
         case 'turn.replayed': {
           if (outcome.state.session_id !== id || outcome.state.owner_id !== owner) throw new Error('Unexpected turn');
           setRecovery({ ...pending, saved: true });
+          if (outcome.type === 'turn.replayed' && outcome.message) showReply(outcome.message);
           const { row, transcript } = await readConversation(api, id);
           if (current()) {
             const reply = transcript.find(message =>
@@ -254,7 +286,7 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
           setNotice('The reply was interrupted. Check its status to recover it.');
           break;
       }
-    }, true);
+    }
   }
 
   function decide(item: Evidence, action: Decision['action'], claim?: string) {
@@ -295,7 +327,7 @@ export function useCareerCoach(owner: string, isCurrentUser: (id: string) => boo
     }
   }
 
-  return { ...lists, pageSize, loading, session, messages, acceptedKey, recovery, activity: activity?.label, notice, error,
+  return { ...lists, pageSize, loading, session, messages, outgoing, liveReply, revealKey, acceptedKey, recovery, activity: activity?.label, notice, error,
     announcement, needsConversationRefresh, stopWaiting: activity?.stopWaiting, open, start, send, decide, page,
     retry: (stage?: NonNullable<Turn['candidate_stage']>) => session && recovery && !needsConversationRefresh
       && submit(session.session_id, {
