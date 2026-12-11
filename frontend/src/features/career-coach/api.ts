@@ -12,15 +12,24 @@ export type Decision = Schemas['EvidenceDecisionInput'];
 export type EvidenceHistory = Schemas['EvidenceHistory'];
 
 const state = z.object({ session_id: z.string(), owner_id: z.string() });
+// The server persists a message before emitting it, so a reply received here is already saved.
+const savedMessage = z.object({
+  key: z.string(), content: z.string(), position: z.number().int().positive(),
+  role: z.enum(['user', 'assistant']), processing_status: z.enum(['pending', 'complete', 'interrupted']),
+  created_at: z.string(),
+});
+export type SavedMessage = z.infer<typeof savedMessage>;
+const assistantMessage = z.object({ type: z.literal('assistant.message'), message: savedMessage });
 const completed = z.discriminatedUnion('type', [
   z.object({ type: z.literal('turn.completed'), state }),
-  z.object({ type: z.literal('turn.replayed'), state, recovered: z.boolean() }),
+    // The message only speeds up display; an unreadable one must never block replay recovery.
+  z.object({ type: z.literal('turn.replayed'), state, recovered: z.boolean(), message: savedMessage.optional().catch(undefined) }),
   z.object({ type: z.literal('turn.pending'), key: z.string() }),
   z.object({ type: z.literal('turn.interrupted'), key: z.string(), state_version: z.number().int().positive(), can_retry: z.boolean() }),
   z.object({ type: z.literal('turn.failed'), code: z.enum(['state_changed', 'turn_unavailable']) }),
 ]);
 
-export async function readTurn(response: Response, onProgress: () => void) {
+export async function readTurn(response: Response, onProgress: () => void, onReply?: (message: SavedMessage) => void) {
   if (!response.headers.get('content-type')?.startsWith('text/event-stream') || !response.body) {
     throw new Error('Expected a Career turn stream');
   }
@@ -40,6 +49,8 @@ export async function readTurn(response: Response, onProgress: () => void) {
           if (data.length > 64_000) throw new Error('Career event exceeds the limit');
           const event = JSON.parse(data);
           if (event?.type === 'turn.started' || event?.type === 'analysis.progress') onProgress();
+          const reply = assistantMessage.safeParse(event);
+          if (reply.success) onReply?.(reply.data.message);
           const outcome = completed.safeParse(event);
           if (outcome.success) return outcome.data;
         }
@@ -68,9 +79,9 @@ export function careerApi(owner: string, signal?: AbortSignal) {
     session: (id: string) => makeAPIRequest<Session>(sessionPath(id), options),
     resume: (id: string) => makeAPIRequest<Session>(sessionPath(id) + '/resume', { ...options, method: 'POST' }),
     messages: (id: string) => makeAPIRequest<Message[]>(sessionPath(id) + '/messages?limit=100', options),
-    turn: (id: string, body: Turn, onProgress: () => void) =>
+    turn: (id: string, body: Turn, onProgress: () => void, onReply?: (message: SavedMessage) => void) =>
       makeAPIRequest(sessionPath(id) + '/turns', { ...options, method: 'POST', body: JSON.stringify(body) },
-        response => readTurn(response, onProgress)),
+        response => readTurn(response, onProgress, onReply)),
     evidence: (offset: number) => makeAPIRequest<Evidence[]>(evidence + page(offset), options),
     evidenceDetail: (id: string) => makeAPIRequest<Evidence>(evidencePath(id), options),
     evidenceHistory: (id: string, offset: number) =>

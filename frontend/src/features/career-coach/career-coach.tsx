@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
-import { ArrowUp, MessageSquare, Plus } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { MessageSquare, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/auth-context';
 import type { Session, StartSession } from './api';
+import { Composer, RevealText, TypingIndicator } from './chat-parts';
 import { EvidenceReview } from './evidence-review';
 import { useCareerCoach } from './use-career-coach';
 
@@ -45,10 +45,18 @@ function CoachWorkspace({ owner, isCurrentUser }: { owner: string; isCurrentUser
   const title = session ? modes[session.mode] : 'Conversation';
   const status = loading ? 'Loading your sessions…' : activity || coach.notice;
   const mayResend = recovery && !recovery.saved && !recovery.request.retry;
+  const entries = session ? transcriptEntries(coach, session.session_id) : { rows: [], thinking: false, sending: false };
+
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [coach.messages]);
+  }, [coach.messages, coach.outgoing, coach.liveReply]);
+
+  // Follow a revealing reply only while the reader is already at the bottom of the transcript.
+  const followReveal = useCallback(() => {
+    const list = transcript.current;
+    if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 96) list.scrollTop = list.scrollHeight;
+  }, []);
 
   useEffect(() => {
     const trigger = conversationTrigger.current;
@@ -176,15 +184,21 @@ function CoachWorkspace({ owner, isCurrentUser }: { owner: string; isCurrentUser
             <>
               <ol ref={transcript} aria-label="Conversation transcript" tabIndex={0}
                 className="max-h-[28rem] space-y-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-ring sm:p-5">
-                {!coach.messages.length && (
+                {!entries.rows.length && !entries.thinking && (
                   <li className="text-sm text-muted-foreground">Tell the coach about a project or a piece of work you’d like to explore.</li>
                 )}
-                {coach.messages.map(message => (
-                  <li key={message.position} className={message.role === 'user' ? 'ml-auto max-w-[90%]' : 'max-w-[65ch]'}>
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">{message.role === 'user' ? 'You' : 'Coach'}</p>
-                    <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere]">{message.content}</p>
+                {entries.rows.map(row => (
+                  <li key={`${row.role}:${row.key}`} className={row.role === 'user' ? 'ml-auto max-w-[90%]' : 'max-w-[65ch]'}>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">{row.role === 'user' ? 'You' : 'Coach'}</p>
+                    <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
+                      {row.role === 'assistant'
+                        ? <RevealText text={row.content} animate={row.key === coach.revealKey} onProgress={followReveal} />
+                        : row.content}
+                    </p>
+                    {row.unconfirmed && <p className="mt-1 text-right text-xs text-muted-foreground">Not confirmed yet</p>}
                   </li>
                 ))}
+                {entries.thinking && <TypingIndicator />}
               </ol>
               <div className="space-y-3 border-t border-border p-4 sm:p-5">
                 {session.status === 'active' && session.chapter === 'introduction' && !session.candidate_stage
@@ -217,6 +231,7 @@ function CoachWorkspace({ owner, isCurrentUser }: { owner: string; isCurrentUser
                   <div hidden={Boolean(recovery) || needsConversationRefresh}>
                     <Composer key={`${session.session_id}:${coach.acceptedKey}`}
                       inputRef={replyInput}
+                      sending={entries.sending}
                       busy={busy || (session.chapter === 'introduction' && !session.candidate_stage && !existingStage)}
                       send={text => {
                         restoreTurnFocus.current = 'turn';
@@ -256,23 +271,33 @@ function StageSelect({ value, onChange, disabled, label }: {
   );
 }
 
-function Composer({ busy, inputRef, send }: { busy: boolean; inputRef: Ref<HTMLTextAreaElement>; send: (body: string) => void }) {
-  const [draft, setDraft] = useState('');
-  return (
-    <form className="space-y-2" onSubmit={event => {
-      event.preventDefault();
-      if (!busy && draft.trim()) send(draft);
-    }}>
-      <label className="block text-sm font-medium">
-        Your reply
-        <Textarea ref={inputRef} className="mt-1" rows={3} maxLength={4000} value={draft} disabled={busy}
-          onChange={event => setDraft(event.target.value)} />
-      </label>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={busy || !draft.trim()}><ArrowUp aria-hidden="true" />Send</Button>
-      </div>
-    </form>
-  );
+type TranscriptRow = { role: 'user' | 'assistant'; key: string; content: string; unconfirmed?: boolean };
+
+/**
+ * Merge the saved transcript with what this tab already knows: the reply being sent, a reply
+ * awaiting recovery (interrupted, pending or stopped), and a saved coach reply that arrived on the
+ * turn stream before the transcript refresh finished.
+ */
+function transcriptEntries(coach: ReturnType<typeof useCareerCoach>, sessionId: string) {
+  const rows: TranscriptRow[] = coach.messages.map(({ role, key, content }) => ({ role, key, content }));
+  const saved = (role: TranscriptRow['role'], key: string) => rows.some(row => row.role === role && row.key === key);
+  const outgoing = coach.outgoing?.sessionId === sessionId ? coach.outgoing : undefined;
+  const live = coach.liveReply?.sessionId === sessionId ? coach.liveReply : undefined;
+  const recovering = coach.recovery && coach.session?.session_id === sessionId ? coach.recovery.request : undefined;
+  const prompt = outgoing ?? live?.prompt ?? recovering;
+  const extra: TranscriptRow[] = [];
+  if (prompt && !saved('user', prompt.key)) {
+    extra.push({ role: 'user', key: prompt.key, content: prompt.content, unconfirmed: !outgoing && !live });
+  }
+  if (live && !saved('assistant', live.message.key)) {
+    extra.push({ role: 'assistant', key: live.message.key, content: live.message.content });
+  }
+  const answered = (key: string) => saved('assistant', key) || live?.message.key === key;
+  return {
+    rows: [...rows, ...extra],
+    thinking: Boolean(outgoing && !answered(outgoing.key)),
+    sending: Boolean(outgoing),
+  };
 }
 
 function Pager({ count, size, offset, busy, label, go }: {
