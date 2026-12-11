@@ -26,14 +26,6 @@ export interface JobApiResponse extends JsonRecord {
     source_url?: string;
 }
 
-export interface DailyStatsResponse {
-    date: string;
-    jobs_extracted?: number;
-    jobs_applied?: number;
-    jobs_from_url?: number;
-    jobs_from_extension?: number;
-}
-
 export interface RecentApplicationResponse extends JsonRecord {
     id: string | number;
     title?: string;
@@ -62,8 +54,6 @@ export interface ResumeListItemResponse extends JsonRecord {
     evaluation_status?: string;
     evaluationStatus?: string;
 }
-
-export type JobApplicationStatusUpdate = JsonRecord;
 
 // Enhanced profile types
 export interface WorkExperience {

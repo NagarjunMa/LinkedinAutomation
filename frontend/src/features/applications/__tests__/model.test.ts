@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createExtractedApplication,
   filterApplications,
   mapJobDetails,
   mapRecentApplication,
@@ -81,25 +80,6 @@ describe('applications model', () => {
       id: '42',
       skills: ['Python', 'React'],
       applicationUrl: 'https://example.com/jobs/42',
-    });
-  });
-
-  it('creates immediate extraction feedback from the returned job payload', () => {
-    const result = createExtractedApplication({
-      job_id: 'job-9',
-      extracted_job: {
-        title: 'Founding Engineer',
-        company: 'Launch Co',
-        application_url: 'https://example.com/apply',
-      },
-    });
-
-    expect(result).toMatchObject({
-      id: 'job-9',
-      title: 'Founding Engineer',
-      company: 'Launch Co',
-      source: 'URL Extraction',
-      sourceUrl: 'https://example.com/apply',
     });
   });
 });
