@@ -23,6 +23,7 @@ import {
 import { motion } from 'framer-motion';
 import { useAuth } from "@/contexts/auth-context";
 import { careerWorkspaceEnabled } from '@/lib/career-workspace';
+import { PrismMark } from '@/components/brand/prism-mark';
 
 type Destination = [path: string, label: string, icon: LucideIcon];
 type NavigationGroup = { label: string; items: (keyof typeof destinations)[] };
@@ -146,15 +147,15 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
             <div className="p-6 flex items-center justify-between border-b border-app-text/5 h-24 shrink-0 bg-app-bg/50 backdrop-blur-sm">
                 <Link href="/dashboard" onNavigate={onClose} className="flex items-center gap-4 overflow-hidden">
                     <div className="shrink-0 w-10 h-10 border border-app-text/20 flex items-center justify-center bg-app-card shadow-sm rounded-sm">
-                        <LayoutGrid className="w-5 h-5 text-app-text" />
+                        <PrismMark cut="small" className="h-3.5 w-7 text-app-text" />
                     </div>
                     {!isCollapsed && (
                         <motion.h1
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            className="text-base font-extrabold tracking-tight text-app-text uppercase whitespace-nowrap"
+                            className="text-[13px] font-semibold uppercase tracking-[0.04em] text-app-text whitespace-nowrap"
                         >
-                            PRISM <span className="font-serif italic lowercase font-medium text-app-accent">pro</span>
+                            Prism Pro
                         </motion.h1>
                     )}
                 </Link>
