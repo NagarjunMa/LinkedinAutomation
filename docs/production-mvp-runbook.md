@@ -457,7 +457,7 @@ Local browser tests do not constitute a fresh production smoke result.
 - PDF download renders from saved JSON and debits 1 credit.
 - Low/zero credit paths return `402`.
 - Second test user cannot read the first user's resume, JD, export, profile, or application data.
-- Legacy URL extraction/demo endpoints are not public launch APIs.
+- Job search, URL extraction and job-listing endpoints are removed; `/api/v1/jobs` serves only the Applications tracker.
 - No Stripe/payment/top-up UI appears.
 
 ## Career Evidence release gate (PRI-60)

@@ -17,6 +17,8 @@ RETIRED_PACKAGES = {
     "google-api-python-client", "google-api-core", "googleapis-common-protos",
     "httplib2", "pyasn1", "pyasn1-modules", "oauthlib", "requests-oauthlib",
     "proto-plus", "protobuf", "pyparsing", "uritemplate", "celery", "redis",
+    # URL job extraction was removed with job search.
+    "beautifulsoup4", "soupsieve",
 }
 RETIRED_IMPORTS = (
     "google", "googleapiclient", "google_auth_oauthlib", "google_auth_httplib2",
@@ -49,29 +51,13 @@ def test_dependencies_exclude_retired_family_but_preserve_active_integrations(fi
         if line.strip() and not line.lstrip().startswith("#")
     }
     assert not names & RETIRED_PACKAGES
-    assert {"stripe", "supabase", "pyjwt", "cryptography", "beautifulsoup4"} <= names
+    assert {"stripe", "supabase", "pyjwt", "cryptography"} <= names
 
 
 def test_compatibility_install_uses_the_canonical_dependency_declarations():
     lines = [line for line in (BACKEND / "requirements.txt").read_text().splitlines()
              if line.strip() and not line.startswith("#")]
     assert lines == ["-r requirements.in"]
-
-
-@pytest.mark.parametrize("filename", ["requirements.in", "requirements.lock"])
-def test_soupsieve_security_floor_excludes_vulnerable_releases(filename):
-    requirements = [
-        Requirement(line)
-        for line in (BACKEND / filename).read_text().splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
-    requirement = next((item for item in requirements if item.name == "soupsieve"), None)
-    assert requirement is not None
-    assert "2.9" not in requirement.specifier
-    assert "2.10" not in requirement.specifier
-    assert "3.0.4" not in requirement.specifier
-    assert "4.1" in requirement.specifier
-    assert "5.0" not in requirement.specifier
 
 
 @pytest.mark.parametrize("filename, prefix", [("Dockerfile", "backend/"),

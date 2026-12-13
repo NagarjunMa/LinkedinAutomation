@@ -55,9 +55,6 @@ stripe>=9,<13
 # Email (Resend transactional — kept for password reset / notifications)
 resend>=0.8,<3
 
-# HTML / web scraping (legacy demoted)
-beautifulsoup4>=4.12,<5
-
 # Transitive security floors. Keep these explicit so a fresh lock cannot
 # resolve versions with known vulnerabilities through optional integrations.
 anyio>=4.14.2,<5
@@ -68,8 +65,6 @@ urllib3>=2.8.0,<3
 cryptography>=50.0.0,<51
 h2>=4.4.1,<5
 pillow>=13.0.0,<14
-# Security fixes for Beautiful Soup selector parsing, including GHSA-mmhr-3c5m-f64f.
-soupsieve>=4.0,<5
 
 # Env loading
 python-dotenv>=1.0,<2

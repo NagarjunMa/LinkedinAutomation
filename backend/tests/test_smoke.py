@@ -1,5 +1,7 @@
 """Phase-1 smoke tests: route registration verification (Task 20)."""
 import os
+
+import pytest
 os.environ.setdefault("OPENAI_API_KEY", "test")
 
 from fastapi.testclient import TestClient
@@ -94,3 +96,54 @@ def test_mvp_public_api_surface_excludes_unsupported_legacy_routes(client: TestC
     assert unsupported_paths.isdisjoint(paths), (
         f"Unsupported legacy routes are still advertised: {sorted(unsupported_paths.intersection(paths))}"
     )
+
+
+TRACKER_ROUTES = {
+    "/api/v1/jobs/recent-applications": ["get"],
+    "/api/v1/jobs/{job_id}": ["get"],
+    "/api/v1/jobs/applications/{application_id}/submission": ["get", "put"],
+}
+
+
+def test_jobs_api_only_serves_the_applications_tracker(client: TestClient):
+    """Job search was removed; only the read-side Applications tracker remains under /jobs."""
+    paths = client.get("/openapi.json").json()["paths"]
+    methods = {"get", "put", "post", "patch", "delete"}
+    jobs = {
+        path: sorted(method for method in operations if method in methods)
+        for path, operations in paths.items() if path.startswith("/api/v1/jobs")
+    }
+    assert jobs == TRACKER_ROUTES
+
+
+@pytest.mark.parametrize(("method", "path"), [
+    ("GET", "/api/v1/jobs/"),
+    ("POST", "/api/v1/jobs/"),
+    ("GET", "/api/v1/jobs/counts"),
+    ("GET", "/api/v1/jobs/stats"),
+    ("POST", "/api/v1/jobs/scrape"),
+    ("POST", "/api/v1/jobs/applications/1/apply"),
+    ("GET", "/api/v1/jobs/cleanup/stats"),
+    ("POST", "/api/v1/jobs/cleanup/execute"),
+    ("POST", "/api/v1/jobs/cleanup/execute-all"),
+    ("PUT", "/api/v1/jobs/1"),
+    ("DELETE", "/api/v1/jobs/1"),
+    ("PUT", "/api/v1/jobs/1/status"),
+    ("PUT", "/api/v1/jobs/1/application-status"),
+    ("POST", "/api/v1/jobs/extract-from-url"),
+    ("GET", "/api/v1/jobs/applications/test-user-1"),
+    ("PUT", "/api/v1/jobs/applications/1/status"),
+])
+def test_removed_job_search_routes_are_not_served(client: TestClient, method: str, path: str):
+    """Hidden legacy routes must be gone too, not just absent from the schema.
+
+    Single-segment paths such as /jobs/stats now reach the kept GET /jobs/{job_id}
+    route, which rejects the non-numeric id with 422 before any handler runs.
+    """
+    assert client.request(method, path).status_code in {404, 405, 422}
+
+
+def test_legacy_job_extraction_setting_is_retired():
+    from app.core.config import Settings
+
+    assert "ENABLE_LEGACY_JOB_EXTRACTION" not in Settings.model_fields

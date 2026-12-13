@@ -1,4 +1,4 @@
-"""Keep retired profile code absent without breaking supported app configurations."""
+"""Keep retired profile and job-search code absent without breaking supported app configurations."""
 
 import importlib.util
 import json
@@ -16,13 +16,17 @@ RETIRED_MODULES = (
     "app.api.v1.endpoints.profiles",
     "app.services.resume_parser",
     "app.services.job_scorer",
+    # Job search and URL job extraction were removed; see docs/job-search-removal.md.
+    "app.api.v1.endpoints.job_extraction",
+    "app.services.url_job_extractor",
+    "app.services.smart_job_scorer",
+    "app.services.job_cleanup_service",
+    "app.core.ai_service",
 )
 CONFIGURATIONS = (
     {},
-    {"ENABLE_LEGACY_JOB_EXTRACTION": "true"},
     {"ENABLE_BILLING": "true"},
-    {"ENABLE_LEGACY_JOB_EXTRACTION": "true", "ENABLE_BILLING": "true",
-     "PRISM_PRO_PUBLIC_PREVIEW_ONLY": "true"},
+    {"ENABLE_BILLING": "true", "PRISM_PRO_PUBLIC_PREVIEW_ONLY": "true"},
 )
 
 # A fresh interpreter avoids passing because an earlier test cached app.main.
@@ -66,7 +70,7 @@ def test_retired_profile_modules_are_not_importable(module):
 
 
 @pytest.mark.parametrize("flags", CONFIGURATIONS,
-                         ids=("mvp", "legacy-extraction", "billing", "preview-all-flags"))
+                         ids=("mvp", "billing", "preview-all-flags"))
 def test_application_starts_without_retired_modules(tmp_path, flags):
     result = inspect_app(tmp_path, flags)
     paths = result["openapi"]["paths"]
@@ -77,7 +81,6 @@ def test_application_starts_without_retired_modules(tmp_path, flags):
     assert "/api/v1/exports" in paths
     assert "/api/v1/admin/metrics/cost-per-user" in paths
     assert ("/api/v1/webhooks/stripe" in paths) == (flags.get("ENABLE_BILLING") == "true")
-    legacy_enabled = flags.get("ENABLE_LEGACY_JOB_EXTRACTION") == "true"
-    assert ("/api/v1/jobs/extract-from-url" in paths) == legacy_enabled
-    assert ("app.services.smart_job_scorer" in result["loaded"]) == legacy_enabled
+    assert "/api/v1/jobs/extract-from-url" not in paths
+    assert "/api/v1/jobs/recent-applications" in paths
     assert "app.schemas.profile" in result["loaded"]
