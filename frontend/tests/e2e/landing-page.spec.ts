@@ -143,10 +143,13 @@ test.describe('Landing Page UI/UX Tests', () => {
       'script#prismpro-structured-data[type="application/ld+json"]',
     );
     await expect(structuredData).toHaveCount(1);
-    expect(JSON.parse((await structuredData.textContent()) ?? '{}')).toMatchObject({
-      '@type': 'SoftwareApplication',
-      name: 'PrismPro',
-    });
+    const { '@graph': graph } = JSON.parse((await structuredData.textContent()) ?? '{}');
+    expect(graph).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ '@type': 'SoftwareApplication', name: 'PrismPro' }),
+        expect.objectContaining({ '@type': 'FAQPage' }),
+      ]),
+    );
   });
 });
 
@@ -442,4 +445,21 @@ test('menu side panel never covers the secondary links', async ({ page }) => {
     });
     expect(reachable, `${name} is not covered`).toBe(true);
   }
+});
+
+test.describe('SEO surface', () => {
+  test('serves parseable JSON-LD on the homepage only', async ({ page, request }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const raw = await page.locator('script#prismpro-structured-data').textContent();
+    const graph = JSON.parse(raw ?? '{}')['@graph'] as { '@type': string }[];
+    expect(graph.map((n) => n['@type'])).toEqual(['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
+
+    await page.goto('/privacy-policy', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/privacy-policy$/);
+
+    const llms = await request.get('/llms.txt');
+    expect(llms.status()).toBe(200);
+    expect(llms.headers()['content-type']).toMatch(/^text\/plain/);
+  });
 });

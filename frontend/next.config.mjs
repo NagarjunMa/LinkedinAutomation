@@ -1,6 +1,9 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+
+import { assertProductionSiteOrigin } from './scripts/assert-site-origin.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,10 +26,6 @@ const noStoreHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Inline the server flag so the server render and the browser bundle agree on it (hydration).
-  env: {
-    NEXT_PUBLIC_PRISM_PRO_PUBLIC_PREVIEW_ONLY: process.env.PRISM_PRO_PUBLIC_PREVIEW_ONLY ?? '',
-  },
   output: 'standalone',
   turbopack: {
     root: __dirname,
@@ -161,6 +160,8 @@ const nextConfig = {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+    // Inline the server flag so the server render and the browser bundle agree on it (hydration).
+    NEXT_PUBLIC_PRISM_PRO_PUBLIC_PREVIEW_ONLY: process.env.PRISM_PRO_PUBLIC_PREVIEW_ONLY ?? '',
     NEXT_PUBLIC_PRISM_PRO_CAREER_WORKSPACE: process.env.NEXT_PUBLIC_PRISM_PRO_CAREER_WORKSPACE ?? 'false',
   },
 
@@ -278,4 +279,9 @@ const nextConfig = {
   }
 }
 
-export default nextConfig
+export default (phase) => {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    assertProductionSiteOrigin();
+  }
+  return nextConfig;
+};

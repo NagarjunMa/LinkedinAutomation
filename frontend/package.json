@@ -17,7 +17,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
-    "test:lint-tooling": "node --test scripts/next-root-glob.test.mjs"
+    "test:lint-tooling": "node --test scripts/next-root-glob.test.mjs scripts/assert-site-origin.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.1.0",
