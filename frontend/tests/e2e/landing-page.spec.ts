@@ -135,10 +135,13 @@ test.describe('Landing Page UI/UX Tests', () => {
       'script#prismpro-structured-data[type="application/ld+json"]',
     );
     await expect(structuredData).toHaveCount(1);
-    expect(JSON.parse((await structuredData.textContent()) ?? '{}')).toMatchObject({
-      '@type': 'SoftwareApplication',
-      name: 'PrismPro',
-    });
+    const { '@graph': graph } = JSON.parse((await structuredData.textContent()) ?? '{}');
+    expect(graph).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ '@type': 'SoftwareApplication', name: 'PrismPro' }),
+        expect.objectContaining({ '@type': 'FAQPage' }),
+      ]),
+    );
   });
 });
 
