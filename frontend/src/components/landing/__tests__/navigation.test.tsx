@@ -1,0 +1,151 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { AnchorHTMLAttributes, ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Navigation } from '@/components/landing/Navigation'
+
+const toggleThemeMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/contexts/theme-context', () => ({
+  useTheme: () => ({ isDark: false, toggleTheme: toggleThemeMock }),
+}))
+
+vi.mock('@/hooks/use-hydrated-reduced-motion', () => ({
+  useHydratedReducedMotion: () => true,
+}))
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+const PRIMARY = [
+  ['How it works', '/#how-it-works'],
+  ["What you'll get", '/#experience'],
+  ['Principles', '/#principles'],
+  ['Research', '/#research'],
+  ['FAQ', '/#faq'],
+] as const
+
+describe('Navigation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('renders the bar with brand, ticker and a closed menu trigger', () => {
+    render(<Navigation />)
+
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('link', { name: 'Prism Pro home' })).toHaveAttribute('href', '/')
+    expect(
+      within(banner).getByText('Private preview · Product in development', { selector: '.sr-only' }),
+    ).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: 'Open menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('hides the duplicated ticker track from assistive technology', () => {
+    const { container } = render(<Navigation />)
+
+    expect(container.querySelector('.site-nav-ticker__track')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('opens a labelled full-screen menu with every site link', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+
+    for (const [name, href] of PRIMARY) {
+      expect(within(menu).getByRole('link', { name })).toHaveAttribute('href', href)
+    }
+    expect(within(menu).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs')
+    expect(within(menu).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy')
+    expect(within(menu).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', '/terms')
+    expect(within(menu).getByRole('link', { name: 'support@prismpro.live' })).toHaveAttribute(
+      'href',
+      'mailto:support@prismpro.live',
+    )
+    expect(within(menu).getByRole('link', { name: /join the preview/i })).toHaveAttribute('href', '/#early-access')
+    expect(within(menu).getByRole('button', { name: 'Close menu' })).toBeInTheDocument()
+  })
+
+  it('closes on Escape and returns focus to the trigger', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    await screen.findByRole('dialog', { name: 'Site menu' })
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus())
+  })
+
+  it('closes after a menu link is chosen', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+    await user.click(within(menu).getByRole('link', { name: 'FAQ' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('closes when the brand link inside the menu is chosen', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+    await user.click(within(menu).getByRole('link', { name: 'Prism Pro home' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('leaves modified clicks to the browser so a section can open in a new tab', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+    const faq = within(menu).getByRole('link', { name: 'FAQ' })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true })
+    faq.dispatchEvent(click)
+
+    expect(click.defaultPrevented).toBe(false)
+    expect(screen.getByRole('dialog', { name: 'Site menu' })).toBeInTheDocument()
+  })
+
+  it('keeps account access closed during public preview', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    await screen.findByRole('dialog', { name: 'Site menu' })
+
+    expect(screen.queryByRole('link', { name: /sign in|log in|dashboard/i })).not.toBeInTheDocument()
+  })
+
+  it('toggles the theme from the bar', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Toggle theme' }))
+
+    expect(toggleThemeMock).toHaveBeenCalledTimes(1)
+  })
+})

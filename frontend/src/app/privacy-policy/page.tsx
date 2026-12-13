@@ -3,6 +3,7 @@
 import React from 'react';
 
 import { Navigation } from '@/components/landing/Navigation';
+import { SiteFooter } from '@/components/landing/site-chrome/SiteFooter';
 import { useTheme } from '@/contexts/theme-context';
 import { getConfiguredAppOrigin } from '@/lib/url';
 
@@ -14,7 +15,7 @@ export default function PrivacyPolicy() {
     <div className={`min-h-screen ${isDark ? 'bg-background text-foreground' : 'bg-[#f0eff2] text-[#0a0a0a]'} font-sans transition-colors duration-300`}>
       <Navigation />
 
-      <main className="mx-auto max-w-4xl px-6 pb-20 pt-36">
+      <main className="mx-auto max-w-4xl px-6 pb-20 pt-[calc(var(--site-nav-offset)+1rem)]">
         <p className="mb-4 text-sm font-bold uppercase tracking-[0.18em] opacity-55">
           Public preview
         </p>
@@ -119,11 +120,7 @@ export default function PrivacyPolicy() {
         </div>
       </main>
 
-      <footer className={`border-t px-6 py-12 ${isDark ? 'border-[#f0eff2]/5' : 'border-[#3b3b3b]/5'}`}>
-        <div className="mx-auto max-w-7xl text-center text-sm opacity-40">
-          <p>&copy; 2026 PrismPro. All rights reserved.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

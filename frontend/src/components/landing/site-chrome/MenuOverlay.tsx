@@ -1,0 +1,128 @@
+"use client"
+
+import * as Dialog from '@radix-ui/react-dialog'
+import { motion } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
+import Link from 'next/link'
+import type React from 'react'
+
+import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion'
+
+import {
+  CONTACT_EMAIL,
+  EARLY_ACCESS_HREF,
+  LEGAL_LINKS,
+  PRIMARY_LINKS,
+  RESOURCE_LINKS,
+} from './site-links'
+
+const EASE = [0.22, 1, 0.36, 1] as const
+const RULE = 'border-dashed border-foreground/20'
+const SITE_WIDTH = 'mx-auto sm:w-[84%] lg:w-[80%] lg:max-w-[1600px]'
+
+export type NavigateHandler = (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void
+
+type MenuOverlayProps = {
+  bar: React.ReactNode
+  onNavigate: NavigateHandler
+  onCloseAutoFocus: (event: Event) => void
+}
+
+export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayProps) {
+  const reduceMotion = useHydratedReducedMotion()
+
+  const enter = (rotate: number, delay: number) =>
+    reduceMotion
+      ? // Reduced motion: show the menu at once, with no animation to run or cancel.
+        { initial: false as const }
+      : {
+          initial: { opacity: 0, y: '35vh', rotate },
+          animate: { opacity: 1, y: 0, rotate: 0 },
+          transition: { duration: 0.45, ease: EASE, delay },
+        }
+
+  return (
+    <Dialog.Portal>
+      <Dialog.Content
+        aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="fixed inset-0 z-[110] overflow-y-auto overflow-x-hidden bg-background/95 backdrop-blur-sm focus:outline-none"
+      >
+        <Dialog.Title className="sr-only">Site menu</Dialog.Title>
+
+        <div className="sticky top-0 z-10 px-4 pt-4 sm:px-0 sm:pt-6 lg:pt-12">
+          <div className={SITE_WIDTH}>{bar}</div>
+        </div>
+
+        <div className={`relative mt-2 pb-8 ${SITE_WIDTH} lg:min-h-[calc(100vh-8rem)]`}>
+          <motion.nav
+            aria-label="Site"
+            {...enter(-4, 0)}
+            className={`flex flex-col border-y bg-background sm:border-x lg:min-h-[calc(100vh-10rem)] lg:w-3/4 ${RULE}`}
+          >
+            <ul>
+              {PRIMARY_LINKS.map((link) => (
+                <li key={link.href} className={`border-b ${RULE}`}>
+                  <Link
+                    href={link.href}
+                    onClick={(event) => onNavigate(link.href, event)}
+                    className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-colors hover:text-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:px-6 lg:min-h-[6.5rem]"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-auto">
+              <ul className={`flex flex-wrap gap-x-6 gap-y-1 px-4 py-3 sm:px-6 lg:border-t ${RULE}`}>
+                {[...RESOURCE_LINKS, ...LEGAL_LINKS].map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={(event) => onNavigate(link.href, event)}
+                      className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/80 transition-colors hover:text-foreground"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className={`border-t px-4 py-3 sm:px-6 ${RULE}`}>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/60 transition-colors hover:text-foreground"
+                >
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
+            </div>
+          </motion.nav>
+
+          <motion.aside
+            aria-label="Early access"
+            {...enter(4, 0.06)}
+            className="mt-4 flex flex-col bg-muted text-foreground p-6 sm:p-8 lg:absolute lg:bottom-8 lg:right-0 lg:top-[30%] lg:mt-0 lg:w-1/2"
+          >
+            <div className="border-t border-foreground/30 pt-6">
+              <p
+                className="font-humane uppercase leading-[0.9] text-foreground text-[64px] sm:text-[88px] lg:text-[clamp(72px,7vw,128px)]"
+                style={{ fontWeight: 700, fontVariationSettings: '"wght" 700' }}
+              >
+                Build a career story you can prove.
+              </p>
+            </div>
+            <Link
+              href={EARLY_ACCESS_HREF}
+              onClick={(event) => onNavigate(EARLY_ACCESS_HREF, event)}
+              className="mt-8 flex min-h-14 items-center justify-between border border-foreground/30 px-5 text-[12px] font-semibold uppercase text-foreground transition-colors hover:border-foreground lg:mt-auto"
+            >
+              Join the preview
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </motion.aside>
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  )
+}

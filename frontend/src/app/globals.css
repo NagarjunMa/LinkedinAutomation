@@ -672,3 +672,69 @@ body.landing-dark .bento-card {
   background-color: hsl(var(--foreground) / 0.7);
   animation: coach-caret-blink 900ms steps(1) infinite;
 }
+
+/* ── Site chrome (landing navbar + footer) ─────────────────────────────── */
+:root {
+  /* Space reserved under the fixed site navbar: top inset + bar height + breathing room. */
+  --site-nav-offset: 9rem; /* phones: 16px inset + two 56px rows */
+  /* Footer: aliases of the theme tokens only. Light = ink block fading to the warm-brown accent. */
+  --site-footer-top: hsl(var(--foreground));
+  --site-footer-bottom: hsl(var(--accent));
+  --site-footer-gradient: linear-gradient(
+    180deg,
+    var(--site-footer-top) 0%,
+    var(--site-footer-top) 70%,
+    var(--site-footer-bottom) 100%
+  );
+  --site-footer-ink: hsl(var(--background));
+  --site-footer-rule: hsl(var(--background) / 0.2);
+  --site-footer-edge: transparent;
+  --site-footer-button-bg: hsl(var(--background));
+  --site-footer-button-ink: hsl(var(--foreground));
+}
+
+/* Dark: an ink block would vanish on the #141414 page, so use the card surface fading to the
+   accent, separated by the theme border. Placed after :root so it wins at equal specificity. */
+.dark {
+  --site-footer-top: hsl(var(--card));
+  --site-footer-ink: hsl(var(--foreground));
+  --site-footer-rule: hsl(var(--foreground) / 0.15);
+  --site-footer-edge: hsl(var(--border));
+  --site-footer-button-bg: hsl(var(--primary));
+  --site-footer-button-ink: hsl(var(--primary-foreground));
+}
+
+@media (min-width: 640px) {
+  :root {
+    --site-nav-offset: 6.5rem; /* 24px inset + one 56px row */
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --site-nav-offset: 8rem; /* 48px inset + one 56px row */
+  }
+}
+
+@keyframes site-nav-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.site-nav-ticker__track {
+  animation: site-nav-ticker 28s linear infinite;
+}
+
+.site-nav-ticker:hover .site-nav-ticker__track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-ticker__track {
+    animation: none;
+  }
+}
