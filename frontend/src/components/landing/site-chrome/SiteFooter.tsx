@@ -14,9 +14,9 @@ export function SiteFooter() {
     <footer className="border-t border-[color:var(--site-footer-edge)] bg-[image:var(--site-footer-gradient)] text-[color:var(--site-footer-ink)]">
       <div className="mx-auto max-w-[1400px] px-5 pt-[50px] lg:pt-[76px]">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <h2 className="max-w-[16ch] text-[36px] font-medium leading-[1.05] tracking-[-0.04em] lg:text-[57.6px]">
+          <p className="max-w-[16ch] text-[36px] font-medium leading-[1.05] tracking-[-0.04em] lg:text-[57.6px]">
             Prove the work behind your resume.
-          </h2>
+          </p>
           <Link
             href={EARLY_ACCESS_HREF}
             className="inline-flex h-[52px] w-fit shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[color:var(--site-footer-button-bg)] px-5 text-[15px] text-[color:var(--site-footer-button-ink)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--site-footer-ink)]"
@@ -34,9 +34,9 @@ export function SiteFooter() {
         >
           {FOOTER_GROUPS.map((group) => (
             <div key={group.heading}>
-              <h3 className="text-[11px] font-medium uppercase leading-none tracking-[0.04em]" style={EYEBROW_FONT}>
+              <p className="text-[11px] font-medium uppercase leading-none tracking-[0.04em]" style={EYEBROW_FONT}>
                 {group.heading}
-              </h3>
+              </p>
               <ul className="mt-[14px] grid lg:mt-5 lg:gap-[11px]">
                 {group.links.map((link) => (
                   <li key={link.href}>
@@ -50,9 +50,9 @@ export function SiteFooter() {
           ))}
 
           <div className="col-span-2 md:col-span-1">
-            <h3 className="text-[11px] font-medium uppercase leading-none tracking-[0.04em]" style={EYEBROW_FONT}>
+            <p className="text-[11px] font-medium uppercase leading-none tracking-[0.04em]" style={EYEBROW_FONT}>
               Contact
-            </h3>
+            </p>
             <ul className="mt-[14px] grid lg:mt-5 lg:gap-[11px]">
               <li>
                 <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>

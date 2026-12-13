@@ -48,13 +48,9 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL(appOrigin),
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: appOrigin,
     title: 'Make the Work Behind Your Resume Visible | PrismPro',
     description: 'A career-evidence coach that interviews before it writes and uses only candidate-confirmed facts.',
     siteName: 'PrismPro',
@@ -73,17 +69,6 @@ export const metadata: Metadata = {
     description: 'A career-evidence coach that interviews before it writes and uses only candidate-confirmed facts.',
     images: ['/opengraph-image'],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
 }
 
 export default async function RootLayout({
@@ -92,32 +77,10 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   // Reading request headers makes every page dynamic, so the Proxy's nonce
-  // can be applied to Next.js scripts and this structured-data block.
+  // can be applied to Next.js scripts. Structured data lives on `/` only.
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          id="prismpro-structured-data"
-          nonce={nonce}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "SoftwareApplication",
-              "name": "PrismPro",
-              "description": "Career-evidence coach in development for technical candidates. PrismPro is designed to uncover truthful work evidence and prepare role-aligned resume, LinkedIn, and interview material from candidate-confirmed facts.",
-              "url": appOrigin,
-              "applicationCategory": "BusinessApplication",
-              "operatingSystem": "Web Browser",
-              "author": {
-                "@type": "Organization",
-                "name": "PrismPro"
-              }
-            }).replace(/</g, '\\u003c')
-          }}
-        />
-      </head>
       <body className={`${GeistSans.variable} ${GeistMono.variable} ${humane.variable}`}>
         <ErrorBoundary fallback={PageErrorFallback}>
           <ThemeProvider>

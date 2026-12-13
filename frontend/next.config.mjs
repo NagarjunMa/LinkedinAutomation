@@ -1,6 +1,9 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+
+import { assertProductionSiteOrigin } from './scripts/assert-site-origin.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -274,4 +277,9 @@ const nextConfig = {
   }
 }
 
-export default nextConfig
+export default (phase) => {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    assertProductionSiteOrigin();
+  }
+  return nextConfig;
+};

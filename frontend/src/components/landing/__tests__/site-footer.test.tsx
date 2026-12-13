@@ -25,7 +25,8 @@ describe('SiteFooter', () => {
     render(<SiteFooter />)
 
     const footer = screen.getByRole('contentinfo')
-    expect(within(footer).getByRole('heading', { level: 2, name: 'Prove the work behind your resume.' })).toBeInTheDocument()
+    expect(within(footer).queryByRole('heading')).not.toBeInTheDocument()
+    expect(within(footer).getByText('Prove the work behind your resume.')).toBeInTheDocument()
     expect(within(footer).getByRole('link', { name: /join the preview/i })).toHaveAttribute('href', '/#early-access')
   })
 
@@ -33,12 +34,10 @@ describe('SiteFooter', () => {
     render(<SiteFooter />)
 
     const nav = screen.getByRole('navigation', { name: 'Footer' })
-    expect(within(nav).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Product',
-      'Resources',
-      'Legal',
-      'Contact',
-    ])
+    expect(within(nav).queryAllByRole('heading')).toHaveLength(0)
+    for (const label of ['Product', 'Resources', 'Legal', 'Contact']) {
+      expect(within(nav).getByText(label).tagName).toBe('P')
+    }
     expect(within(nav).getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/#how-it-works')
     expect(within(nav).getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/#faq')
     expect(within(nav).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs')
