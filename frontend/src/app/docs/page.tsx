@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Navigation } from '@/components/landing/Navigation';
+import { SiteFooter } from '@/components/landing/site-chrome/SiteFooter';
 import { useTheme } from '@/contexts/theme-context';
 import {
     FileText,
@@ -306,7 +307,7 @@ export default function Documentation() {
         >
             <Navigation />
 
-            <main className="max-w-4xl mx-auto px-6 pt-32 pb-20">
+            <main className="max-w-4xl mx-auto px-6 pt-[calc(var(--site-nav-offset)+1rem)] pb-20">
                 {/* Hero */}
                 <div className="text-center mb-16">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-40 mb-4">
@@ -385,15 +386,7 @@ export default function Documentation() {
                 </div>
             </main>
 
-            <footer
-                className={`py-12 px-6 border-t ${
-                    isDark ? 'border-[#f0eff2]/5' : 'border-[#3b3b3b]/5'
-                }`}
-            >
-                <div className="max-w-7xl mx-auto text-center opacity-40 text-sm">
-                    <p>&copy; {new Date().getFullYear()} Prism Pro. All rights reserved.</p>
-                </div>
-            </footer>
+            <SiteFooter />
         </div>
     );
 }

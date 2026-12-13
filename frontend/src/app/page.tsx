@@ -12,9 +12,9 @@ import {
   Target,
   UserRoundCheck,
 } from 'lucide-react';
-import Link from 'next/link';
 
 import { Navigation } from '@/components/landing/Navigation';
+import { SiteFooter } from '@/components/landing/site-chrome/SiteFooter';
 import { BentoGrid } from '@/components/landing/BentoGrid';
 import { WaitlistForm } from '@/components/landing/WaitlistForm';
 import { Badge } from '@/components/ui/badge';
@@ -336,9 +336,9 @@ export default function LandingPage() {
       <Navigation />
 
       <main>
-        <section id="hero" className="relative min-h-screen pt-[88px]">
+        <section id="hero" className="relative min-h-screen pt-[var(--site-nav-offset)]">
           <div className="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
-          <div className="relative mx-auto grid min-h-[calc(100vh-88px)] max-w-[1400px] grid-cols-1 px-6 sm:px-8 lg:grid-cols-[0.92fr_1.08fr]">
+          <div className="relative mx-auto grid min-h-[calc(100vh-var(--site-nav-offset))] max-w-[1400px] grid-cols-1 px-6 sm:px-8 lg:grid-cols-[0.92fr_1.08fr]">
             <motion.div
               initial="hidden"
               animate="visible"
@@ -444,7 +444,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="product-vision" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="product-vision" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -477,7 +477,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="how-it-works" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="how-it-works" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -517,7 +517,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="experience" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -533,7 +533,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="principles" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="principles" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -568,7 +568,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="research" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="research" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -627,7 +627,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="faq" className={`scroll-mt-24 border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="faq" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
@@ -665,7 +665,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="early-access" className={`relative scroll-mt-24 border-t ${borderFaint} bg-foreground/[0.025] px-6 py-32 sm:px-8 lg:py-40`}>
+        <section id="early-access" className={`relative scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} bg-foreground/[0.025] px-6 py-32 sm:px-8 lg:py-40`}>
           <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:48px_48px]" aria-hidden="true" />
           <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="relative mx-auto max-w-[1100px] text-center">
             <Badge variant="outline" className="mb-8 rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground" style={labelStyle(11, 700, '0.18em')}>
@@ -689,56 +689,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <div className="h-[14px] w-full bg-[#1a1a1a]" />
-
-      <footer className={`border-t ${borderFaint} px-6 py-16 sm:px-8`}>
-        <div className="mx-auto max-w-[1400px]">
-          <div className="mb-16 grid grid-cols-1 gap-12 md:grid-cols-4">
-            <div className="md:col-span-2">
-              <span className="mb-4 block uppercase text-foreground" style={{ fontFamily: 'var(--font-humane), sans-serif', fontSize: '36px', fontWeight: 600, letterSpacing: '0.05em', lineHeight: 1 }}>
-                PRISM PRO.
-              </span>
-              <p className="max-w-lg text-foreground/70" style={{ fontSize: '16px', lineHeight: 1.7 }}>
-                A career-evidence coach in development for technical candidates. One confirmed evidence history for truthful, role-aligned resumes, LinkedIn recommendations, and interview narratives.
-              </p>
-              <a href="mailto:support@prismpro.live" className="mt-5 inline-block text-foreground/80 underline decoration-foreground/25 underline-offset-4 hover:text-foreground" style={labelStyle(14, 600, '0.03em')}>
-                support@prismpro.live
-              </a>
-            </div>
-
-            <div>
-              <h3 className="mb-5 uppercase text-foreground" style={labelStyle(11, 700, '0.2em')}>EXPLORE</h3>
-              <ul className="space-y-3">
-                {[
-                  ['Product vision', 'product-vision'],
-                  ['Planned experience', 'how-it-works'],
-                  ['Product principles', 'principles'],
-                  ['FAQ', 'faq'],
-                ].map(([label, id]) => (
-                  <li key={id}>
-                    <button onClick={() => scrollTo(id)} className="text-foreground/70 transition-colors hover:text-foreground" style={labelStyle(14, 500, '0.02em')}>
-                      {label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mb-5 uppercase text-foreground" style={labelStyle(11, 700, '0.2em')}>LEGAL</h3>
-              <ul className="space-y-3">
-                <li><Link href="/privacy-policy" className="text-foreground/70 transition-colors hover:text-foreground" style={labelStyle(14, 500, '0.02em')}>Privacy Policy</Link></li>
-                <li><Link href="/terms" className="text-foreground/70 transition-colors hover:text-foreground" style={labelStyle(14, 500, '0.02em')}>Terms of Service</Link></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className={`flex flex-col items-start justify-between gap-4 border-t ${borderFaint} pt-8 sm:flex-row sm:items-center`}>
-            <span className="uppercase text-foreground/70" style={labelStyle(10, 700, '0.18em')}>© 2026 PRISM PRO. ALL RIGHTS RESERVED.</span>
-            <span className="uppercase text-foreground/70" style={labelStyle(10, 700, '0.18em')}>PRISMPRO.LIVE · PRODUCT IN DEVELOPMENT</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <style jsx global>{`
         @keyframes marquee {

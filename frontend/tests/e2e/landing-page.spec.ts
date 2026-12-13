@@ -141,3 +141,176 @@ test.describe('Landing Page UI/UX Tests', () => {
     });
   });
 });
+
+const SITE_VIEWPORTS = [
+  { name: 'phone', width: 375, height: 812 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'laptop', width: 1024, height: 768 },
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'wide', width: 1920, height: 1080 },
+] as const;
+
+test.describe('site navigation and footer', () => {
+  for (const viewport of SITE_VIEWPORTS) {
+    test(`stay usable at ${viewport.name} ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto('/', { waitUntil: 'networkidle' });
+
+      const banner = page.getByRole('banner');
+      const menuButton = banner.getByRole('button', { name: 'Open menu' });
+      await expect(menuButton).toBeInViewport({ ratio: 1 });
+      await expect(banner.getByRole('link', { name: 'Prism Pro home' })).toBeInViewport({ ratio: 1 });
+
+      const pageOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(pageOverflow).toBeLessThanOrEqual(0);
+
+      const barBox = await banner.locator(':scope > div').boundingBox();
+      const heroHeading = await page
+        .getByRole('heading', { name: /make the work behind your resume visible/i })
+        .boundingBox();
+      expect(barBox).not.toBeNull();
+      expect(heroHeading).not.toBeNull();
+      expect(heroHeading!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+
+      await testInfo.attach(`nav-closed-${viewport.width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+
+      await menuButton.click();
+      const menu = page.getByRole('dialog', { name: 'Site menu' });
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole('link', { name: 'FAQ' })).toBeVisible();
+      await expect(menu.getByRole('link', { name: /join the preview/i })).toBeAttached();
+      await testInfo.attach(`nav-open-${viewport.width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await expect(menuButton).toBeFocused();
+
+      const footer = page.getByRole('contentinfo');
+      await footer.scrollIntoViewIfNeeded();
+      await expect(footer.getByRole('link', { name: /join the preview/i })).toBeVisible();
+      await expect(footer.getByRole('img', { name: 'Prism Pro' })).toBeVisible();
+      const footerOverflow = await footer.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(footerOverflow).toBeLessThanOrEqual(0);
+      await testInfo.attach(`footer-${viewport.width}`, {
+        body: await footer.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+  }
+
+  test('stacks the ticker under brand and menu on phones only', async ({ page }) => {
+    const tickerAndMenu = async () => {
+      const banner = page.getByRole('banner');
+      const ticker = await banner.locator('.site-nav-ticker').boundingBox();
+      const menu = await banner.getByRole('button', { name: 'Open menu' }).boundingBox();
+      return { ticker: ticker!, menu: menu! };
+    };
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const phone = await tickerAndMenu();
+    expect(phone.ticker.y).toBeGreaterThanOrEqual(phone.menu.y + phone.menu.height - 1);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const desktop = await tickerAndMenu();
+    expect(Math.abs(desktop.ticker.y - desktop.menu.y)).toBeLessThanOrEqual(1);
+  });
+
+  test('menu section link closes the menu and brings the section into view', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('dialog', { name: 'Site menu' }).getByRole('link', { name: 'FAQ' }).click();
+
+    await expect(page.getByRole('dialog', { name: 'Site menu' })).toHaveCount(0);
+    await expect(page).toHaveURL(/#faq$/);
+    await expect(page.locator('#faq')).toBeInViewport();
+  });
+
+  test('stops the ticker for reduced-motion visitors', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const animation = await page
+      .getByRole('banner')
+      .locator('.site-nav-ticker__track')
+      .evaluate((el) => getComputedStyle(el).animationName);
+    expect(animation).toBe('none');
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`uses PrismPro theme colours in ${theme} mode`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      const html = page.locator('html');
+      if (!(await html.getAttribute('class'))?.includes(theme)) {
+        await page.getByRole('banner').getByRole('button', { name: 'Toggle theme' }).click();
+      }
+      await expect(html).toHaveClass(new RegExp(theme));
+
+      const colours = await page.evaluate(() => {
+        const parse = (value: string) =>
+          [...value.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(',').slice(0, 3).map((n) => Number(n.trim())));
+        // Tailwind 4 reports translucent theme colours in oklab; a canvas converts any CSS colour to RGB.
+        const toRgb = (css: string) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const context = canvas.getContext('2d')!;
+          context.fillStyle = css;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+        };
+        // Resolve the theme token exactly as the app does, via a throwaway element.
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = 'hsl(var(--background))';
+        document.body.appendChild(probe);
+        const pageBackground = parse(getComputedStyle(probe).backgroundColor)[0];
+        probe.remove();
+
+        const bar = document.querySelector('header > div > div') as HTMLElement;
+        const footer = document.querySelector('footer') as HTMLElement;
+        const stops = parse(getComputedStyle(footer).backgroundImage);
+        return {
+          pageBackground,
+          barFill: toRgb(getComputedStyle(bar).backgroundColor),
+          footerText: parse(getComputedStyle(footer).color)[0],
+          footerTop: stops[0],
+          footerBottom: stops[stops.length - 1],
+        };
+      });
+
+      const luminance = ([r, g, b]: number[]) => {
+        const channel = (c: number) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      };
+      const contrast = (a: number[], b: number[]) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+
+      colours.barFill.forEach((channel: number, index: number) => {
+        expect(Math.abs(channel - colours.pageBackground[index])).toBeLessThanOrEqual(2);
+      });
+      expect(contrast(colours.footerText, colours.footerTop)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colours.footerText, colours.footerBottom)).toBeGreaterThanOrEqual(4.5);
+
+      await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+      await testInfo.attach(`theme-${theme}-footer`, { body: await page.screenshot(), contentType: 'image/png' });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+      await testInfo.attach(`theme-${theme}-menu`, { body: await page.screenshot(), contentType: 'image/png' });
+    });
+  }
+});
