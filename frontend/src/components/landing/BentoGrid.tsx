@@ -112,6 +112,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
       </div>
       <motion.div
         variants={staggerContainer}
+        data-reveal
         initial="hidden"
         animate={isInView ? 'visible' : 'hidden'}
         className="grid auto-rows-[260px] grid-cols-1 gap-0 border-l border-t border-foreground/10 md:grid-cols-3"

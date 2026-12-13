@@ -47,7 +47,7 @@ describe('Navigation', () => {
     const banner = screen.getByRole('banner')
     expect(within(banner).getByRole('link', { name: 'Prism Pro home' })).toHaveAttribute('href', '/')
     expect(
-      within(banner).getByText('Private preview · Product in development', { selector: '.sr-only' }),
+      within(banner).getByText('Private preview · Product in development'),
     ).toBeInTheDocument()
     expect(within(banner).getByRole('button', { name: 'Open menu' })).toHaveAttribute(
       'aria-expanded',
@@ -56,10 +56,11 @@ describe('Navigation', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('hides the duplicated ticker track from assistive technology', () => {
+  it('shows one static ticker message with no moving track (WCAG 2.2.2)', () => {
     const { container } = render(<Navigation />)
 
-    expect(container.querySelector('.site-nav-ticker__track')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('.site-nav-ticker__track')).toBeNull()
+    expect(container.querySelectorAll('.site-nav-ticker p')).toHaveLength(1)
   })
 
   it('opens a labelled full-screen menu with every site link', async () => {
@@ -72,7 +73,9 @@ describe('Navigation', () => {
     for (const [name, href] of PRIMARY) {
       expect(within(menu).getByRole('link', { name })).toHaveAttribute('href', href)
     }
-    expect(within(menu).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs')
+    // /docs is closed during public preview, so the menu must not link to it.
+    expect(within(menu).queryByRole('link', { name: 'Docs' })).not.toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Early access' })).toHaveAttribute('href', '/#early-access')
     expect(within(menu).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy')
     expect(within(menu).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', '/terms')
     expect(within(menu).getByRole('link', { name: 'support@prismpro.live' })).toHaveAttribute(
@@ -173,7 +176,7 @@ describe('Navigation', () => {
 
     within(menu).getByRole('link', { name: 'How it works' }).focus()
     await waitFor(() => expect(panel).toHaveTextContent(LANDING_SECTIONS['how-it-works'].subtitle))
-    within(menu).getByRole('link', { name: 'Docs' }).focus()
+    within(menu).getByRole('link', { name: 'Early access' }).focus()
     await waitFor(() => expect(panel).toHaveTextContent('Build a career story you can prove.'))
   })
 

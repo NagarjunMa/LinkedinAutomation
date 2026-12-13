@@ -104,6 +104,14 @@ test.describe('Landing Page UI/UX Tests', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 
+  test('follows the system light-theme preference when nothing is stored', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('html')).toHaveClass(/light/);
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+  });
+
   test('should keep login and dashboard access closed during public preview', async ({ page }) => {
     await page.goto('/login', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL('/');
@@ -139,6 +147,18 @@ test.describe('Landing Page UI/UX Tests', () => {
       '@type': 'SoftwareApplication',
       name: 'PrismPro',
     });
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('hero and reveal sections are visible', async ({ page }) => {
+    await page.goto('/');
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toBeVisible();
+    await expect(h1).toHaveCSS('opacity', '1');
+    await expect(page.locator('#faq [data-reveal]').first()).toHaveCSS('opacity', '1');
   });
 });
 
@@ -206,22 +226,15 @@ test.describe('site navigation and footer', () => {
     });
   }
 
-  test('stacks the ticker under brand and menu on phones only', async ({ page }) => {
-    const tickerAndMenu = async () => {
-      const banner = page.getByRole('banner');
-      const ticker = await banner.locator('.site-nav-ticker').boundingBox();
-      const menu = await banner.getByRole('button', { name: 'Open menu' }).boundingBox();
-      return { ticker: ticker!, menu: menu! };
-    };
-
+  test('shows the static ticker from tablet width up and hides it on phones', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const phone = await tickerAndMenu();
-    expect(phone.ticker.y).toBeGreaterThanOrEqual(phone.menu.y + phone.menu.height - 1);
+    await expect(page.getByRole('banner').locator('.site-nav-ticker')).toBeHidden();
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    const desktop = await tickerAndMenu();
-    expect(Math.abs(desktop.ticker.y - desktop.menu.y)).toBeLessThanOrEqual(1);
+    const ticker = page.getByRole('banner').locator('.site-nav-ticker');
+    await expect(ticker).toBeVisible();
+    await expect(ticker).toContainText('Private preview');
   });
 
   test('menu section link closes the menu and brings the section into view', async ({ page }) => {
@@ -236,15 +249,9 @@ test.describe('site navigation and footer', () => {
     await expect(page.locator('#faq')).toBeInViewport();
   });
 
-  test('stops the ticker for reduced-motion visitors', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('has no moving ticker track at all', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-
-    const animation = await page
-      .getByRole('banner')
-      .locator('.site-nav-ticker__track')
-      .evaluate((el) => getComputedStyle(el).animationName);
-    expect(animation).toBe('none');
+    await expect(page.getByRole('banner').locator('.site-nav-ticker__track')).toHaveCount(0);
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -333,12 +340,19 @@ test('menu side panel previews the hovered section and returns to the default me
   await expect(panel.getByRole('link', { name: /join the preview/i })).toBeVisible();
 });
 
+test('menu has no Docs link while /docs is closed in public preview', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('dialog', { name: 'Site menu' }).locator('a[href="/docs"]')).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').locator('a[href="/docs"]')).toHaveCount(0);
+});
+
 test('menu side panel never covers the secondary links', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
   const menu = page.getByRole('dialog', { name: 'Site menu' });
-  for (const name of ['Docs', 'Early access', 'Privacy policy', 'Terms of service']) {
+  for (const name of ['Early access', 'Privacy policy', 'Terms of service']) {
     const link = menu.getByRole('link', { name, exact: true });
     await link.scrollIntoViewIfNeeded();
     const reachable = await link.evaluate((element) => {

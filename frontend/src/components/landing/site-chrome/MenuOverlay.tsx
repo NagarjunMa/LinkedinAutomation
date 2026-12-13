@@ -11,6 +11,7 @@ import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion'
 
 import { LANDING_SECTIONS, type LandingSectionId } from '../landing-sections'
 
+import { SITE_CONTAINER } from './site-width'
 import {
   CONTACT_EMAIL,
   EARLY_ACCESS_HREF,
@@ -21,7 +22,6 @@ import {
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const RULE = 'border-dashed border-foreground/20'
-const SITE_WIDTH = 'mx-auto sm:w-[84%] lg:w-[80%] lg:max-w-[1600px]'
 const HEADLINE_WEIGHT = { fontWeight: 700, fontVariationSettings: '"wght" 700' } as const
 
 export type NavigateHandler = (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void
@@ -53,19 +53,19 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
       <Dialog.Content
         aria-describedby={undefined}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="fixed inset-0 z-[110] overflow-y-auto overflow-x-hidden bg-background/95 backdrop-blur-sm focus:outline-none"
+        className="fixed inset-0 z-[110] overflow-y-auto overflow-x-hidden bg-background focus:outline-none"
       >
         <Dialog.Title className="sr-only">Site menu</Dialog.Title>
 
-        <div className="sticky top-0 z-10 px-4 pt-4 sm:px-0 sm:pt-6 lg:pt-12">
-          <div className={SITE_WIDTH}>{bar}</div>
+        <div className="sticky top-0 z-10 bg-background pt-4 sm:pt-6 lg:pt-12">
+          <div className={SITE_CONTAINER}>{bar}</div>
         </div>
 
-        <div className={`relative mt-2 pb-8 ${SITE_WIDTH} lg:min-h-[calc(100vh-8rem)]`}>
+        <div className={`relative mt-2 pb-8 ${SITE_CONTAINER} lg:min-h-[calc(100vh-8rem)]`}>
           <motion.nav
             aria-label="Site"
             {...enter(-4, 0)}
-            className={`flex flex-col border-y bg-background sm:border-x lg:min-h-[calc(100vh-10rem)] lg:w-3/4 ${RULE}`}
+            className={`flex flex-col border bg-background lg:min-h-[calc(100vh-10rem)] lg:w-3/4 ${RULE}`}
           >
             <ul onMouseLeave={() => setPreview(null)}>
               {PRIMARY_LINKS.map((link) => (
@@ -75,7 +75,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
                     onClick={(event) => onNavigate(link.href, event)}
                     onMouseEnter={() => setPreview(link.section ?? null)}
                     onFocus={() => setPreview(link.section ?? null)}
-                    className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-colors hover:text-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:px-6 lg:min-h-[6.5rem]"
+                    className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-[padding,text-decoration-color] underline decoration-transparent decoration-2 underline-offset-8 hover:pl-6 hover:decoration-foreground sm:hover:pl-8 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:px-6 lg:min-h-[6.5rem]"
                   >
                     {link.label}
                   </Link>
@@ -103,7 +103,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
                   onFocus={() => setPreview(null)}
-                  className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/60 transition-colors hover:text-foreground"
+                  className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/75 transition-colors hover:text-foreground"
                 >
                   {CONTACT_EMAIL}
                 </a>

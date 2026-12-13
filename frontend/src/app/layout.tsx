@@ -8,6 +8,7 @@ import { Providers } from "@/components/ui/providers"
 import { ThemeProvider } from "@/contexts/theme-context"
 import ErrorBoundary, { PageErrorFallback } from "@/components/error-boundary"
 import { getConfiguredAppOrigin } from "@/lib/url"
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init-script"
 
 // ── Humane variable typeface — editorial display / UI font ─────────────────
 // Loaded via next/font/local for optimal performance (no FOUT/FOIT).
@@ -97,6 +98,11 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          id="prismpro-theme-init"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
         <script
           id="prismpro-structured-data"
           nonce={nonce}

@@ -330,7 +330,7 @@ export default function LandingPage() {
   // reduction is applied through useHydratedReducedMotion after hydration.
   return (
     <MotionConfig reducedMotion="never">
-      <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+      <div data-landing className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <Navigation />
 
       <main>
@@ -338,7 +338,7 @@ export default function LandingPage() {
           <div className="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
           <div className="relative mx-auto grid min-h-[calc(100vh-var(--site-nav-offset))] max-w-[1400px] grid-cols-1 px-6 sm:px-8 lg:grid-cols-[0.92fr_1.08fr]">
             <motion.div
-              initial="hidden"
+              initial={false}
               animate="visible"
               variants={staggerContainer}
               className="order-2 flex flex-col justify-center border-foreground/10 py-12 lg:order-1 lg:border-r lg:py-16 lg:pr-20"
@@ -391,7 +391,7 @@ export default function LandingPage() {
             </motion.div>
 
             <motion.div
-              initial="hidden"
+              initial={false}
               animate="visible"
               variants={staggerContainer}
               className="order-1 flex flex-col justify-center py-12 lg:order-2 lg:py-16 lg:pl-20"
@@ -445,7 +445,7 @@ export default function LandingPage() {
         <section id="product-vision" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS['product-vision']} />
               </motion.div>
 
@@ -453,6 +453,7 @@ export default function LandingPage() {
                 {PROBLEMS.map(({ marker, title, detail }, index) => (
                   <motion.div
                     key={marker}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -473,7 +474,7 @@ export default function LandingPage() {
         <section id="how-it-works" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS['how-it-works']} />
               </motion.div>
 
@@ -481,6 +482,7 @@ export default function LandingPage() {
                 {STEPS.map(({ icon: Icon, step, title, desc }, index) => (
                   <motion.div
                     key={step}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -508,7 +510,7 @@ export default function LandingPage() {
         <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.experience} />
               </motion.div>
               <BentoGrid isDark={isDark} />
@@ -519,7 +521,7 @@ export default function LandingPage() {
         <section id="principles" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.principles} />
               </motion.div>
 
@@ -527,6 +529,7 @@ export default function LandingPage() {
                 {CAPABILITIES.map(({ title, desc }, index) => (
                   <motion.div
                     key={title}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -549,13 +552,13 @@ export default function LandingPage() {
         <section id="research" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.research} />
               </motion.div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {RESEARCH_SIGNALS.map(({ label, title, body }, index) => (
-                  <motion.div key={label} initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} transition={{ delay: index * 0.06 }}>
+                  <motion.div key={label} data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} transition={{ delay: index * 0.06 }}>
                     <Card className="h-full rounded-none border-foreground/10 bg-card/35 p-8 shadow-none transition-transform duration-300 hover:-translate-y-1">
                       <span className="mb-8 block text-foreground/70" style={labelStyle(11, 700, '0.2em')}>{label}</span>
                       <h3 className="mb-5 text-foreground" style={serifStyle('clamp(23px, 2.2vw, 31px)', 400)}>{title}</h3>
@@ -571,11 +574,11 @@ export default function LandingPage() {
         <section className={`border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.boundary} />
               </motion.div>
 
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
                 <div className="border-b border-foreground/10 p-8 sm:p-10">
                   <span className="mb-5 block uppercase text-foreground/70" style={labelStyle(11, 700, '0.2em')}>PRISM PRO WILL NOT</span>
                   <h3 className="max-w-2xl text-foreground" style={serifStyle('clamp(32px, 4vw, 58px)', 400)}>
@@ -598,7 +601,7 @@ export default function LandingPage() {
         <section id="faq" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.faq} />
               </motion.div>
 
@@ -606,6 +609,7 @@ export default function LandingPage() {
                 {FAQS.map(({ q, a }, index) => (
                   <motion.details
                     key={q}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -630,7 +634,7 @@ export default function LandingPage() {
 
         <section id="early-access" className={`relative scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} bg-foreground/[0.025] px-6 py-32 sm:px-8 lg:py-40`}>
           <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:48px_48px]" aria-hidden="true" />
-          <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="relative mx-auto max-w-[1100px] text-center">
+          <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="relative mx-auto max-w-[1100px] text-center">
             <Badge variant="outline" className="mb-8 rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground" style={labelStyle(11, 700, '0.18em')}>
               Private preview
             </Badge>

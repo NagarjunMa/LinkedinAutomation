@@ -43,7 +43,7 @@ type NavBarProps = {
 
 export function NavBar({ menuControl, themeControl, onBrandClick }: NavBarProps) {
   return (
-    <div className="grid grid-cols-2 border border-foreground/15 bg-background/85 backdrop-blur-md sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] border border-foreground/15 bg-background/85 backdrop-blur-md sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
       <Link
         href="/"
         aria-label="Prism Pro home"
@@ -53,11 +53,11 @@ export function NavBar({ menuControl, themeControl, onBrandClick }: NavBarProps)
         <PrismGlyph />
         <span className="flex min-w-0 flex-col leading-none" aria-hidden="true">
           <span className="truncate text-[12px] font-semibold uppercase text-foreground">Prism Pro</span>
-          <span className="mt-1 truncate text-[10px] text-foreground/60">Career Evidence Coach</span>
+          <span className="mt-1 hidden truncate text-[12px] text-foreground/70 sm:block">Career Evidence Coach</span>
         </span>
       </Link>
 
-      <div className="order-last col-span-2 h-14 min-w-0 border-t border-foreground/15 sm:order-none sm:col-span-1 sm:border-l sm:border-t-0">
+      <div className="hidden h-14 min-w-0 sm:block sm:border-l sm:border-foreground/15">
         <NavTicker />
       </div>
 

@@ -24,8 +24,12 @@ export const PRIMARY_LINKS: readonly SiteLink[] = [
   { label: 'FAQ', href: '/#faq', section: 'faq' },
 ];
 
+// Mirrors isPublicPreviewOnly() but reads the NEXT_PUBLIC copy, which server and browser share.
+const PREVIEW_ONLY = process.env.NEXT_PUBLIC_PRISM_PRO_PUBLIC_PREVIEW_ONLY !== 'false';
+
+// /docs redirects to the landing page while the product is in public preview, so omit the dead link.
 export const RESOURCE_LINKS: readonly SiteLink[] = [
-  { label: 'Docs', href: '/docs' },
+  ...(PREVIEW_ONLY ? [] : [{ label: 'Docs', href: '/docs' }]),
   { label: 'Early access', href: EARLY_ACCESS_HREF },
 ];
 

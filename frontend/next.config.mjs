@@ -23,6 +23,10 @@ const noStoreHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Inline the server flag so the server render and the browser bundle agree on it (hydration).
+  env: {
+    NEXT_PUBLIC_PRISM_PRO_PUBLIC_PREVIEW_ONLY: process.env.PRISM_PRO_PUBLIC_PREVIEW_ONLY ?? '',
+  },
   output: 'standalone',
   turbopack: {
     root: __dirname,

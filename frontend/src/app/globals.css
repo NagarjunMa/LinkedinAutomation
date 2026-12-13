@@ -129,6 +129,7 @@
     --app-accent: rgba(58, 53, 40, 0.80);
 
     /* ─── Typography vars ───────────────────────────────────────────────────── */
+    /* Decision: the editorial serif is system Georgia (no webfont is loaded). */
     --font-fraunces: Georgia, 'Times New Roman', serif;
     --font-ibm-plex-sans: 'GeistSans', Arial, sans-serif;
     --font-urbanist: 'GeistSans', Arial, sans-serif;
@@ -178,7 +179,7 @@
     --accent-foreground: 40 10% 89%;
 
     /* Destructive */
-    --destructive: 0 62% 45%;
+    --destructive: 0 75% 62%;
     --destructive-foreground: 40 10% 89%;
 
     /* #2a2a28 — warm dark border */
@@ -676,7 +677,7 @@ body.landing-dark .bento-card {
 /* ── Site chrome (landing navbar + footer) ─────────────────────────────── */
 :root {
   /* Space reserved under the fixed site navbar: top inset + bar height + breathing room. */
-  --site-nav-offset: 9rem; /* phones: 16px inset + two 56px rows */
+  --site-nav-offset: 6rem; /* phones: 16px inset + one 56px row + breathing room */
   /* Footer: aliases of the theme tokens only. Light = ink block fading to the warm-brown accent. */
   --site-footer-top: hsl(var(--foreground));
   --site-footer-bottom: hsl(var(--accent));
@@ -704,6 +705,22 @@ body.landing-dark .bento-card {
   --site-footer-button-ink: hsl(var(--primary-foreground));
 }
 
+/* Landing page only (the page root carries data-landing); the app has no fixed site navbar. */
+html:has([data-landing]) {
+  /* Keep keyboard-focused elements clear of the fixed navbar (WCAG 2.4.11). */
+  scroll-padding-top: calc(var(--site-nav-offset) + 1rem);
+}
+
+[data-landing] :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* Reveal-on-scroll content stays visible until JS marks the document (progressive enhancement). */
+html:not(.js) [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 @media (min-width: 640px) {
   :root {
     --site-nav-offset: 6.5rem; /* 24px inset + one 56px row */
@@ -713,29 +730,6 @@ body.landing-dark .bento-card {
 @media (min-width: 1024px) {
   :root {
     --site-nav-offset: 8rem; /* 48px inset + one 56px row */
-  }
-}
-
-@keyframes site-nav-ticker {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.site-nav-ticker__track {
-  animation: site-nav-ticker 28s linear infinite;
-}
-
-.site-nav-ticker:hover .site-nav-ticker__track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-nav-ticker__track {
-    animation: none;
   }
 }
 
