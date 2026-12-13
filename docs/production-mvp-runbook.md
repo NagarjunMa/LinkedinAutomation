@@ -230,6 +230,9 @@ Store a sanitized pass/fail summary and reviewer in the release ticket, not raw
 production identifiers or records. Include any additional exposed tables found
 in the live schema; the list below is not a complete inventory. Retired tables
 still need protection until a separately approved migration removes them.
+The unused job-search and Gmail tables are removed by migration
+`2026_12_13_drop_unused_tables`; follow the gated procedure in
+[job-search-removal.md](job-search-removal.md#phase-3-database) before releasing it.
 
 RLS does not replace grants or backend ownership checks, and privileged roles
 can bypass it. See [Supabase RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security)
