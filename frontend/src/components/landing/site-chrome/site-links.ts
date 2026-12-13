@@ -1,6 +1,10 @@
+import type { LandingSectionId } from '../landing-sections';
+
 export type SiteLink = {
   readonly label: string;
   readonly href: string;
+  /** Landing section previewed in the menu side panel while this link is hovered or focused. */
+  readonly section?: LandingSectionId;
 };
 
 export type SiteLinkGroup = {
@@ -13,11 +17,11 @@ export const CONTACT_EMAIL = 'support@prismpro.live';
 export const TICKER_MESSAGE = 'Private preview · Product in development';
 
 export const PRIMARY_LINKS: readonly SiteLink[] = [
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: "What you'll get", href: '/#experience' },
-  { label: 'Principles', href: '/#principles' },
-  { label: 'Research', href: '/#research' },
-  { label: 'FAQ', href: '/#faq' },
+  { label: 'How it works', href: '/#how-it-works', section: 'how-it-works' },
+  { label: "What you'll get", href: '/#experience', section: 'experience' },
+  { label: 'Principles', href: '/#principles', section: 'principles' },
+  { label: 'Research', href: '/#research', section: 'research' },
+  { label: 'FAQ', href: '/#faq', section: 'faq' },
 ];
 
 export const RESOURCE_LINKS: readonly SiteLink[] = [

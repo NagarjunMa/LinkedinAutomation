@@ -738,3 +738,25 @@ body.landing-dark .bento-card {
     animation: none;
   }
 }
+
+/* Site menu side panel: a quick cross-fade when the previewed section changes. */
+@keyframes site-menu-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.site-menu-preview {
+  animation: site-menu-preview-in 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu-preview {
+    animation: none;
+  }
+}
