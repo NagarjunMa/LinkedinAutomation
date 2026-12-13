@@ -3,6 +3,15 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { LEGAL_UPDATED } from '@/lib/legal-dates';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata = buildPageMetadata({
+  path: '/terms',
+  title: 'Terms of Service',
+  description:
+    'Terms for the PrismPro public preview website and waitlist: preview status, waitlist participation, truthful product claims, acceptable use, availability and contact.',
+});
 
 export default function TermsOfService() {
   return (
@@ -21,7 +30,7 @@ export default function TermsOfService() {
           Public preview
         </p>
         <h1 className="mb-4 text-4xl font-bold">Terms of Service</h1>
-        <p className="mb-12 text-lg text-muted-foreground">Last updated September 6, 2026</p>
+        <p className="mb-12 text-lg text-muted-foreground">Last updated {LEGAL_UPDATED.label}</p>
 
         <div className="max-w-none space-y-10 text-base leading-7 md:text-lg">
           <section className="space-y-3">
