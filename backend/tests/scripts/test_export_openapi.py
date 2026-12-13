@@ -54,7 +54,6 @@ def test_export_ignores_ambient_secrets_flags_and_dotenv(document, monkeypatch, 
         monkeypatch.setenv(key, "ambient-secret-must-not-escape")
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("ENABLE_BILLING", "true")
-    monkeypatch.setenv("ENABLE_LEGACY_JOB_EXTRACTION", "true")
     (tmp_path / ".env").write_text("PROJECT_NAME=dotenv-secret-must-not-escape\n")
     actual = export_document()
     assert actual.get("paths"), "Must export the real contract even in production-like environments"

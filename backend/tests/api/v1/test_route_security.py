@@ -29,7 +29,7 @@ def test_legacy_user_routes_reject_unauthenticated_requests(client: TestClient):
     try:
         active_route_responses = [
             client.get("/api/v1/user-profiles/user-a"),
-            client.get("/api/v1/jobs/"),
+            client.get("/api/v1/jobs/recent-applications"),
         ]
         disabled_profile_response = client.get("/api/v1/profiles/profile/user-a")
         disabled_legacy_response = client.post(
@@ -63,14 +63,13 @@ def test_legacy_body_user_id_mismatch_is_rejected(client: TestClient):
     assert response.status_code in {404, 405, 410}
 
 
-def test_cleanup_all_disabled_before_publication(client: TestClient, monkeypatch):
+def test_legacy_cleanup_route_is_removed(client: TestClient, monkeypatch):
     from app.core.config import settings
     monkeypatch.setattr(settings, "ADMIN_USER_IDS", "admin-user")
 
     response = client.post("/api/v1/jobs/cleanup/execute-all")
 
-    assert response.status_code == 410
-    assert response.json()["detail"] == "This legacy cleanup endpoint is no longer supported"
+    assert response.status_code == 404
 
 
 def test_legacy_profiles_users_is_unmounted(client: TestClient):
@@ -111,11 +110,11 @@ def test_stripe_webhook_route_hidden_when_billing_disabled(client: TestClient):
     assert response.status_code == 404
 
 
-def test_jobs_list_only_returns_authenticated_users_jobs(client: TestClient, db_session):
+def test_recent_applications_only_return_authenticated_users_jobs(client: TestClient, db_session):
     own_job, _ = _seed_job_application(db_session, "test-user-1", title="Own job")
     _seed_job_application(db_session, "other-user", title="Other job")
 
-    response = client.get("/api/v1/jobs/")
+    response = client.get("/api/v1/jobs/recent-applications", params={"limit": 50})
 
     assert response.status_code == 200
     payload = response.json()
@@ -127,24 +126,6 @@ def test_jobs_detail_rejects_other_users_job(client: TestClient, db_session):
     other_job, _ = _seed_job_application(db_session, "other-user", title="Other job")
 
     response = client.get(f"/api/v1/jobs/{other_job.id}")
-
-    assert response.status_code == 404
-
-
-def test_jobs_applications_path_user_mismatch_is_rejected(client: TestClient):
-    response = client.get("/api/v1/jobs/applications/other-user")
-
-    assert response.status_code == 403
-    assert response.json()["detail"] == "User mismatch"
-
-
-def test_update_application_status_rejects_other_users_application(client: TestClient, db_session):
-    _, application = _seed_job_application(db_session, "other-user", title="Other job")
-
-    response = client.put(
-        f"/api/v1/jobs/applications/{application.id}/status",
-        data={"status": "applied"},
-    )
 
     assert response.status_code == 404
 

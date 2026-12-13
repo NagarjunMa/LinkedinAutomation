@@ -49,8 +49,8 @@ the retired backend Gmail SDK is not part of this flow. See the
 [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-login/auth-google)
 (checked 2026-09-17).
 
-Stripe and `ENABLE_BILLING=false` remain unchanged. BeautifulSoup remains because
-optional URL job extraction imports it. Resend remains a separately reserved
+Stripe and `ENABLE_BILLING=false` remain unchanged. BeautifulSoup and URL job
+extraction were removed with job search (see `docs/job-search-removal.md`). Resend remains a separately reserved
 transactional integration, not evidence that an email automation worker runs.
 Broader historical documentation cleanup is tracked in PRI-18.
 

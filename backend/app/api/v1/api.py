@@ -12,7 +12,7 @@ from app.api.v1.endpoints import waitlist
 from app.api.v1.endpoints import public_preview
 from app.api.v1.endpoints import bootstrap, career_evidence, career_interviews, career_pilot, career_targets, linkedin_pdf
 from app.core.config import settings
-from app.core.auth import require_path_user_matches_current, get_current_user_id
+from app.core.auth import require_path_user_matches_current
 from app.schemas.api_errors import ERROR_RESPONSES
 
 api_router = APIRouter()
@@ -36,15 +36,6 @@ api_router.include_router(
     tags=["jobs"],
     dependencies=[Depends(require_path_user_matches_current)],
 )
-if settings.ENABLE_LEGACY_JOB_EXTRACTION:
-    from app.api.v1.endpoints import job_extraction
-
-    api_router.include_router(
-        job_extraction.router,
-        prefix="/jobs",
-        tags=["job-extraction"],
-        dependencies=[Depends(get_current_user_id)],
-    )
 api_router.include_router(resumes_v2.router, prefix="/resumes", tags=["resumes-v2"], responses=ERROR_RESPONSES)
 api_router.include_router(
     user_profiles.router,

@@ -40,23 +40,3 @@ def recent_application_response(
         "source_url": job.source_url,
         "application_source": application.application_source,
     }
-
-
-def application_response(application: JobApplication) -> dict[str, Any]:
-    job = application.job_listing
-    return {
-        "id": application.id,
-        "user_id": application.user_id,
-        "job_id": application.job_id,
-        "application_status": application.application_status or "pending",
-        "application_source": application.application_source,
-        "application_date": application.application_date,
-        "source_url": application.source_url,
-        "user_notes": application.user_notes,
-        "extraction_metadata": application.extraction_metadata
-        or {"extraction_confidence": 0.9, "extraction_method": job.source or "dashboard"},
-        "follow_up_date": application.follow_up_date,
-        "company_response": bool(application.company_response),
-        "response_date": application.response_date,
-        "job_listing": job_response(job, application),
-    }
