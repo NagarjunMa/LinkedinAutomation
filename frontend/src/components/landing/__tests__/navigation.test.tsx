@@ -56,6 +56,15 @@ describe('Navigation', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('shows the prism mark in the brand link without adding to its name', () => {
+    render(<Navigation />)
+    const brand = within(screen.getByRole('banner')).getByRole('link', { name: 'Prism Pro home' })
+    const mark = brand.querySelector('svg')
+
+    expect(mark).toHaveAttribute('aria-hidden', 'true')
+    expect(mark?.querySelectorAll('[data-part="band"]')).toHaveLength(3)
+  })
+
   it('shows one static ticker message with no moving track (WCAG 2.2.2)', () => {
     const { container } = render(<Navigation />)
 

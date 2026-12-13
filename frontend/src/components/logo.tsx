@@ -1,7 +1,9 @@
-import Image from "next/image"
 import Link from "next/link"
 
+import { PrismMark } from "@/components/brand/prism-mark"
+
 interface LogoProps {
+  /** Mark height in pixels. */
   size?: number
   showText?: boolean
   className?: string
@@ -15,17 +17,16 @@ export function Logo({
   href
 }: LogoProps) {
   const logoElement = (
-    <div className={`flex items-center space-x-3 ${className}`}>
-      <Image
-        src="/logo.jpg"
-        alt="Prism Pro Logo"
-        width={size}
+    <div className={`flex items-center gap-3 text-foreground ${className}`}>
+      <PrismMark
+        cut={size >= 48 ? "full" : "small"}
         height={size}
-        className="rounded-lg"
+        title={showText ? undefined : "Prism Pro"}
+        className="shrink-0"
       />
       {showText && (
-        <span className="text-xl font-extrabold text-foreground tracking-tight">
-          PRISM <span className="font-serif italic lowercase font-medium text-muted-foreground">pro</span>
+        <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-foreground">
+          Prism Pro
         </span>
       )}
     </div>
@@ -40,4 +41,4 @@ export function Logo({
   }
 
   return logoElement
-} 
+}

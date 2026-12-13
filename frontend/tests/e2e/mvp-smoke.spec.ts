@@ -343,7 +343,7 @@ test('tablet navigation closes on Escape and after choosing Profile', async ({ p
   await trigger.click();
   await page.setViewportSize({ width: 1133, height: 744 });
   await expect(drawer).toBeHidden();
-  await expect(page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'PRISM pro', exact: true })).toBeFocused();
+  await expect(page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Prism Pro', exact: true })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeInViewport({ ratio: 1 });
 });
 

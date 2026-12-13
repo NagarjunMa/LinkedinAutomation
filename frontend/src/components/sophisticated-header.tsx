@@ -15,7 +15,6 @@ import {
     Settings,
     User,
     ChevronDown,
-    LayoutGrid,
     Sun,
     Moon,
     LogOut
@@ -23,6 +22,7 @@ import {
 import { useAuth } from "@/contexts/auth-context"
 import { useTheme } from "@/contexts/theme-context"
 import { CreditsBalanceBadge } from '@/components/credits/credits-balance-badge'
+import { PrismMark } from '@/components/brand/prism-mark';
 
 interface SophisticatedHeaderProps {
     notificationCount?: number
@@ -56,10 +56,10 @@ export function SophisticatedHeader({
                 {navigationControl}
                 <div className="hidden shrink-0 items-center gap-3 @min-[540px]:flex">
                     <div className="w-10 h-10 border border-app-text/10 flex items-center justify-center bg-app-card shadow-sm rounded-sm">
-                        <LayoutGrid className="w-5 h-5 text-app-text" />
+                        <PrismMark cut="small" className="h-3.5 w-7 text-app-text" />
                     </div>
                     <Link href="/dashboard">
-                        <h1 className="text-xl font-light tracking-tight text-app-text">Prism <span className="font-serif-italic font-medium text-app-accent">Pro</span></h1>
+                        <h1 className="text-[13px] font-semibold uppercase tracking-[0.04em] text-app-text">Prism Pro</h1>
                     </Link>
                 </div>
             </div>
