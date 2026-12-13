@@ -75,7 +75,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
                     onClick={(event) => onNavigate(link.href, event)}
                     onMouseEnter={() => setPreview(link.section ?? null)}
                     onFocus={() => setPreview(link.section ?? null)}
-                    className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-[padding,text-decoration-color] underline decoration-transparent decoration-2 underline-offset-8 hover:pl-6 hover:decoration-foreground sm:hover:pl-8 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:px-6 lg:min-h-[6.5rem]"
+                    className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-[padding,text-decoration-color] underline decoration-transparent decoration-2 underline-offset-8 hover:pl-6 hover:decoration-foreground sm:hover:pl-8 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground focus-visible:pl-6 focus-visible:decoration-foreground sm:px-6 sm:focus-visible:pl-8 lg:min-h-[6.5rem]"
                   >
                     {link.label}
                   </Link>
@@ -114,9 +114,9 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
           <motion.aside
             aria-label="Section preview"
             {...enter(4, 0.06)}
-            className="mt-4 flex flex-col bg-muted text-foreground p-6 sm:p-8 lg:absolute lg:bottom-8 lg:right-0 lg:top-[30%] lg:mt-0 lg:w-1/2"
+            className="mt-4 flex flex-col bg-muted text-foreground p-4 sm:p-6 lg:p-8 lg:absolute lg:bottom-8 lg:right-0 lg:top-[30%] lg:mt-0 lg:w-1/2"
           >
-            <div key={preview ?? 'default'} className="site-menu-preview border-t border-foreground/30 pt-6">
+            <div key={preview ?? 'default'} className="site-menu-preview hidden border-t lg:block border-foreground/30 pt-6">
               {section ? (
                 <>
                   <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground/70">
@@ -142,7 +142,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
             <Link
               href={EARLY_ACCESS_HREF}
               onClick={(event) => onNavigate(EARLY_ACCESS_HREF, event)}
-              className="mt-8 flex min-h-14 items-center justify-between border border-foreground/30 px-5 text-[12px] font-semibold uppercase text-foreground transition-colors hover:border-foreground lg:mt-auto"
+              className="flex min-h-14 items-center justify-between border border-foreground/30 px-5 text-[12px] font-semibold uppercase text-foreground transition-colors hover:border-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground lg:mt-auto"
             >
               Join the preview
               <ArrowRight size={16} aria-hidden="true" />

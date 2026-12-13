@@ -22,6 +22,14 @@ import {
   type PublicPreviewValidationCategory,
 } from '@/lib/public-preview-analytics'
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const CONSENT_ERROR = 'Please confirm that we may contact you about PrismPro research and early access.'
+// Visible focus on the landing page: the shared Button/Input only draw a 1px low-contrast ring.
+const FOCUS =
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0'
+
+type FieldErrors = { email?: string; consent?: string }
+
 interface WaitlistFormProps {
   compact?: boolean
   className?: string
@@ -38,6 +46,9 @@ export function WaitlistForm({
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle')
   const [message, setMessage] = useState('')
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const emailRef = useRef<HTMLInputElement>(null)
+  const consentRef = useRef<HTMLButtonElement>(null)
   const formStarted = useRef(false)
   const formLocation: PublicPreviewFormLocation = compact ? 'hero' : 'final_cta'
 
@@ -61,23 +72,36 @@ export function WaitlistForm({
       })
     }
 
-    if (!consent) {
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const email = String(data.get('email') || '').trim()
+
+    // Validate on the client first so an empty or malformed email never reaches the API.
+    const nextErrors: FieldErrors = {}
+    if (!email) nextErrors.email = 'Enter your email address.'
+    else if (!EMAIL_PATTERN.test(email)) nextErrors.email = 'Enter a valid email address, like you@example.com.'
+    if (!consent) nextErrors.consent = CONSENT_ERROR
+    setErrors(nextErrors)
+
+    if (nextErrors.consent) {
       trackPublicPreviewEvent({
         event_name: 'form_validation_failure',
         form_location: formLocation,
         validation_category: 'consent',
       })
-      setMessage('Please confirm that we may contact you about PrismPro research and early access.')
+    }
+    if (nextErrors.email || nextErrors.consent) {
+      // Move focus to the first invalid field so keyboard and screen-reader users land on it.
+      if (nextErrors.email) emailRef.current?.focus()
+      else consentRef.current?.focus()
       return
     }
 
-    const form = event.currentTarget
-    const data = new FormData(form)
     setStatus('submitting')
 
     try {
       const result = await submitWaitlist({
-        email: String(data.get('email') || ''),
+        email,
         career_stage: careerStage || undefined,
         target_role: String(data.get('target_role') || '') || undefined,
         communication_challenge:
@@ -92,6 +116,7 @@ export function WaitlistForm({
       setMessage(result.message)
       setStatus('success')
       form.reset()
+      setErrors({})
       setCareerStage('')
       setConsent(false)
     } catch (error) {
@@ -119,7 +144,8 @@ export function WaitlistForm({
     return (
       <div
         className={cn(
-          'border border-foreground/20 bg-background/70 p-6 text-left',
+          'bg-background/70 p-6 text-left',
+          compact && 'border border-foreground/20',
           className,
         )}
         role="status"
@@ -157,7 +183,7 @@ export function WaitlistForm({
         />
       </div>
 
-      <div className={cn('grid gap-5', compact ? 'sm:grid-cols-[1fr_auto]' : '')}>
+      <div className={cn('grid gap-5', compact ? 'xl:grid-cols-[1fr_auto]' : '')}>
         <div className="space-y-2">
           <Label
             htmlFor={`${fieldId}-email`}
@@ -166,6 +192,7 @@ export function WaitlistForm({
             Work email <span aria-hidden="true">*</span>
           </Label>
           <Input
+            ref={emailRef}
             id={`${fieldId}-email`}
             name="email"
             type="email"
@@ -174,16 +201,23 @@ export function WaitlistForm({
             required
             maxLength={254}
             placeholder="you@example.com"
-            className="min-h-12 rounded-none border-foreground/25 bg-background/60 px-4 shadow-none focus-visible:ring-foreground"
-            aria-describedby={`${fieldId}-privacy`}
+            className={cn('min-h-12 rounded-none border-foreground/45 bg-background/60 px-4 shadow-none', FOCUS)}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={cn(errors.email && `${fieldId}-email-error`, `${fieldId}-privacy`)}
+            onChange={() => errors.email && setErrors((prev) => ({ ...prev, email: undefined }))}
           />
+          {errors.email && (
+            <p id={`${fieldId}-email-error`} className="text-sm font-medium text-destructive" role="alert">
+              {errors.email}
+            </p>
+          )}
         </div>
 
         {compact && (
           <Button
             type="submit"
             disabled={status === 'submitting'}
-            className="min-h-12 self-end rounded-none bg-foreground px-6 uppercase tracking-[0.12em] text-background hover:bg-foreground/90"
+            className="min-h-12 self-end rounded-none bg-foreground px-6 uppercase tracking-[0.12em] text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0"
           >
             {status === 'submitting' ? 'Joining…' : 'Join the preview'}
             {status !== 'submitting' && <ArrowRight aria-hidden="true" />}
@@ -205,7 +239,7 @@ export function WaitlistForm({
               name="career_stage"
               value={careerStage}
               onChange={(event) => setCareerStage(event.target.value as CareerStage | '')}
-              className="flex min-h-12 w-full rounded-none border border-foreground/25 bg-background/60 px-4 text-base text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-foreground"
+              className="flex min-h-12 w-full rounded-none border border-foreground/45 bg-background/60 px-4 text-base text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               <option value="">Select your stage</option>
               {CAREER_STAGES.map((stage) => (
@@ -229,7 +263,7 @@ export function WaitlistForm({
               type="text"
               maxLength={120}
               placeholder="e.g. Staff platform engineer"
-              className="min-h-12 rounded-none border-foreground/25 bg-background/60 px-4 shadow-none focus-visible:ring-foreground"
+              className={cn('min-h-12 rounded-none border-foreground/45 bg-background/60 px-4 shadow-none', FOCUS)}
             />
           </div>
 
@@ -247,7 +281,7 @@ export function WaitlistForm({
               maxLength={1000}
               rows={4}
               placeholder="What important work is missing or hard to explain?"
-              className="rounded-none border-foreground/25 bg-background/60 px-4 py-3 text-base shadow-none focus-visible:ring-foreground"
+              className={cn('rounded-none border-foreground/45 bg-background/60 px-4 py-3 text-base shadow-none', FOCUS)}
             />
           </div>
         </div>
@@ -255,11 +289,16 @@ export function WaitlistForm({
 
       <div className="flex items-start gap-3">
         <Checkbox
+          ref={consentRef}
           id={`${fieldId}-consent`}
           checked={consent}
-          onCheckedChange={(checked) => setConsent(checked === true)}
-          className="mt-0.5 h-5 w-5 rounded-none border-foreground/45 data-[state=checked]:bg-foreground data-[state=checked]:text-background"
-          aria-describedby={`${fieldId}-privacy`}
+          onCheckedChange={(checked) => {
+            setConsent(checked === true)
+            if (checked === true) setErrors((prev) => ({ ...prev, consent: undefined }))
+          }}
+          className={cn('mt-0.5 h-5 w-5 rounded-none border-foreground/60 data-[state=checked]:bg-foreground data-[state=checked]:text-background', FOCUS)}
+          aria-invalid={errors.consent ? true : undefined}
+          aria-describedby={cn(errors.consent && `${fieldId}-consent-error`, `${fieldId}-privacy`)}
         />
         <Label
           htmlFor={`${fieldId}-consent`}
@@ -268,12 +307,17 @@ export function WaitlistForm({
           PrismPro may contact me about product research and private-preview access.
         </Label>
       </div>
+      {errors.consent && (
+        <p id={`${fieldId}-consent-error`} className="text-sm font-medium text-destructive" role="alert">
+          {errors.consent}
+        </p>
+      )}
 
       {!compact && (
         <Button
           type="submit"
           disabled={status === 'submitting'}
-          className="min-h-14 w-full rounded-none bg-foreground px-8 uppercase tracking-[0.14em] text-background hover:bg-foreground/90 sm:w-auto"
+          className="min-h-14 w-full rounded-none bg-foreground px-8 uppercase tracking-[0.14em] text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0 sm:w-auto"
         >
           {status === 'submitting' ? 'Joining the preview…' : 'Join the private preview'}
           {status !== 'submitting' && <ArrowRight aria-hidden="true" />}

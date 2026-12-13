@@ -94,4 +94,46 @@ describe('WaitlistForm', () => {
       )
     })
   })
+
+  it('blocks an empty email without calling the API and ties the error to the field', async () => {
+    render(<WaitlistForm compact />)
+
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
+
+    const email = screen.getByLabelText(/work email/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/enter your email/i)
+    expect(submitWaitlistMock).not.toHaveBeenCalled()
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(email.getAttribute('aria-describedby')).toContain(screen.getByRole('alert').id)
+    expect(email).toHaveFocus()
+  })
+
+  it('rejects a malformed email and clears the error once the visitor edits it', async () => {
+    render(<WaitlistForm compact />)
+
+    const email = screen.getByLabelText(/work email/i)
+    fireEvent.change(email, { target: { value: 'not-an-email' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid email/i)
+    expect(submitWaitlistMock).not.toHaveBeenCalled()
+
+    fireEvent.change(email, { target: { value: 'a@b.co' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(email).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('marks the consent checkbox invalid and focuses it when only consent is missing', async () => {
+    render(<WaitlistForm compact />)
+
+    fireEvent.change(screen.getByLabelText(/work email/i), { target: { value: 'candidate@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
+
+    const box = screen.getByRole('checkbox')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/please confirm/i)
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    expect(box).toHaveFocus()
+  })
 })

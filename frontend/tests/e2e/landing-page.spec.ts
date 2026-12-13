@@ -162,6 +162,86 @@ test.describe('without JavaScript', () => {
   });
 });
 
+test.describe('landing accessibility and layout', () => {
+  test('primary actions show a visible focus outline', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const form = page.getByRole('form', { name: /from the hero/i });
+    for (const target of [form.getByLabel(/work email/i), form.getByRole('button', { name: /join the preview/i })]) {
+      await target.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const outline = await target.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle };
+      });
+      expect(outline.style).not.toBe('none');
+      expect(outline.width).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test('keeps a focused element clear of the fixed navbar at 375px', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const barBottom = await page.getByRole('banner').locator(':scope > div').evaluate((el) => el.getBoundingClientRect().bottom);
+    const summary = page.locator('#faq summary').nth(3);
+    await summary.scrollIntoViewIfNeeded();
+    await summary.focus();
+    await page.waitForTimeout(300);
+    const top = await summary.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(barBottom);
+  });
+
+  test('hero form is on screen before any scrolling on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i)).toBeInViewport();
+  });
+
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    test(`hero heading and email field fit at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      const h1 = page.getByRole('heading', { level: 1 });
+      const overflow = await h1.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+      const box = await h1.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      const emailBox = await page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i).boundingBox();
+      expect(emailBox!.width).toBeGreaterThanOrEqual(width >= 1024 && width < 1280 ? 200 : 180);
+    });
+  }
+
+  for (const width of [320, 1440]) {
+    test(`bento cards contain their content at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.locator('#experience figure').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1200);
+      const clipped = await page.locator('#experience figure h3').evaluateAll((titles) =>
+        titles.filter((h) => {
+          const card = h.closest('[class*="border-b"]') as HTMLElement;
+          return card.scrollHeight > card.clientHeight + 1;
+        }).length,
+      );
+      expect(clipped).toBe(0);
+    });
+  }
+
+  test('screen readers get the audience list once, not twice', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const hidden = await page
+      .locator('[aria-label="People Prism Pro is being designed for"] span[aria-hidden="true"]')
+      .count();
+    expect(hidden).toBe(7);
+  });
+
+  test('the not-do list does not use check marks', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('section:has-text("PRISM PRO WILL NOT") li svg.lucide-check')).toHaveCount(0);
+  });
+});
+
 const SITE_VIEWPORTS = [
   { name: 'phone', width: 375, height: 812 },
   { name: 'tablet', width: 768, height: 1024 },
