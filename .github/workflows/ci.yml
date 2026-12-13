@@ -141,6 +141,7 @@ jobs:
           : "${PRI33_TEST_POSTGRES_CONTAINER:?PostgreSQL service container ID is required}"
           python -m pytest -o addopts= -v \
             tests/integration/test_user_profile_migration.py \
+            tests/integration/test_drop_unused_job_tables.py \
             tests/integration/test_resume_storage_migration.py \
             tests/integration/test_career_persistence.py \
             tests/integration/test_career_source_import.py \

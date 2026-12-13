@@ -15,7 +15,7 @@ The frontend stops calling an endpoint before the backend removes it.
 | --- | --- | --- |
 | 1. Frontend | Routes, navigation, header search, URL extractor, dead job UI, dashboard job-stats loading | Merged (PR #128) |
 | 2. Backend | Job-search endpoints and services, `ENABLE_LEGACY_JOB_EXTRACTION`, `beautifulsoup4`, regenerated API contracts, stale docs | This branch: `chore/remove-job-search-backend` |
-| 3. Database | Drop tables with no remaining code (old Gmail/RSS/search tables), after confirming they exist and are empty in production | Later; Critical tier |
+| 3. Database | Drop the seven tables with no remaining code, after a read-only production check | This branch: `chore/drop-unused-job-search-tables`; Critical tier |
 
 `job_listings` and `job_applications` cannot simply be dropped. The tracker reads job details
 through `GET /api/v1/jobs/{id}` and `application_submissions` references `job_applications`.
@@ -164,3 +164,92 @@ OpenAPI path and method equality test.
 ### Rollout and rollback
 
 Deploy only after phase 1 is live. Rollback: revert the commit. No data or migration is involved.
+
+## Phase 3: database
+
+Risk tier: Critical (destructive schema change in production). This branch only adds a
+reviewed migration and a read-only check. Nothing runs against production until the owner
+authorizes each step below.
+
+### Tables
+
+A clean `alembic upgrade` of `2026_12_01_career_pilot` on PostgreSQL 17 was inspected. Seven
+tables have no ORM model and no reference in `backend/app`, `scripts` or `tests`. No foreign
+key, view, policy or trigger points into them; their only links point outward, to the live
+`users` and `job_listings` tables.
+
+| Table | Created by | Former use |
+| --- | --- | --- |
+| `search_results` | `0001_initial_core_schema` | job search results |
+| `user_gmail_connections` | `0001_initial_core_schema` | Gmail OAuth link (**held access and refresh tokens**) |
+| `email_events`, `email_sync_logs` | `0001_initial_core_schema` | Gmail sync |
+| `email_scan_history`, `processed_emails` | `add_email_scanning_schema` | Gmail job-email parsing |
+| `user_job_preferences` | `52127d5025ad` | job matching preferences |
+
+Correction to the earlier inventory: `job_contacts`, `apollo_usage` and
+`rss_feed_configurations` are already dropped by the upgrade of `e6c7d60b7492`.
+`job_listings` and `job_applications` stay because the Applications tracker uses them.
+
+### What this branch adds
+
+- **`backend/scripts/check_unused_tables.py`:** a read-only check.
+  - It connects to `SQLALCHEMY_DATABASE_URI`, the URL the release migration uses, falling back
+    to `DATABASE_URL`. It prints the target host and database first, never credentials.
+  - It runs in a READ ONLY transaction with a 30s statement timeout.
+  - Per table, it reports whether the table exists, its row count, and any foreign key, view,
+    or function body that names it. It never prints row contents.
+  - Exit codes: 0 safe, 1 blocked, 2 no URL set, 3 the check could not complete.
+- **Migration `2026_12_13_drop_unused_tables`:**
+  - sets `lock_timeout` to 5s and `statement_timeout` to 60s, so it fails and rolls back
+    instead of stalling queries on `users` and `job_listings`;
+  - takes an exclusive lock on each existing table;
+  - refuses with an error naming any table that still holds rows; the transaction rolls
+    back, leaving the schema and version unchanged;
+  - otherwise drops each table **without CASCADE**, so an unexpected dependent fails the
+    migration instead of silently removing other objects.
+  - Downgrade recreates the same empty tables from definitions captured by `pg_dump`, with
+    row-level security enabled. The originals had none, and one table held OAuth tokens. The
+    downgrade cannot restore data, and fails loudly if any of the tables already exists.
+- An architecture test keeps the script's and the migration's table lists identical.
+
+### Production procedure (each step needs owner authorization)
+
+1. **Back up.** Take a Supabase backup or point-in-time recovery mark, and record its ID in
+   the release ticket. Data in these tables can only come back from a backup.
+2. **Read-only check, immediately before release.** From `backend/`, using the same
+   connection string the release migration will use:
+   `SQLALCHEMY_DATABASE_URI='…' python -m scripts.check_unused_tables`. Confirm the printed
+   `Target:` host and database match the release target. Store only the SAFE/BLOCKED summary
+   and counts in the ticket, not row data. The migration re-checks emptiness under lock, so
+   rows written after the check still block the drop.
+3. **If BLOCKED:** decide per table; this needs a separate approval. For
+   `user_gmail_connections`, revoke the Google OAuth grants before deleting rows. Do not
+   delete data as an incidental migration step.
+4. **Release, in a low-traffic window.** Ship the backend through the normal release mode
+   in `docs/production-mvp-runbook.md`, which runs `scripts/migrate.sh`. A lock timeout rolls
+   the migration back; retry once the blocking session ends. Confirm
+   `alembic current` shows `2026_12_13_drop_unused_tables`.
+5. **Verify.** Re-run the check; every table should report `absent`.
+
+Rollback: redeploy the previous backend (no code uses these tables). Run
+`alembic downgrade 2026_12_01_career_pilot` only if an old revision needs the tables to exist;
+that recreates them empty. Restore data only from the step-1 backup.
+
+### Evidence (local, disposable PostgreSQL 17 on 127.0.0.1)
+
+| Check | Result |
+| --- | --- |
+| `tests/integration/test_drop_unused_job_tables.py` (written red-first), covering:<br>• drops only the 7, and tolerates an already-missing table<br>• refuses and preserves when **any** of the 7 holds a row (parametrized)<br>• refuses rather than cascading into a dependent view<br>• times out quickly behind a held lock<br>• downgrade restores identical columns, defaults, keys, delete rules and index uniqueness<br>• script reports rows, absence, and foreign-key, view and function dependents | 16 passed; with the architecture and script unit tests, 22 |
+| Mutation check: `DROP … CASCADE` | The cascade-guard test fails; restored |
+| All CI PostgreSQL integration tests including the new file (added to `ci.yml`) | 123 passed, 3 skipped (they need CI's container) |
+| CLI walk-through | SAFE (exit 0); BLOCKED with the OAuth warning (exit 1); migration refused; drop applied; all tables absent |
+| `make verify-backend-ci` | Ruff clean; 1267 passed; 80.23% coverage; pip-audit clean |
+
+Independent review (fresh reviewer, Critical tier): no data-loss defect. Material findings were
+all fixed: a missing CASCADE regression test, the check and migration reading different URL
+variables, and no lock timeout. Also applied: a function-body scan, the script's statement
+timeout and error exit code, deeper downgrade-fidelity checks, an architecture check that
+`RECREATE_TABLES` covers all 7 tables, and RLS on downgrade.
+
+The first revision ID was 33 characters, longer than the 32 that `alembic_version` allows. The
+tests caught it before production and it was shortened.
