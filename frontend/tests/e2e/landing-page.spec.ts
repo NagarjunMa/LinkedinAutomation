@@ -314,3 +314,38 @@ test.describe('site navigation and footer', () => {
     });
   }
 });
+
+test('menu side panel previews the hovered section and returns to the default message', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Site menu' });
+  const panel = menu.getByRole('complementary', { name: 'Section preview' });
+
+  await expect(panel).toContainText('Build a career story you can prove.');
+  await menu.getByRole('link', { name: 'Principles' }).hover();
+  await expect(panel).toContainText('PRODUCT PRINCIPLES');
+  await expect(panel).toContainText('Useful AI needs a clear line it will not cross.');
+  await menu.getByRole('link', { name: 'Research' }).hover();
+  await expect(panel).toContainText('Built from observed problems, not invented proof.');
+  await panel.hover();
+  await expect(panel).toContainText('Build a career story you can prove.');
+  await expect(panel.getByRole('link', { name: /join the preview/i })).toBeVisible();
+});
+
+test('menu side panel never covers the secondary links', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Site menu' });
+  for (const name of ['Docs', 'Early access', 'Privacy policy', 'Terms of service']) {
+    const link = menu.getByRole('link', { name, exact: true });
+    await link.scrollIntoViewIfNeeded();
+    const reachable = await link.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.right - 2, box.top + box.height / 2);
+      return hit !== null && element.contains(hit);
+    });
+    expect(reachable, `${name} is not covered`).toBe(true);
+  }
+});

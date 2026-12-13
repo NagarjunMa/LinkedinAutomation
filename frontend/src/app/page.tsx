@@ -15,6 +15,7 @@ import {
 
 import { Navigation } from '@/components/landing/Navigation';
 import { SiteFooter } from '@/components/landing/site-chrome/SiteFooter';
+import { LANDING_SECTIONS, type LandingSectionCopy } from '@/components/landing/landing-sections';
 import { BentoGrid } from '@/components/landing/BentoGrid';
 import { WaitlistForm } from '@/components/landing/WaitlistForm';
 import { Badge } from '@/components/ui/badge';
@@ -259,13 +260,10 @@ const serifStyle = (
 });
 
 interface SplitHeadingProps {
-  number: string;
-  label: string;
-  title: React.ReactNode;
-  subtitle: string;
+  section: LandingSectionCopy;
 }
 
-const SplitHeading: React.FC<SplitHeadingProps> = ({ number, label, title, subtitle }) => (
+const SplitHeading: React.FC<SplitHeadingProps> = ({ section: { number, label, lead, emphasis, subtitle } }) => (
   <div className="self-start lg:sticky lg:top-32">
     <div className="mb-8 uppercase text-foreground/75" style={labelStyle(13, 700, '0.2em')}>
       {number} / {label}
@@ -274,7 +272,7 @@ const SplitHeading: React.FC<SplitHeadingProps> = ({ number, label, title, subti
       className="mb-8 font-normal text-foreground"
       style={serifStyle('clamp(38px, 4.5vw, 72px)', 400)}
     >
-      {title}
+      {lead} <em className="font-normal">{emphasis}</em>
     </h2>
     <p className="max-w-md text-foreground/75" style={{ fontSize: '20px', lineHeight: 1.6 }}>
       {subtitle}
@@ -448,12 +446,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="01"
-                  label="THE GAP"
-                  title={<>Your experience is not the same as what your application <em className="font-normal">shows.</em></>}
-                  subtitle="Prism Pro is being built to close the communication gap without crossing the truth boundary."
-                />
+                <SplitHeading section={LANDING_SECTIONS['product-vision']} />
               </motion.div>
 
               <div className="divide-y divide-foreground/10 border border-foreground/10">
@@ -481,12 +474,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="02"
-                  label="PLANNED EXPERIENCE"
-                  title={<>From scattered details to a <em className="font-normal">defensible story.</em></>}
-                  subtitle="The product will interview before it writes, and the candidate—not the model—will decide what becomes career evidence."
-                />
+                <SplitHeading section={LANDING_SECTIONS['how-it-works']} />
               </motion.div>
 
               <div className="divide-y divide-foreground/10 border border-foreground/10">
@@ -521,12 +509,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="03"
-                  label="PRODUCT PREVIEW"
-                  title={<>A workspace for the evidence behind the <em className="font-normal">document.</em></>}
-                  subtitle="These concept panels show the planned experience. They are product direction—not a claim that public access is already available."
-                />
+                <SplitHeading section={LANDING_SECTIONS.experience} />
               </motion.div>
               <BentoGrid isDark={isDark} />
             </div>
@@ -537,12 +520,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="04"
-                  label="PRODUCT PRINCIPLES"
-                  title={<>Useful AI needs a clear line it will <em className="font-normal">not cross.</em></>}
-                  subtitle="The differentiator is not more generated text. It is better evidence, explicit candidate control, and transparent boundaries."
-                />
+                <SplitHeading section={LANDING_SECTIONS.principles} />
               </motion.div>
 
               <div className="grid grid-cols-1 border-l border-t border-foreground/10 sm:grid-cols-2">
@@ -572,12 +550,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="05"
-                  label="WHAT SHAPED IT"
-                  title={<>Built from observed problems, not invented <em className="font-normal">proof.</em></>}
-                  subtitle="Prism Pro is being shaped by qualitative candidate and recruiter discovery. These are directional research signals, not customer results or hiring statistics."
-                />
+                <SplitHeading section={LANDING_SECTIONS.research} />
               </motion.div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -599,12 +572,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="06"
-                  label="THE BOUNDARY"
-                  title={<>Career support without career <em className="font-normal">fiction.</em></>}
-                  subtitle="Some product limits are features. They protect your credibility, your privacy, and the value of the work you actually did."
-                />
+                <SplitHeading section={LANDING_SECTIONS.boundary} />
               </motion.div>
 
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
@@ -631,12 +599,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
               <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading
-                  number="07"
-                  label="FAQ"
-                  title={<>The product is early. The answers should still be <em className="font-normal">clear.</em></>}
-                  subtitle="What Prism Pro is becoming, what is deliberately unavailable today, and what the product will never promise."
-                />
+                <SplitHeading section={LANDING_SECTIONS.faq} />
               </motion.div>
 
               <div className="divide-y divide-foreground/10 border-y border-foreground/10">

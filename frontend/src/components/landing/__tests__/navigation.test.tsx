@@ -4,6 +4,7 @@ import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Navigation } from '@/components/landing/Navigation'
+import { LANDING_SECTIONS } from '@/components/landing/landing-sections'
 
 const toggleThemeMock = vi.hoisted(() => vi.fn())
 
@@ -128,6 +129,52 @@ describe('Navigation', () => {
 
     expect(click.defaultPrevented).toBe(false)
     expect(screen.getByRole('dialog', { name: 'Site menu' })).toBeInTheDocument()
+  })
+
+  it('shows the default message in the side panel until a section is pointed at', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const panel = within(await screen.findByRole('dialog', { name: 'Site menu' })).getByRole('complementary', { name: 'Section preview' })
+
+    expect(panel).toHaveTextContent('Build a career story you can prove.')
+  })
+
+  it('previews each section in the side panel while its link is hovered', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+    const panel = within(menu).getByRole('complementary', { name: 'Section preview' })
+
+    await user.hover(within(menu).getByRole('link', { name: 'Principles' }))
+    expect(panel).toHaveTextContent(LANDING_SECTIONS.principles.subtitle)
+    expect(panel).toHaveTextContent(LANDING_SECTIONS.principles.label)
+
+    await user.hover(within(menu).getByRole('link', { name: 'FAQ' }))
+    expect(panel).toHaveTextContent(LANDING_SECTIONS.faq.subtitle)
+    expect(panel).not.toHaveTextContent(LANDING_SECTIONS.principles.subtitle)
+
+    // Leaving the list for the panel returns it to the default (Radix disables pointer events outside the dialog).
+    await user.hover(panel)
+    expect(panel).toHaveTextContent('Build a career story you can prove.')
+    expect(within(panel).getByRole('link', { name: /join the preview/i })).toHaveAttribute('href', '/#early-access')
+  })
+
+  it('previews a section for keyboard users when its link receives focus', async () => {
+    const user = userEvent.setup()
+    render(<Navigation />)
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = await screen.findByRole('dialog', { name: 'Site menu' })
+    const panel = within(menu).getByRole('complementary', { name: 'Section preview' })
+
+    within(menu).getByRole('link', { name: 'How it works' }).focus()
+    await waitFor(() => expect(panel).toHaveTextContent(LANDING_SECTIONS['how-it-works'].subtitle))
+    within(menu).getByRole('link', { name: 'Docs' }).focus()
+    await waitFor(() => expect(panel).toHaveTextContent('Build a career story you can prove.'))
   })
 
   it('keeps account access closed during public preview', async () => {

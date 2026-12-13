@@ -108,3 +108,29 @@ Accepted residual risks (review findings 4–8):
 ## Rollback
 
 Revert the merge commit. No data, migration or configuration to undo.
+
+## Follow-up: menu section previews (2026-12-12)
+
+Owner request: hovering a menu item should preview that section in the menu side panel,
+instead of always showing one message.
+
+- Hovering or keyboard-focusing a primary menu link swaps the side panel to that section's
+  number, label, heading and intro, with a 180ms cross-fade. Reduced motion swaps instantly.
+- Leaving the list, or focusing a secondary link, restores the default "Build a career story
+  you can prove." The "Join the preview" call to action stays in place. The panel's
+  accessible name is now "Section preview". Touch devices without hover keep the default.
+- Every landing section heading (01–07) now comes from
+  `frontend/src/components/landing/landing-sections.ts`. `page.tsx` and the menu read it, so a
+  preview cannot drift from the section it describes. The copy was moved unchanged.
+- Also fixed: at about 1024px, the side panel covered the end of the secondary link row
+  ("Terms of service" was cut off and partly unclickable). Those rows now stay in the left
+  two-thirds of the column and wrap.
+
+Verification:
+- Unit tests written red-first: default message; hover previews and switches; leaving the
+  list restores the default; keyboard focus previews. 20 landing tests passed in 3
+  consecutive runs.
+- E2E: hover preview at 1440, and the secondary links are reachable at 1024. 20 landing tests
+  passed in public-preview mode.
+- Screenshots: 1440 dark (Principles), 1440 light and 1024 light (FAQ). The longest heading
+  ends above the CTA. At 1024×768 the CTA starts just above the fold and the menu scrolls.

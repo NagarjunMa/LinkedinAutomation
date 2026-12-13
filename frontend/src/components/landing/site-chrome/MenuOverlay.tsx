@@ -5,8 +5,11 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import type React from 'react'
+import { useState } from 'react'
 
 import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion'
+
+import { LANDING_SECTIONS, type LandingSectionId } from '../landing-sections'
 
 import {
   CONTACT_EMAIL,
@@ -19,6 +22,7 @@ import {
 const EASE = [0.22, 1, 0.36, 1] as const
 const RULE = 'border-dashed border-foreground/20'
 const SITE_WIDTH = 'mx-auto sm:w-[84%] lg:w-[80%] lg:max-w-[1600px]'
+const HEADLINE_WEIGHT = { fontWeight: 700, fontVariationSettings: '"wght" 700' } as const
 
 export type NavigateHandler = (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void
 
@@ -30,6 +34,9 @@ type MenuOverlayProps = {
 
 export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayProps) {
   const reduceMotion = useHydratedReducedMotion()
+  // Section shown in the side panel while its link is hovered or focused; null shows the default.
+  const [preview, setPreview] = useState<LandingSectionId | null>(null)
+  const section = preview ? LANDING_SECTIONS[preview] : null
 
   const enter = (rotate: number, delay: number) =>
     reduceMotion
@@ -60,12 +67,14 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
             {...enter(-4, 0)}
             className={`flex flex-col border-y bg-background sm:border-x lg:min-h-[calc(100vh-10rem)] lg:w-3/4 ${RULE}`}
           >
-            <ul>
+            <ul onMouseLeave={() => setPreview(null)}>
               {PRIMARY_LINKS.map((link) => (
                 <li key={link.href} className={`border-b ${RULE}`}>
                   <Link
                     href={link.href}
                     onClick={(event) => onNavigate(link.href, event)}
+                    onMouseEnter={() => setPreview(link.section ?? null)}
+                    onFocus={() => setPreview(link.section ?? null)}
                     className="flex min-h-[4.5rem] items-center px-4 text-[24px] font-bold uppercase tracking-[0.01em] text-foreground transition-colors hover:text-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:px-6 lg:min-h-[6.5rem]"
                   >
                     {link.label}
@@ -74,13 +83,15 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
               ))}
             </ul>
 
-            <div className="mt-auto">
+            {/* At lg the side panel overlays the right third of this column; keep the links clear of it. */}
+            <div className="mt-auto lg:w-2/3">
               <ul className={`flex flex-wrap gap-x-6 gap-y-1 px-4 py-3 sm:px-6 lg:border-t ${RULE}`}>
                 {[...RESOURCE_LINKS, ...LEGAL_LINKS].map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
                       onClick={(event) => onNavigate(link.href, event)}
+                      onFocus={() => setPreview(null)}
                       className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/80 transition-colors hover:text-foreground"
                     >
                       {link.label}
@@ -91,6 +102,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
               <p className={`border-t px-4 py-3 sm:px-6 ${RULE}`}>
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
+                  onFocus={() => setPreview(null)}
                   className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase text-foreground/60 transition-colors hover:text-foreground"
                 >
                   {CONTACT_EMAIL}
@@ -100,17 +112,32 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
           </motion.nav>
 
           <motion.aside
-            aria-label="Early access"
+            aria-label="Section preview"
             {...enter(4, 0.06)}
             className="mt-4 flex flex-col bg-muted text-foreground p-6 sm:p-8 lg:absolute lg:bottom-8 lg:right-0 lg:top-[30%] lg:mt-0 lg:w-1/2"
           >
-            <div className="border-t border-foreground/30 pt-6">
-              <p
-                className="font-humane uppercase leading-[0.9] text-foreground text-[64px] sm:text-[88px] lg:text-[clamp(72px,7vw,128px)]"
-                style={{ fontWeight: 700, fontVariationSettings: '"wght" 700' }}
-              >
-                Build a career story you can prove.
-              </p>
+            <div key={preview ?? 'default'} className="site-menu-preview border-t border-foreground/30 pt-6">
+              {section ? (
+                <>
+                  <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground/70">
+                    {section.number} / {section.label}
+                  </p>
+                  <p
+                    className="font-humane uppercase leading-[0.9] text-foreground text-[48px] sm:text-[64px] lg:text-[clamp(56px,5vw,96px)]"
+                    style={HEADLINE_WEIGHT}
+                  >
+                    {section.lead} {section.emphasis}
+                  </p>
+                  <p className="mt-5 max-w-md text-[15px] leading-relaxed text-foreground/75">{section.subtitle}</p>
+                </>
+              ) : (
+                <p
+                  className="font-humane uppercase leading-[0.9] text-foreground text-[64px] sm:text-[88px] lg:text-[clamp(72px,7vw,128px)]"
+                  style={HEADLINE_WEIGHT}
+                >
+                  Build a career story you can prove.
+                </p>
+              )}
             </div>
             <Link
               href={EARLY_ACCESS_HREF}
