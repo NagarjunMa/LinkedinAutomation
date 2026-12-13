@@ -40,7 +40,8 @@ describe('SiteFooter', () => {
     }
     expect(within(nav).getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/#how-it-works')
     expect(within(nav).getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/#faq')
-    expect(within(nav).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs')
+    expect(within(nav).queryByRole('link', { name: 'Docs' })).not.toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Early access' })).toHaveAttribute('href', '/#early-access')
     expect(within(nav).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy')
     expect(within(nav).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', '/terms')
     expect(within(nav).getByRole('link', { name: 'support@prismpro.live' })).toHaveAttribute(

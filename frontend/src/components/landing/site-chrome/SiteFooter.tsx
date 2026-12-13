@@ -19,7 +19,7 @@ export function SiteFooter() {
           </p>
           <Link
             href={EARLY_ACCESS_HREF}
-            className="inline-flex h-[52px] w-fit shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[color:var(--site-footer-button-bg)] px-5 text-[15px] text-[color:var(--site-footer-button-ink)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--site-footer-ink)]"
+            className="inline-flex h-[52px] w-fit shrink-0 items-center gap-2 rounded-none bg-[color:var(--site-footer-button-bg)] px-5 text-[15px] text-[color:var(--site-footer-button-ink)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--site-footer-ink)]"
           >
             Join the preview
             <ArrowRight size={16} aria-hidden="true" />
@@ -84,7 +84,7 @@ export function SiteFooter() {
           </svg>
         </div>
 
-        <p className="py-8 text-center text-[10px] tracking-[-0.02em] lg:text-[12px]">
+        <p className="py-8 text-center text-[12px] tracking-[-0.02em]">
           © {year} Prism Pro. All rights reserved.
         </p>
       </div>

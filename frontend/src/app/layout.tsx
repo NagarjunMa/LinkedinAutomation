@@ -7,6 +7,7 @@ import "./globals.css"
 import { Providers } from "@/components/ui/providers"
 import { ThemeProvider } from "@/contexts/theme-context"
 import ErrorBoundary, { PageErrorFallback } from "@/components/error-boundary"
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init-script"
 import { getConfiguredAppOrigin } from "@/lib/url"
 
 // ── Humane variable typeface — editorial display / UI font ─────────────────
@@ -81,6 +82,13 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          id="prismpro-theme-init"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
+      </head>
       <body className={`${GeistSans.variable} ${GeistMono.variable} ${humane.variable}`}>
         <ErrorBoundary fallback={PageErrorFallback}>
           <ThemeProvider>

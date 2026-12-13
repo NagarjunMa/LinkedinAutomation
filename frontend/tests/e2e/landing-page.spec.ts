@@ -104,6 +104,14 @@ test.describe('Landing Page UI/UX Tests', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 
+  test('follows the system light-theme preference when nothing is stored', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('html')).toHaveClass(/light/);
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+  });
+
   test('should keep login and dashboard access closed during public preview', async ({ page }) => {
     await page.goto('/login', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL('/');
@@ -142,6 +150,98 @@ test.describe('Landing Page UI/UX Tests', () => {
         expect.objectContaining({ '@type': 'FAQPage' }),
       ]),
     );
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('hero and reveal sections are visible', async ({ page }) => {
+    await page.goto('/');
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toBeVisible();
+    await expect(h1).toHaveCSS('opacity', '1');
+    await expect(page.locator('#faq [data-reveal]').first()).toHaveCSS('opacity', '1');
+  });
+});
+
+test.describe('landing accessibility and layout', () => {
+  test('primary actions show a visible focus outline', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const form = page.getByRole('form', { name: /from the hero/i });
+    for (const target of [form.getByLabel(/work email/i), form.getByRole('button', { name: /join the preview/i })]) {
+      await target.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const outline = await target.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { width: parseFloat(cs.outlineWidth), style: cs.outlineStyle };
+      });
+      expect(outline.style).not.toBe('none');
+      expect(outline.width).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test('keeps a focused element clear of the fixed navbar at 375px', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const barBottom = await page.getByRole('banner').locator(':scope > div').evaluate((el) => el.getBoundingClientRect().bottom);
+    const summary = page.locator('#faq summary').nth(3);
+    await summary.scrollIntoViewIfNeeded();
+    await summary.focus();
+    await page.waitForTimeout(300);
+    const top = await summary.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(barBottom);
+  });
+
+  test('hero form is on screen before any scrolling on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i)).toBeInViewport();
+  });
+
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    test(`hero heading and email field fit at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      const h1 = page.getByRole('heading', { level: 1 });
+      const overflow = await h1.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+      const box = await h1.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      const emailBox = await page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i).boundingBox();
+      expect(emailBox!.width).toBeGreaterThanOrEqual(width >= 1024 && width < 1280 ? 200 : 180);
+    });
+  }
+
+  for (const width of [320, 1440]) {
+    test(`bento cards contain their content at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.locator('#experience figure').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1200);
+      const clipped = await page.locator('#experience figure h3').evaluateAll((titles) =>
+        titles.filter((h) => {
+          const card = h.closest('[class*="border-b"]') as HTMLElement;
+          return card.scrollHeight > card.clientHeight + 1;
+        }).length,
+      );
+      expect(clipped).toBe(0);
+    });
+  }
+
+  test('screen readers get the audience list once, not twice', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const hidden = await page
+      .locator('[aria-label="People Prism Pro is being designed for"] span[aria-hidden="true"]')
+      .count();
+    expect(hidden).toBe(7);
+  });
+
+  test('the not-do list does not use check marks', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('section:has-text("PRISM PRO WILL NOT") li svg.lucide-check')).toHaveCount(0);
   });
 });
 
@@ -209,22 +309,15 @@ test.describe('site navigation and footer', () => {
     });
   }
 
-  test('stacks the ticker under brand and menu on phones only', async ({ page }) => {
-    const tickerAndMenu = async () => {
-      const banner = page.getByRole('banner');
-      const ticker = await banner.locator('.site-nav-ticker').boundingBox();
-      const menu = await banner.getByRole('button', { name: 'Open menu' }).boundingBox();
-      return { ticker: ticker!, menu: menu! };
-    };
-
+  test('shows the static ticker from tablet width up and hides it on phones', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const phone = await tickerAndMenu();
-    expect(phone.ticker.y).toBeGreaterThanOrEqual(phone.menu.y + phone.menu.height - 1);
+    await expect(page.getByRole('banner').locator('.site-nav-ticker')).toBeHidden();
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    const desktop = await tickerAndMenu();
-    expect(Math.abs(desktop.ticker.y - desktop.menu.y)).toBeLessThanOrEqual(1);
+    const ticker = page.getByRole('banner').locator('.site-nav-ticker');
+    await expect(ticker).toBeVisible();
+    await expect(ticker).toContainText('Private preview');
   });
 
   test('menu section link closes the menu and brings the section into view', async ({ page }) => {
@@ -239,15 +332,9 @@ test.describe('site navigation and footer', () => {
     await expect(page.locator('#faq')).toBeInViewport();
   });
 
-  test('stops the ticker for reduced-motion visitors', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('has no moving ticker track at all', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-
-    const animation = await page
-      .getByRole('banner')
-      .locator('.site-nav-ticker__track')
-      .evaluate((el) => getComputedStyle(el).animationName);
-    expect(animation).toBe('none');
+    await expect(page.getByRole('banner').locator('.site-nav-ticker__track')).toHaveCount(0);
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -336,12 +423,19 @@ test('menu side panel previews the hovered section and returns to the default me
   await expect(panel.getByRole('link', { name: /join the preview/i })).toBeVisible();
 });
 
+test('menu has no Docs link while /docs is closed in public preview', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('dialog', { name: 'Site menu' }).locator('a[href="/docs"]')).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').locator('a[href="/docs"]')).toHaveCount(0);
+});
+
 test('menu side panel never covers the secondary links', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click();
   const menu = page.getByRole('dialog', { name: 'Site menu' });
-  for (const name of ['Docs', 'Early access', 'Privacy policy', 'Terms of service']) {
+  for (const name of ['Early access', 'Privacy policy', 'Terms of service']) {
     const link = menu.getByRole('link', { name, exact: true });
     await link.scrollIntoViewIfNeeded();
     const reachable = await link.evaluate((element) => {

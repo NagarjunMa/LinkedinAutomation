@@ -18,24 +18,26 @@ interface ThemeProviderProps {
   children: ReactNode;
 }
 
+/** Stored choice wins; otherwise follow the operating-system colour scheme. */
+export function resolveInitialTheme(): Theme {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const saved = window.localStorage.getItem('prism-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Storage can be blocked; fall through to the system preference.
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>('dark');
 
   useEffect(() => {
-    // Initialize theme on client side only
-    if (typeof window !== 'undefined') {
-      // Check for saved theme preference first
-      const savedTheme = localStorage.getItem('prism-theme') as Theme | null;
-
-      if (savedTheme) {
-        setThemeState(savedTheme);
-        applyTheme(savedTheme);
-      } else {
-        setThemeState('dark');
-        applyTheme('dark');
-        localStorage.setItem('prism-theme', 'dark');
-      }
-    }
+    // The blocking script in <head> already set the class before first paint; mirror it into state.
+    const initial = resolveInitialTheme();
+    setThemeState(initial);
+    applyTheme(initial);
   }, []);
 
   const applyTheme = (newTheme: Theme) => {
@@ -66,7 +68,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     setThemeState(newTheme);
     applyTheme(newTheme);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('prism-theme', newTheme);
+      try {
+        localStorage.setItem('prism-theme', newTheme);
+      } catch {
+        // Ignore blocked storage.
+      }
     }
   };
 

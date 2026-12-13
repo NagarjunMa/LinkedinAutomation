@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import {
   BookOpenCheck,
-  Check,
+  Minus,
   FileText,
   MessagesSquare,
   ShieldCheck,
@@ -21,7 +21,6 @@ import { BentoGrid } from '@/components/landing/BentoGrid';
 import { WaitlistForm } from '@/components/landing/WaitlistForm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useTheme } from '@/contexts/theme-context';
 import { trackPublicPreviewEvent } from '@/lib/public-preview-analytics';
 import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion';
@@ -217,12 +216,13 @@ const serifStyle = (
   size: string,
   weight: number = 400,
   tracking: string = '-0.02em',
+  lineHeight: number = 1.12,
 ): React.CSSProperties => ({
   fontFamily: 'var(--font-fraunces), Georgia, serif',
   fontSize: size,
   fontWeight: weight,
   letterSpacing: tracking,
-  lineHeight: 1.02,
+  lineHeight,
 });
 
 interface SplitHeadingProps {
@@ -236,7 +236,7 @@ const SplitHeading: React.FC<SplitHeadingProps> = ({ section: { number, label, l
     </div>
     <h2
       className="mb-8 font-normal text-foreground"
-      style={serifStyle('clamp(38px, 4.5vw, 72px)', 400)}
+      style={serifStyle('clamp(36px, 4vw, 60px)', 400, '-0.02em', 1.08)}
     >
       {lead} <em className="font-normal">{emphasis}</em>
     </h2>
@@ -292,7 +292,7 @@ export function LandingPage() {
   // reduction is applied through useHydratedReducedMotion after hydration.
   return (
     <MotionConfig reducedMotion="never">
-      <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+      <div data-landing className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <Navigation />
 
       <main>
@@ -300,72 +300,20 @@ export function LandingPage() {
           <div className="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:28px_28px]" aria-hidden="true" />
           <div className="relative mx-auto grid min-h-[calc(100vh-var(--site-nav-offset))] max-w-[1400px] grid-cols-1 px-6 sm:px-8 lg:grid-cols-[0.92fr_1.08fr]">
             <motion.div
-              initial="hidden"
+              initial={false}
               animate="visible"
               variants={staggerContainer}
-              className="order-2 flex flex-col justify-center border-foreground/10 py-12 lg:order-1 lg:border-r lg:py-16 lg:pr-20"
-            >
-              <motion.div variants={fadeInUp} className="mb-9 flex flex-wrap items-center gap-3">
-                <Badge
-                  variant="outline"
-                  className="rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground"
-                  style={labelStyle(11, 700, '0.18em')}
-                >
-                  Private preview in development
-                </Badge>
-                <span className="text-foreground/70" style={labelStyle(12, 600, '0.08em')}>
-                  PUBLIC ACCESS CLOSED
-                </span>
-              </motion.div>
-
-              <motion.p
-                variants={fadeInUp}
-                className="mb-10 max-w-[620px] text-foreground"
-                style={{ fontSize: 'clamp(21px, 1.8vw, 28px)', lineHeight: 1.5 }}
-              >
-                Prism Pro is the career-evidence coach for technical candidates. It uncovers
-                the work your resume and LinkedIn miss, lets you verify every fact, and prepares
-                role-aligned career material without inventing experience.
-              </motion.p>
-
-              <motion.div variants={fadeInUp} className="mb-7 max-w-[640px]">
-                <WaitlistForm compact formLabel="Join the PrismPro private preview from the hero" />
-              </motion.div>
-
-              <motion.div variants={fadeInUp} className="mb-8">
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-auto min-h-12 rounded-none border-foreground/35 bg-transparent px-7 py-3.5 text-foreground shadow-none hover:bg-foreground/5 hover:text-foreground"
-                  style={labelStyle(13, 700, '0.13em')}
-                >
-                  <a href="#how-it-works">See how it will work</a>
-                </Button>
-              </motion.div>
-
-              <motion.div variants={fadeIn} className="flex items-center gap-3 text-foreground/70">
-                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span style={labelStyle(12, 600, '0.04em')}>
-                  No account or dashboard access yet. Join the waitlist to help shape the private preview.
-                </span>
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              variants={staggerContainer}
-              className="order-1 flex flex-col justify-center py-12 lg:order-2 lg:py-16 lg:pl-20"
+              className="flex flex-col justify-center pb-4 pt-12 lg:order-2 lg:py-16 lg:pl-20"
             >
               <motion.span variants={fadeInUp} className="mb-5 uppercase text-foreground/70" style={labelStyle(12, 700, '0.22em')}>
                 Career evidence, before career copy
               </motion.span>
               <motion.h1
                 variants={fadeInUp}
-                className="mb-8 uppercase text-foreground"
+                className="mb-8 uppercase text-foreground [--hero-h1-size:clamp(88px,24vw,168px)] lg:[--hero-h1-size:clamp(76px,10.5vw,168px)]"
                 style={{
                   fontFamily: 'var(--font-humane), sans-serif',
-                  fontSize: 'clamp(76px, 10.5vw, 168px)',
+                  fontSize: 'var(--hero-h1-size)',
                   fontWeight: 540,
                   fontVariationSettings: '"wght" 540',
                   letterSpacing: '0.02em',
@@ -383,6 +331,58 @@ export function LandingPage() {
                 LinkedIn profile, target roles, and interviews.
               </motion.p>
             </motion.div>
+            <motion.div
+              initial={false}
+              animate="visible"
+              variants={staggerContainer}
+              className="flex flex-col justify-center border-foreground/10 py-12 lg:order-1 lg:border-r lg:py-16 lg:pr-12"
+            >
+              <motion.div variants={fadeInUp} className="mb-9 flex flex-wrap items-center gap-3">
+                <Badge
+                  variant="outline"
+                  className="rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground"
+                  style={labelStyle(11, 700, '0.18em')}
+                >
+                  Private preview in development
+                </Badge>
+                <span className="text-foreground/70" style={labelStyle(12, 600, '0.08em')}>
+                  PUBLIC ACCESS CLOSED
+                </span>
+              </motion.div>
+
+              <motion.p
+                variants={fadeInUp}
+                className="mb-10 max-w-[620px] text-foreground max-lg:order-1 max-lg:mb-7"
+                style={{ fontSize: 'clamp(21px, 1.8vw, 28px)', lineHeight: 1.5 }}
+              >
+                Prism Pro is the career-evidence coach for technical candidates. It uncovers
+                the work your resume and LinkedIn miss, lets you verify every fact, and prepares
+                role-aligned career material without inventing experience.
+              </motion.p>
+
+              <motion.div variants={fadeInUp} className="mb-7 max-w-[640px] max-lg:mt-2">
+                <WaitlistForm compact formLabel="Join the PrismPro private preview from the hero" />
+              </motion.div>
+
+              <motion.div variants={fadeInUp} className="mb-8 max-lg:order-1">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-auto min-h-12 rounded-none border-foreground/45 bg-transparent px-7 py-3.5 text-foreground shadow-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0"
+                  style={labelStyle(13, 700, '0.13em')}
+                >
+                  <a href="#how-it-works">See how it will work</a>
+                </Button>
+              </motion.div>
+
+              <motion.div variants={fadeIn} className="flex items-center gap-3 text-foreground/70 max-lg:order-1">
+                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span style={labelStyle(12, 600, '0.04em')}>
+                  No account or dashboard access yet. Join the waitlist to help shape the private preview.
+                </span>
+              </motion.div>
+            </motion.div>
+
           </div>
         </section>
 
@@ -392,9 +392,15 @@ export function LandingPage() {
               DESIGNED FOR
             </span>
             <div className="overflow-hidden">
-              <div className="flex w-max gap-12 whitespace-nowrap pr-12 motion-safe:animate-[marquee_32s_linear_infinite]">
+              <div className="flex w-max gap-12 whitespace-nowrap pr-12 motion-safe:animate-[marquee_32s_linear_infinite] motion-safe:hover:[animation-play-state:paused]">
                 {[...STAGES, ...STAGES].map((stage, index) => (
-                  <span key={`${stage}-${index}`} className="uppercase text-foreground/70" style={labelStyle(15, 700, '0.08em')}>
+                  // The second pass only makes the loop seamless; keep it out of the accessibility tree.
+                  <span
+                    key={`${stage}-${index}`}
+                    aria-hidden={index >= STAGES.length ? true : undefined}
+                    className="uppercase text-foreground/70"
+                    style={labelStyle(15, 700, '0.08em')}
+                  >
                     {stage}
                   </span>
                 ))}
@@ -403,10 +409,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="product-vision" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="product-vision" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS['product-vision']} />
               </motion.div>
 
@@ -414,6 +420,7 @@ export function LandingPage() {
                 {PROBLEMS.map(({ marker, title, detail }, index) => (
                   <motion.div
                     key={marker}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -431,10 +438,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="how-it-works" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="how-it-works" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS['how-it-works']} />
               </motion.div>
 
@@ -442,17 +449,18 @@ export function LandingPage() {
                 {STEPS.map(({ icon: Icon, step, title, desc }, index) => (
                   <motion.div
                     key={step}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
                     viewport={viewport}
                     transition={{ delay: index * 0.08 }}
-                    className="group flex items-start gap-5 p-7 transition-colors hover:bg-foreground/[0.025] sm:gap-7 sm:p-9"
+                    className="group flex flex-col items-start gap-4 p-7 transition-colors hover:bg-foreground/[0.025] sm:flex-row sm:gap-7 sm:p-9"
                   >
                     <div className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center border border-foreground/20 group-hover:border-foreground/40">
                       <Icon size={19} strokeWidth={1.35} aria-hidden="true" />
                     </div>
-                    <div className="flex-1">
+                    <div className="w-full flex-1">
                       <div className="mb-3 flex items-start justify-between gap-5">
                         <h3 className="text-foreground" style={serifStyle('clamp(21px, 2vw, 29px)', 400)}>{title}</h3>
                         <span className="text-foreground/70" style={serifStyle('32px', 400)}>{step}</span>
@@ -466,10 +474,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.experience} />
               </motion.div>
               <BentoGrid isDark={isDark} />
@@ -477,10 +485,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="principles" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="principles" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.principles} />
               </motion.div>
 
@@ -488,6 +496,7 @@ export function LandingPage() {
                 {CAPABILITIES.map(({ title, desc }, index) => (
                   <motion.div
                     key={title}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -507,21 +516,30 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="research" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="research" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.research} />
               </motion.div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 border-l border-t border-foreground/10 sm:grid-cols-2">
                 {RESEARCH_SIGNALS.map(({ label, title, body }, index) => (
-                  <motion.div key={label} initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} transition={{ delay: index * 0.06 }}>
-                    <Card className="h-full rounded-none border-foreground/10 bg-card/35 p-8 shadow-none transition-transform duration-300 hover:-translate-y-1">
+                  <motion.div
+                    key={label}
+                    data-reveal
+                    initial="hidden"
+                    whileInView="visible"
+                    variants={scrollReveal}
+                    viewport={viewport}
+                    transition={{ delay: index * 0.06 }}
+                    className="border-b border-r border-foreground/10 p-8 transition-colors hover:bg-foreground/[0.025]"
+                  >
+                    <div>
                       <span className="mb-8 block text-foreground/70" style={labelStyle(11, 700, '0.2em')}>{label}</span>
                       <h3 className="mb-5 text-foreground" style={serifStyle('clamp(23px, 2.2vw, 31px)', 400)}>{title}</h3>
                       <p className="text-foreground/70" style={{ fontSize: '17px', lineHeight: 1.7 }}>{body}</p>
-                    </Card>
+                    </div>
                   </motion.div>
                 ))}
               </div>
@@ -529,14 +547,14 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className={`border-t ${borderFaint} py-28 lg:py-32`}>
+        <section className={`border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.boundary} />
               </motion.div>
 
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
                 <div className="border-b border-foreground/10 p-8 sm:p-10">
                   <span className="mb-5 block uppercase text-foreground/70" style={labelStyle(11, 700, '0.2em')}>PRISM PRO WILL NOT</span>
                   <h3 className="max-w-2xl text-foreground" style={serifStyle('clamp(32px, 4vw, 58px)', 400)}>
@@ -546,7 +564,7 @@ export function LandingPage() {
                 <ul className="divide-y divide-foreground/10">
                   {BOUNDARIES.map((boundary) => (
                     <li key={boundary} className="flex items-start gap-4 p-6 sm:px-10">
-                      <Check size={17} className="mt-1 shrink-0 text-foreground/45" strokeWidth={1.5} aria-hidden="true" />
+                      <Minus size={17} className="mt-1 shrink-0 text-foreground/60" strokeWidth={1.5} aria-hidden="true" />
                       <span className="text-foreground/75" style={{ fontSize: '18px', lineHeight: 1.6 }}>{boundary}</span>
                     </li>
                   ))}
@@ -556,10 +574,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="faq" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-28 lg:py-32`}>
+        <section id="faq" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[420px_1fr] lg:gap-24">
-              <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
                 <SplitHeading section={LANDING_SECTIONS.faq} />
               </motion.div>
 
@@ -567,6 +585,7 @@ export function LandingPage() {
                 {FAQS.map(({ q, a }, index) => (
                   <motion.details
                     key={q}
+                    data-reveal
                     initial="hidden"
                     whileInView="visible"
                     variants={scrollReveal}
@@ -590,8 +609,8 @@ export function LandingPage() {
         </section>
 
         <section id="early-access" className={`relative scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} bg-foreground/[0.025] px-6 py-32 sm:px-8 lg:py-40`}>
-          <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:48px_48px]" aria-hidden="true" />
-          <motion.div initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="relative mx-auto max-w-[1100px] text-center">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:48px_48px]" aria-hidden="true" />
+          <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="relative mx-auto max-w-[1100px] text-center">
             <Badge variant="outline" className="mb-8 rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground" style={labelStyle(11, 700, '0.18em')}>
               Private preview
             </Badge>

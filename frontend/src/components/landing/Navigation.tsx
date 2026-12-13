@@ -8,9 +8,8 @@ import { useTheme } from '@/contexts/theme-context'
 import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion'
 
 import { MenuButton, NavBar } from './site-chrome/NavBar'
+import { SITE_CONTAINER } from './site-chrome/site-width'
 import { MenuOverlay, type NavigateHandler } from './site-chrome/MenuOverlay'
-
-const SITE_WIDTH = 'mx-auto sm:w-[84%] lg:w-[80%] lg:max-w-[1600px]'
 
 function samePageHash(href: string): string | null {
   const hashIndex = href.indexOf('#')
@@ -66,8 +65,8 @@ export const Navigation: React.FC = () => {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <header className="fixed inset-x-0 top-4 z-[100] px-4 sm:top-6 sm:px-0 lg:top-12">
-        <div className={SITE_WIDTH}>
+      <header className="fixed inset-x-0 top-4 z-[100] sm:top-6 lg:top-12">
+        <div className={SITE_CONTAINER}>
           <NavBar
             themeControl={themeControl}
             menuControl={

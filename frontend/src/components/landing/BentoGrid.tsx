@@ -102,19 +102,20 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
       <div className="mb-4 flex items-center justify-between gap-4 border-y border-foreground/10 py-3">
         <span
           className="uppercase text-foreground/70"
-          style={humaneStyle(10, 700, '0.18em')}
+          style={humaneStyle(12, 700, '0.14em')}
         >
           Planned concept preview
         </span>
-        <span className="text-foreground/70" style={humaneStyle(10, 500, '0.08em')}>
+        <span className="text-foreground/70" style={humaneStyle(12, 500, '0.06em')}>
           NOT A PRODUCTION SCREENSHOT
         </span>
       </div>
       <motion.div
         variants={staggerContainer}
+        data-reveal
         initial="hidden"
         animate={isInView ? 'visible' : 'hidden'}
-        className="grid auto-rows-[260px] grid-cols-1 gap-0 border-l border-t border-foreground/10 md:grid-cols-3"
+        className="grid md:auto-rows-[minmax(260px,auto)] grid-cols-1 gap-0 border-l border-t border-foreground/10 md:grid-cols-3"
       >
         {CARDS.map((card) => (
           <motion.div
@@ -127,14 +128,14 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
             <div className="flex items-start justify-between mb-5">
               <span
                 className="text-foreground/70"
-                style={humaneStyle(11, 500, '0.18em')}
+                style={humaneStyle(12, 500, '0.14em')}
               >
                 {card.num}.
               </span>
               {card.tag && (
                 <span
                   className="px-2 py-1 border border-foreground/15 text-foreground/70 uppercase"
-                  style={humaneStyle(10, 500, '0.15em')}
+                  style={humaneStyle(12, 500, '0.12em')}
                 >
                   {card.tag}
                 </span>
@@ -161,7 +162,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
             {card.mono && (
               <div
                 className="text-foreground/70 leading-relaxed border-l border-foreground/15 pl-3"
-                style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '10px', letterSpacing: '0' }}
+                style={{ fontFamily: 'var(--font-geist-mono), ui-monospace, monospace', fontSize: '12px', letterSpacing: '0' }}
               >
                 {card.detail}
               </div>
@@ -173,7 +174,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
                   <span
                     key={label}
                     className="px-3 py-1 border border-foreground/10 text-foreground/70 uppercase"
-                    style={humaneStyle(10, 500, '0.08em')}
+                    style={humaneStyle(12, 500, '0.06em')}
                   >
                     {label}
                   </span>
@@ -186,7 +187,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
                 <span className="h-2 w-2 rounded-full bg-foreground/35" />
                 <span
                   className="text-foreground/70 uppercase"
-                  style={humaneStyle(10, 500, '0.15em')}
+                  style={humaneStyle(12, 500, '0.12em')}
                 >
                   {card.status}
                 </span>
