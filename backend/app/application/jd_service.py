@@ -9,11 +9,11 @@ from os import getenv
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.application.career_encryption import career_cipher, open_private_text
 from app.application.career_service import CareerApplicationService
-from app.application.credits import paid_operation
 from app.application.errors import (
     CreditReconciliationError, ExternalServiceError, InsufficientBalanceError, InvalidOperationError,
     MissingJobAnalysisError, OperationRejectedError, ResourceBusyError, ResourceConflictError, ResourceNotFoundError,
@@ -37,7 +37,7 @@ from app.schemas.jd import BulletDiff, JDExtraction
 from app.schemas.resume_v2 import (
     ApplyTailorRequest, ApplyTailorResponse, Bullet, ProjectEntry, ResumeDocumentJSON,
 )
-from app.services.credits.ledger import InsufficientCredits, debit, refund, validate_credit_transaction
+from app.services.credits.ledger import CreditLockUnavailable, InsufficientCredits, debit, refund, validate_credit_transaction
 from app.services.jd.extractor import extract_jd_requirements
 from app.services.jd.tailor import generate_bullet_options, jd_skill_terms, tailor_resume_to_jd
 from app.services.pdf.export_options import slugify_filename_part
@@ -76,16 +76,12 @@ class JDTailoringApplicationService:
         if not document:
             raise ResourceNotFoundError("Resume document not found")
 
-        with paid_operation(self.session, user_id, amount=2, reason="tailor"):
-            row = await self._analyze_document(document, jd_text, user_id)
-            payload = {
-                "jd_evaluation_id": row.id,
-                "extracted_requirements": row.extracted_requirements,
-                "diff_plan": row.diff_plan,
-            }
-            self.evaluations.add(row)
-            self.session.commit()
-        return payload
+        row = self._owned_evaluation(await self._paid_analysis(document, jd_text, user_id), user_id)
+        return {
+            "jd_evaluation_id": row.id,
+            "extracted_requirements": row.extracted_requirements,
+            "diff_plan": row.diff_plan,
+        }
 
     async def _analyze_document(self, document: ResumeDocument, jd_text: str, user_id: str) -> JDEvaluation:
         extraction = await extract_jd_requirements(jd_text, user_id=user_id, runtime=self.runtime)
@@ -132,6 +128,18 @@ class JDTailoringApplicationService:
         )
         if review.target_id != target_id or review.resume_version_id != resume_version_id:
             raise ResourceConflictError("Review does not match the selected target and version")
+        return await self._paid_analysis(
+            document, jd_text, user_id,
+            before_save=lambda: self._lock_grounded_target(CareerRepository(self.session, user_id), target_id, source),
+        )
+
+    async def _paid_analysis(self, document: ResumeDocument, jd_text: str, user_id: str, *, before_save=None) -> str:
+        """Analyse one résumé against one job description, charging 2 credits exactly once.
+
+        Returns the saved analysis for the same résumé and text when there is one, so a
+        retry or double submit is never charged again.
+        """
+        document_id = document.id
         if validate_credit_transaction(self.session) == "postgresql":
             # Serialize paid analyses for this account without blocking other account operations
             # or waiting on a synchronous database lock during the asynchronous provider call.
@@ -154,6 +162,8 @@ class JDTailoringApplicationService:
                         entry = debit(billing, user_id, amount=2, reason="tailor")
                     except InsufficientCredits as exc:
                         raise InsufficientBalanceError("Insufficient credits") from exc
+                    except (SQLAlchemyError, CreditLockUnavailable) as exc:
+                        raise ExternalServiceError("Credit service unavailable") from exc
                     entry.external_ref = reservation
                     debit_id = entry.id
                     billing.commit()
@@ -165,7 +175,8 @@ class JDTailoringApplicationService:
                 ResumeDocument.storage_status == "ready",
             ).with_for_update(read=True)):
                 raise ResourceNotFoundError("Résumé not found")
-            self._lock_grounded_target(CareerRepository(self.session, user_id), target_id, source)
+            if before_save:
+                before_save()
             row.id = reservation
             self.evaluations.add(row)
             self.session.commit()
