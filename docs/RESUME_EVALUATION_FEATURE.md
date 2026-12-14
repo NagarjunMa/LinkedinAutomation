@@ -183,7 +183,6 @@ def _get_custom_evaluation_prompt(self, industry: str, role: str) -> str:
 ```bash
 # AI Service
 OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=gpt-4o-mini
 
 # File Storage
 UPLOAD_DIR=uploads

@@ -292,9 +292,8 @@ class ResumeApplicationService:
         if user_authored:
             # The person's own edits: their facts to state, so no truth check. They are still
             # bounded like any other change, and recorded so history can tell them from checked text.
-            _check_editor_changes(base, change_set)
-            changes = change_set
-            stored = [{**change.model_dump(), "source": "user_authored"} for change in change_set]
+            changes = _check_editor_changes(base, change_set)
+            stored = [{**change.model_dump(), "source": "user_authored"} for change in changes]
         else:
             changes = self._verify_changes(base, change_set)
             stored = [change.model_dump() for change in changes]
@@ -346,11 +345,16 @@ class ResumeApplicationService:
         return document
 
 
-def _check_editor_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -> None:
-    """Size and shape limits for editor saves; the facts themselves are the person's own."""
+def _check_editor_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -> list[ChangeItem]:
+    """Size and shape limits for editor saves; the facts themselves are the person's own.
+
+    Returns the changes to save. Bullet text is returned trimmed: the limit is checked on
+    the trimmed text, so the trimmed text is what must be stored (padding is not content).
+    """
     if len(changes) > MAX_CHANGES:
         raise InvalidOperationError("Change rejected: too many changes in one request")
     bullet_ids = {bullet.id for bullet in all_bullets(base)}
+    checked: list[ChangeItem] = []
     for change in changes:
         if change.type == "bullet_update":
             text = (change.new_text or "").strip()
@@ -358,6 +362,7 @@ def _check_editor_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -
                 raise InvalidOperationError("Change rejected: unknown bullet")
             if not text or len(text) > MAX_BULLET_CHARS or "\n" in text or "\r" in text:
                 raise InvalidOperationError("Change rejected: a bullet must be one line of reasonable length")
+            change = change.model_copy(update={"new_text": text})
         elif change.type == "summary_update":
             if len(change.new_summary or "") > MAX_SUMMARY_CHARS:
                 raise InvalidOperationError("Change rejected: the summary is too long")
@@ -365,6 +370,8 @@ def _check_editor_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -
             skills = change.new_skills_order or []
             if len(skills) > MAX_SKILLS or any(len(skill) > MAX_SKILL_CHARS for skill in skills):
                 raise InvalidOperationError("Change rejected: the skills list is too long")
+        checked.append(change)
+    return checked
 
 
 def _resume_list_item(document, evaluation=None, is_primary: bool = False) -> dict:
