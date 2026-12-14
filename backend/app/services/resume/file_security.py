@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import json
 import re
 import stat
@@ -163,10 +164,34 @@ def _validate_docx_archive(content: bytes) -> None:
         raise ResumeFileError("File content is not a valid DOCX document") from exc
 
 
+_WORKER_ENV_PASSTHROUGH = (
+    "PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT",
+    "PYTHONPATH", "PYTHONHOME", "PYTHONUTF8", "PYTHONIOENCODING", "VIRTUAL_ENV",
+    "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH",
+)
+
+
+def parser_worker_env() -> dict[str, str]:
+    """Environment for the untrusted-file parser: no API keys, database URL or service secrets.
+
+    The worker imports `app.core.config`, which insists on a database URI, so it gets an
+    in-memory placeholder that is never opened. The parse limits are passed through by value so
+    the worker enforces the same numbers as the API.
+    """
+    env = {name: os.environ[name] for name in _WORKER_ENV_PASSTHROUGH if name in os.environ}
+    env["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+    for name in type(settings).model_fields:
+        if name.startswith(("MAX_", "RESUME_PARSE")):
+            env[name] = str(getattr(settings, name))
+    return env
+
+
 async def parse_resume_with_timeout(content: bytes, filename: str):
     """Parse in a killable subprocess so the timeout is a hard boundary."""
 
-    payload = await run_parser_worker(content, "app.services.resume.parser_worker", filename)
+    payload = await run_parser_worker(
+        content, "app.services.resume.parser_worker", filename, env=parser_worker_env()
+    )
     from app.schemas.resume_v2 import ResumeDocumentJSON
 
     try:

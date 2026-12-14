@@ -1,0 +1,269 @@
+{
+  "_basis": "Reviewed by hand against each fixture's text on 2026-12-14. Fixtures are synthetic.",
+  "ds_in_mid": {
+    "name": "Rahul Gupta",
+    "experience": [
+      {
+        "role": "Data Scientist",
+        "company": "Swiggy",
+        "dates": "2021-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Data Analyst",
+        "company": "MakeMyTrip",
+        "dates": "2019-2021",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "IIT Delhi",
+        "degree": "M.Tech Data Science"
+      },
+      {
+        "school": "NIT Trichy",
+        "degree": "B.Tech Information Technology"
+      }
+    ],
+    "skills": 10,
+    "summary": false
+  },
+  "ds_us_mid": {
+    "name": "Taylor Brooks",
+    "experience": [
+      {
+        "role": "Data Scientist",
+        "company": "Shopify",
+        "dates": "2021-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Data Analyst",
+        "company": "RetailCo",
+        "dates": "2019-2021",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "University of Washington",
+        "degree": "M.S. Statistics"
+      },
+      {
+        "school": "UC San Diego",
+        "degree": "B.S. Mathematics"
+      }
+    ],
+    "skills": 10,
+    "summary": false
+  },
+  "pm_in_senior": {
+    "name": "Kavitha Reddy",
+    "experience": [
+      {
+        "role": "Senior Product Manager",
+        "company": "Razorpay",
+        "dates": "2019-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Product Manager",
+        "company": "Freshworks",
+        "dates": "2016-2019",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "IIM Ahmedabad",
+        "degree": "MBA (Finance & Strategy)"
+      },
+      {
+        "school": "BITS Pilani",
+        "degree": "B.Tech Computer Science"
+      }
+    ],
+    "skills": 8,
+    "summary": false
+  },
+  "pm_us_junior": {
+    "name": "Alex Chen",
+    "experience": [
+      {
+        "role": "Associate Product Manager",
+        "company": "LinkedIn",
+        "dates": "2023-2024",
+        "bullets": 2
+      },
+      {
+        "role": "Product Intern",
+        "company": "Notion",
+        "dates": "2022-2023",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "Carnegie Mellon University",
+        "degree": "B.S. Human-Computer Interaction"
+      }
+    ],
+    "skills": 7,
+    "summary": false
+  },
+  "pm_us_senior": {
+    "name": "Morgan Lee",
+    "experience": [
+      {
+        "role": "Senior Product Manager",
+        "company": "Stripe",
+        "dates": "2019-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Product Manager",
+        "company": "Squarespace",
+        "dates": "2016-2019",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "Columbia Business School",
+        "degree": "MBA"
+      },
+      {
+        "school": "Brown University",
+        "degree": "B.A. Economics"
+      }
+    ],
+    "skills": 7,
+    "summary": false
+  },
+  "simple": {
+    "name": "Test User",
+    "experience": [
+      {
+        "role": "SWE",
+        "company": "Acme",
+        "dates": "2022-2024",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "Some Univ",
+        "degree": "B.Tech CS"
+      }
+    ],
+    "skills": 3,
+    "summary": true
+  },
+  "swe_in_junior": {
+    "name": "Priya Menon",
+    "experience": [
+      {
+        "role": "Software Engineer Trainee",
+        "company": "Wipro",
+        "dates": "2023-2024",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "Anna University",
+        "degree": "B.Tech Computer Science"
+      },
+      {
+        "school": "Central Board",
+        "degree": "Class XII"
+      }
+    ],
+    "skills": 6,
+    "summary": false
+  },
+  "swe_in_senior": {
+    "name": "Arjun Sharma",
+    "experience": [
+      {
+        "role": "Senior Software Engineer",
+        "company": "Flipkart",
+        "dates": "2018-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Software Engineer",
+        "company": "Infosys",
+        "dates": "2015-2018",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "IIT Bombay",
+        "degree": "B.Tech Computer Science & Engineering"
+      }
+    ],
+    "skills": 10,
+    "summary": false
+  },
+  "swe_us_junior": {
+    "name": "Casey Morgan",
+    "experience": [
+      {
+        "role": "Software Engineer Intern",
+        "company": "TechStartup",
+        "dates": "2023-2024",
+        "bullets": 3
+      }
+    ],
+    "education": [
+      {
+        "school": "University of Illinois",
+        "degree": "B.S. Computer Science"
+      }
+    ],
+    "skills": 6,
+    "summary": false
+  },
+  "swe_us_senior": {
+    "name": "Jordan Rivera",
+    "experience": [
+      {
+        "role": "Senior Software Engineer",
+        "company": "Google",
+        "dates": "2020-2024",
+        "bullets": 3
+      },
+      {
+        "role": "Software Engineer II",
+        "company": "Amazon",
+        "dates": "2017-2020",
+        "bullets": 2
+      }
+    ],
+    "education": [
+      {
+        "school": "Stanford University",
+        "degree": "B.S. Computer Science"
+      }
+    ],
+    "skills": 10,
+    "summary": false
+  },
+  "with_table": {
+    "name": "Test User",
+    "experience": [
+      {
+        "role": "SWE",
+        "company": "Acme",
+        "dates": "2022-2024",
+        "bullets": 2
+      }
+    ],
+    "education": [],
+    "skills": 3,
+    "summary": false
+  }
+}

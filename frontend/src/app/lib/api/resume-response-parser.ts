@@ -81,7 +81,12 @@ const upload = z.object({
   education: z.array(z.object({
     school: text, degree: optionalText, location: optionalText, dates: optionalText, gpa: optionalText,
   })).default([]),
-  skills: z.object({ hard: strings.default([]), soft: strings.default([]) }).prefault({}),
+  skills: z.object({
+    hard: strings.default([]),
+    soft: strings.default([]),
+    // Labelled skill rows ("Languages: Python, Go"); older saved resumes have none.
+    groups: z.array(z.object({ label: z.string(), items: strings.default([]) })).default([]),
+  }).prefault({}),
   projects: z.array(z.object({ name: text, bullets: z.array(bullet).default([]) })).default([]),
   certifications: strings.default([]),
 }) satisfies z.ZodType<UploadResponse>;

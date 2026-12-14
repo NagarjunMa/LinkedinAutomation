@@ -77,7 +77,7 @@ it('normalizes only declared optional document fields for existing renderers', a
   server.use(http.post(API + '/upload', () => HttpResponse.json(upload, { status: 201 })));
   expect(await resumeV2Api.upload(file(), 'owner-a')).toEqual({
     ...upload, contact: { name: 'Synthetic candidate', email: null, phone: null, links: [] },
-    summary: null, experience: [], education: [], skills: { hard: [], soft: [] }, projects: [], certifications: [],
+    summary: null, experience: [], education: [], skills: { hard: [], soft: [], groups: [] }, projects: [], certifications: [],
   });
 });
 
@@ -179,7 +179,15 @@ it('normalizes nested optional collections without changing facts or explicit nu
   expect(result.experience).toEqual([{ company: 'Acme', role: 'Engineer', dates: null, location: null, bullets: [] }]);
   expect(result.education).toEqual([{ school: 'School', degree: null, dates: null, gpa: null, location: null }]);
   expect(result.projects).toEqual([{ name: 'Project', bullets: [] }]);
-  expect(result.skills).toEqual({ hard: ['Python'], soft: [] });
+  expect(result.skills).toEqual({ hard: ['Python'], soft: [], groups: [] });
+});
+
+it('keeps labelled skill groups from an upload', async () => {
+  const payload = { ...upload, skills: { hard: ['Python', 'AWS'], groups: [{ label: 'Languages', items: ['Python'] }, { label: 'Cloud', items: ['AWS'] }] } };
+  server.use(http.post(API + '/upload', () => HttpResponse.json(payload, { status: 201 })));
+  const result = await resumeV2Api.upload(file(), 'owner-a');
+  expect(result.skills.groups).toEqual([{ label: 'Languages', items: ['Python'] }, { label: 'Cloud', items: ['AWS'] }]);
+  expect(result.skills.hard).toEqual(['Python', 'AWS']);
 });
 
 it('keeps all seven operations tied to generated contracts at compile time', () => {
