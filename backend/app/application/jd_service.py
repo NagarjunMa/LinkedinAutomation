@@ -15,8 +15,8 @@ from app.application.career_encryption import career_cipher, open_private_text
 from app.application.career_service import CareerApplicationService
 from app.application.credits import paid_operation
 from app.application.errors import (
-    CreditReconciliationError, ExternalServiceError, InsufficientBalanceError, MissingJobAnalysisError, OperationRejectedError,
-    ResourceBusyError, ResourceConflictError, ResourceNotFoundError,
+    CreditReconciliationError, ExternalServiceError, InsufficientBalanceError, InvalidOperationError,
+    MissingJobAnalysisError, OperationRejectedError, ResourceBusyError, ResourceConflictError, ResourceNotFoundError,
 )
 from app.application.evidence_service import EvidenceService
 from app.application.grounded_tailor import GroundedTailorPreview, plan_grounded_bullets, wording_options
@@ -39,14 +39,16 @@ from app.schemas.resume_v2 import (
 )
 from app.services.credits.ledger import InsufficientCredits, debit, refund, validate_credit_transaction
 from app.services.jd.extractor import extract_jd_requirements
-from app.services.jd.tailor import generate_bullet_options, tailor_resume_to_jd
+from app.services.jd.tailor import generate_bullet_options, jd_skill_terms, tailor_resume_to_jd
 from app.services.pdf.export_options import slugify_filename_part
 from app.services.pdf.template_engine import (
     _VALID_COUNTRIES,
     _VALID_ROLES,
     render_html_only,
 )
-from app.services.resume.changes import apply_changes, find_bullet_text
+from app.services.resume.changes import (
+    InvalidChangeError, apply_changes, find_bullet_text, normalise_bullet_ids, verify_changes,
+)
 from app.services.resume.hallucination_guard import HallucinationError
 
 
@@ -361,8 +363,11 @@ class JDTailoringApplicationService:
         if not document:
             raise ResourceNotFoundError("Resume document not found")
 
-        base = ResumeDocumentJSON.model_validate(document.parsed_json)
-        tailored = apply_changes(base, request.accepted_changes)
+        # The browser is not a trusted author of resume facts: check every change
+        # against the stored resume before anything is saved or previewed.
+        base = normalise_bullet_ids(ResumeDocumentJSON.model_validate(document.parsed_json))
+        accepted_changes = self._verify_changes(base, evaluation, request.accepted_changes)
+        tailored = apply_changes(base, accepted_changes)
         requirements = evaluation.extracted_requirements or {}
         country_hint = requirements.get("country_hint", "US")
         role_category = requirements.get("primary_role_category", "SWE")
@@ -374,7 +379,7 @@ class JDTailoringApplicationService:
             id=str(uuid.uuid4()),
             resume_document_id=document.id,
             parent_version_id=None,
-            change_set=[change.model_dump() for change in request.accepted_changes],
+            change_set=[change.model_dump() for change in accepted_changes],
             parsed_json=tailored.model_dump(),
             jd_evaluation_id=evaluation_id,
             accepted_at=datetime.now(timezone.utc),
@@ -390,6 +395,19 @@ class JDTailoringApplicationService:
         self.resumes.add_version(version)
         self.session.commit()
         return self._apply_response(version, tailored)
+
+    @staticmethod
+    def _verify_changes(base: ResumeDocumentJSON, evaluation: JDEvaluation, changes: list) -> list:
+        try:
+            terms = jd_skill_terms(JDExtraction.model_validate(evaluation.extracted_requirements))
+        except ValidationError:
+            raise InvalidOperationError("This job analysis can no longer be applied. Run the analysis again.") from None
+        try:
+            return verify_changes(base, changes, jd_skill_terms=terms)
+        except InvalidChangeError as exc:
+            raise InvalidOperationError(f"Change rejected: {exc}") from exc
+        except HallucinationError as exc:
+            raise OperationRejectedError(f"Change rejected: {exc}") from exc
 
     def _apply_response(self, version: ResumeVersion, tailored: ResumeDocumentJSON) -> ApplyTailorResponse:
         suggested_template = resolve_template(version.country_hint, version.role_category)
@@ -426,7 +444,7 @@ class JDTailoringApplicationService:
         document = self.resumes.get_owned_ready(evaluation.resume_document_id, user_id)
         if not document:
             raise ResourceNotFoundError("Resume document not found")
-        resume = ResumeDocumentJSON.model_validate(document.parsed_json)
+        resume = normalise_bullet_ids(ResumeDocumentJSON.model_validate(document.parsed_json))
         original = find_bullet_text(resume, bullet_id)
         if original is None:
             raise ResourceNotFoundError("Bullet not found")

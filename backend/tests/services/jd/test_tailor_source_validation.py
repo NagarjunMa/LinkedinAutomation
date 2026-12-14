@@ -79,27 +79,14 @@ async def test_options_reject_mismatched_response_id(returned_id):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("invalid", ["unknown_id", "wrong_original", "ambiguous_source"])
+@pytest.mark.parametrize("invalid", ["unknown_id", "wrong_original"])
 async def test_options_reject_invalid_source_before_provider_call(invalid):
     doc = make_resume()
     original = doc.experience[0].bullets[0].text
-    if invalid == "ambiguous_source":
-        doc.projects[0].bullets[0].id = "b1"
     runtime, call = provider(BulletDiff(bullet_id="b1", old=original, new=original, reason="Safe"), options=True)
     with pytest.raises(HallucinationError):
         await generate_bullet_options(
             doc=doc, jd=jd_fixture(), bullet_id="unknown" if invalid == "unknown_id" else "b1",
             original="Fabricated source" if invalid == "wrong_original" else original, runtime=runtime,
         )
-    call.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_tailor_rejects_ambiguous_source_ids_before_provider_call():
-    doc = make_resume()
-    doc.projects[0].bullets[0].id = "b1"
-    runtime, call = provider(BulletDiff(bullet_id="b1", old="500+ GitHub stars.",
-                                      new="500+ GitHub stars.", reason="Ambiguous"))
-    with pytest.raises(HallucinationError):
-        await tailor_resume_to_jd(doc, jd_fixture(), runtime=runtime)
     call.assert_not_awaited()

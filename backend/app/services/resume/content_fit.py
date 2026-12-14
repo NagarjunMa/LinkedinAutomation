@@ -55,12 +55,23 @@ _RESPONSIBILITY_ONLY_PREFIXES = (
 )
 
 
+# Real two-letter skill names. They count only when written like the name
+# ("Go", "AI"), so the English word "go" is not mistaken for the language.
+_TWO_LETTER_SKILLS = {"go", "ai", "ml", "ui", "ux", "qa", "ci", "cd", "db", "js", "ts", "c#"}
+_LOWERCASE_SKILLS = {"js", "ts", "db", "c#"}
+
+
 def _tokens(text: str) -> set[str]:
-    return {
-        token
-        for token in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{2,}", text.lower())
-        if token not in _STOP_WORDS
-    }
+    tokens: set[str] = set()
+    for raw in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]*", text):
+        token = raw.rstrip(".-").lower()
+        if len(token) < 3 and not (
+            token in _TWO_LETTER_SKILLS and (token in _LOWERCASE_SKILLS or not raw.rstrip(".-").islower())
+        ):
+            continue
+        if token not in _STOP_WORDS:
+            tokens.add(token)
+    return tokens
 
 
 def _requirement_terms(requirements: Iterable[Requirement]) -> dict[str, set[str]]:

@@ -17,7 +17,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { server, http, HttpResponse } from '@/test-utils/msw-server';
@@ -181,6 +181,68 @@ describe('DiffView', () => {
     vi.clearAllMocks();
   });
 
+  describe('truth and page-budget guardrails', () => {
+    const withSkills: DiffPlan = {
+      ...mockPlan,
+      skills_reorder: { new_order: ['Python', 'Go'], rationale: 'JD order' },
+    };
+    const lastChanges = (handler: ReturnType<typeof vi.fn>) =>
+      handler.mock.calls[handler.mock.calls.length - 1][0] as Array<{ type: string; bullet_id?: string }>;
+
+    it('leaves summary and skills changes unticked until the user opts in', () => {
+      const handler = vi.fn();
+      renderDiffView({ plan: withSkills, onAcceptedChangesChange: handler });
+
+      expect(lastChanges(handler).map((c) => c.type)).toEqual(['bullet_update', 'bullet_update']);
+      expect(within(screen.getByTestId('change-summary')).getByRole('checkbox')).not.toBeChecked();
+      expect(within(screen.getByTestId('change-skills')).getByRole('checkbox')).not.toBeChecked();
+
+      fireEvent.click(within(screen.getByTestId('change-summary')).getByRole('checkbox'));
+      expect(lastChanges(handler).map((c) => c.type)).toContain('summary_update');
+    });
+
+    it('reset returns summary and skills to unticked', () => {
+      const handler = vi.fn();
+      renderDiffView({ plan: withSkills, onAcceptedChangesChange: handler });
+
+      fireEvent.click(screen.getByRole('button', { name: /select all/i }));
+      expect(lastChanges(handler).map((c) => c.type)).toEqual(
+        expect.arrayContaining(['summary_update', 'skills_reorder']),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /reset all/i }));
+      expect(lastChanges(handler).map((c) => c.type)).toEqual(['bullet_update', 'bullet_update']);
+    });
+
+    it('says rewrites do not remove bullets when the resume is over budget', () => {
+      renderDiffView();
+      const note = screen.getByTestId('one-page-guardrail');
+      expect(note).toHaveTextContent(/never removes bullets/i);
+      expect(note).toHaveTextContent(/keeps the original/i);
+    });
+
+    it('warns for a two-page target as well', () => {
+      const plan: DiffPlan = {
+        ...mockPlan,
+        content_budget: { ...mockPlan.content_budget!, target_max_pages: 2, recommended_bullet_budget: 22, current_bullet_count: 30 },
+      };
+      renderDiffView({ plan });
+      expect(screen.getByTestId('one-page-guardrail')).toHaveTextContent(/30 bullets against a 2-page budget of 22/i);
+    });
+
+    it('does not claim the selection is aligned when the resume fits', () => {
+      const plan: DiffPlan = {
+        ...mockPlan,
+        bullet_fit: mockPlan.bullet_fit!.map((signal) => ({ ...signal, recommendation: 'keep' as const })),
+        content_budget: { ...mockPlan.content_budget!, current_bullet_count: 1 },
+      };
+      renderDiffView({ plan });
+      const note = screen.getByTestId('one-page-guardrail');
+      expect(note).toHaveTextContent(/1 bullet, within the 1-page budget of 12/i);
+      expect(note).not.toHaveTextContent(/aligned/i);
+    });
+  });
+
   it('renders all bullet diffs', () => {
     renderDiffView();
     expect(screen.getByDisplayValue('Shipped Python services')).toBeInTheDocument();
@@ -196,7 +258,7 @@ describe('DiffView', () => {
     expect(screen.getByText(/Numbers: verified/i)).toBeInTheDocument();
     expect(screen.getByText(/Skills: resume supported/i)).toBeInTheDocument();
     expect(screen.getByText(/Verified skills: Python/i)).toBeInTheDocument();
-    expect(screen.getByTestId('one-page-guardrail')).toHaveTextContent(/low-fit pointer is still selected/i);
+    expect(screen.getByTestId('one-page-guardrail')).toHaveTextContent(/1 low-fit bullet will be reworded, not removed/i);
   });
 
   it('calls onAcceptedChangesChange when a bullet checkbox is toggled', () => {
@@ -251,8 +313,9 @@ describe('DiffView', () => {
     const lastCall = handler.mock.calls[handler.mock.calls.length - 1][0] as Array<{ bullet_id?: string; type: string }>;
     expect(lastCall.some((c) => c.bullet_id === 'b1')).toBe(true);
     expect(lastCall.some((c) => c.bullet_id === 'b2')).toBe(false);
-    expect(lastCall.some((c) => c.type === 'summary_update')).toBe(true);
-    expect(screen.getByTestId('one-page-guardrail')).toHaveTextContent(/starts above the one-page bullet budget/i);
+    // Free-text changes stay an explicit opt-in, even for "Recommended".
+    expect(lastCall.some((c) => c.type === 'summary_update')).toBe(false);
+    expect(screen.getByTestId('one-page-guardrail')).toHaveTextContent(/14 bullets against a 1-page budget of 12/i);
   });
 
   it('selects only high-fit bullet rewrites for one-page tightening', () => {

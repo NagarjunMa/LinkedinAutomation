@@ -12,11 +12,25 @@ Known limitation — written-number bypass:
     level rather than in this post-hoc regex check.
 """
 import re
-from typing import Iterable, List
+from typing import Iterable, List, Optional
 
 
 class HallucinationError(Exception):
-    pass
+    """A rewrite claims something the resume does not support. ``code`` names the kind."""
+
+    code = "unsupported_claim"
+
+
+class FabricatedNumberError(HallucinationError):
+    code = "fabricated_number"
+
+
+class UnsupportedSkillError(HallucinationError):
+    code = "unsupported_skill"
+
+
+class UnearnedTitleError(HallucinationError):
+    code = "unearned_title"
 
 
 # Matches numeric tokens including:
@@ -24,15 +38,80 @@ class HallucinationError(Exception):
 #   - scientific notation:          1e6, 2.5e7, 3E-2
 #   - common metric suffixes:       5k, 10M, 2B, 30%
 #   - multiplier suffix:            3x, 10X
-_NUMBER_RE = re.compile(r"\b\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?[%xXkKmMbB]?\b")
+# A number glued to a letter before it ("S3", "EC2", "p99") is an identifier, not a
+# metric. A unit after it ("40ms", "5TB", "3yrs", "1st", "20pct") is part of the metric.
+_NUMBER_RE = re.compile(
+    r"(?<![A-Za-z_\d])\d+(?:[.,]\d+)*(?:[eE][+-]?\d+)?(?:\s?%|[A-Za-z]+)?"
+)
+_THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+
+# A placeholder is a bracketed label with no digits, e.g. "[X%]" or "[N users]".
+# Anything else a model lists as a placeholder is a leaked number, not a token.
+_PLACEHOLDER_RE = re.compile(r"^\[[^\]\d]*\]$")
+
+_ROLE_NOUN = r"(?:engineer|developer|dev|architect|scientist|analyst|manager|consultant|programmer|designer|sde|swe|sre)(?![A-Za-z0-9])"
+_MODIFIERS = (
+    r"(?:(?:software|backend|back-end|frontend|front-end|full[- ]?stack|data|platform|ml|machine learning|"
+    r"site reliability|devops|mobile|cloud|security|systems|infrastructure|qa|test|web|application|"
+    r"solutions?|engineering|product|technical)\s+){0,2}"
+)
+# (key, pattern). A claim is a title attached to a role, never a bare word, so verbs
+# such as "Lead migration of..." pass.
+_TITLE_CLAIMS = (
+    ("senior", rf"(?:senior|sr\.?)[\s-]+{_MODIFIERS}{_ROLE_NOUN}"),
+    ("staff", rf"staff[\s-]+{_MODIFIERS}{_ROLE_NOUN}"),
+    ("principal", rf"principal[\s-]+{_MODIFIERS}{_ROLE_NOUN}"),
+    ("lead", rf"lead[\s-]+{_MODIFIERS}{_ROLE_NOUN}"),
+    ("lead", r"(?:tech(?:nical)?|team|engineering)[\s-]+lead(?![A-Za-z0-9])"),
+    ("head", r"head\s+of\s+\w+"),
+    ("director", r"director(?:\s+of\s+\w+)?"),
+    ("vp", r"(?:vp|vice\s+president)(?:\s+of\s+\w+)?"),
+    ("chief", r"chief\s+\w+"),
+    ("manager", r"engineering\s+manager"),
+)
+_TITLE_CLAIM_RES = [
+    (key, re.compile(rf"(?<![A-Za-z0-9]){pattern}", re.IGNORECASE)) for key, pattern in _TITLE_CLAIMS
+]
+_ALIASES = {"senior": ("senior", "sr"), "vp": ("vp", "vice president"), "manager": ("manager",)}
+# "mentored senior engineers", "worked with Staff Engineers": someone else's title.
+_OTHERS_CONTEXT_RE = re.compile(
+    r"\b(?:mentor(?:ed|ing)?|coach(?:ed|ing)?|with|under|for|to|alongside|by|from)\s+(?:the\s+|our\s+|a\s+|an\s+)?$",
+    re.IGNORECASE,
+)
+
+
+def _normalise_number(token: str) -> str:
+    return _THOUSANDS_RE.sub("", token).replace(" ", "").lower()
 
 
 def _extract_numbers(text: str) -> set:
-    return set(m.group(0) for m in _NUMBER_RE.finditer(text))
+    return {_normalise_number(m.group(0)) for m in _NUMBER_RE.finditer(text)}
 
 
 def _contains_phrase(text: str, phrase: str) -> bool:
-    return phrase.lower() in text.lower()
+    """Whole-term, case-insensitive match ("Java" is not in "JavaScript", "Go" is not in "Google").
+
+    Spaces and hyphens inside the term are interchangeable ("machine learning" = "machine-learning").
+    """
+    words = phrase.strip().split()
+    if not words:
+        return False
+    body = r"[\s-]+".join(re.escape(word).replace(r"\-", "-") for word in words)
+    return re.search(rf"(?<![A-Za-z0-9+#]){body}(?![A-Za-z0-9+#])", text, re.IGNORECASE) is not None
+
+
+def _real_placeholder_tokens(placeholders: List[dict]) -> list[str]:
+    return [
+        token
+        for ph in placeholders
+        if isinstance(token := ph.get("token"), str) and _PLACEHOLDER_RE.match(token)
+    ]
+
+
+def _redact_placeholders(text: str, placeholders: List[dict]) -> str:
+    for token in _real_placeholder_tokens(placeholders):
+        text = text.replace(token, "")
+    return text
 
 
 def check_no_unprompted_numbers(
@@ -42,17 +121,41 @@ def check_no_unprompted_numbers(
 ) -> None:
     """Raise HallucinationError if rewritten introduces digits not in original
     and not protected by a placeholder token."""
-    # Remove placeholder tokens from rewritten before number extraction.
-    redacted = rewritten
-    for ph in placeholders:
-        redacted = redacted.replace(ph["token"], "")
-    orig_nums = _extract_numbers(original)
-    new_nums = _extract_numbers(redacted)
-    leaked = new_nums - orig_nums
+    redacted = _redact_placeholders(rewritten, placeholders)
+    leaked = _extract_numbers(redacted) - _extract_numbers(original)
     if leaked:
-        raise HallucinationError(
+        raise FabricatedNumberError(
             f"Rewritten bullet introduced numbers not in original: {sorted(leaked)}"
         )
+
+
+def _holds_title(text: str, key: str) -> bool:
+    return any(_contains_phrase(text, alias) for alias in _ALIASES.get(key, (key,)))
+
+
+def check_no_unearned_seniority(
+    original: str,
+    rewritten: str,
+    resume_job_titles: Iterable[str],
+) -> None:
+    """Raise if rewritten claims a title the resume does not hold.
+
+    Deliberately small: it looks for a title word attached to a role ("Senior
+    Engineer", "Head of X"), skips other people's titles ("mentored senior
+    engineers") and accepts anything already in ``original`` or a held job title.
+    """
+    titles = [title for title in resume_job_titles if title]
+    claimed: list[str] = []
+    for key, pattern in _TITLE_CLAIM_RES:
+        for match in pattern.finditer(rewritten):
+            if _OTHERS_CONTEXT_RE.search(rewritten[: match.start()]):
+                continue
+            if key not in claimed:
+                claimed.append(key)
+    for key in claimed:
+        if _holds_title(original, key) or any(_holds_title(title, key) for title in titles):
+            continue
+        raise UnearnedTitleError(f"Rewritten text claims a '{key}' title that is not in the resume")
 
 
 def analyze_rewrite_truth(
@@ -62,11 +165,15 @@ def analyze_rewrite_truth(
     placeholders: List[dict],
     jd_skill_terms: Iterable[str] = (),
     resume_supported_skill_terms: Iterable[str] = (),
+    resume_job_titles: Optional[Iterable[str]] = None,
+    seniority_original: Optional[str] = None,
 ) -> dict:
     """Return truth-check metadata or raise on unsupported claims.
 
     This intentionally stays conservative. It proves only the things the app can
-    verify cheaply at rewrite time: numeric claims and explicit JD skill names.
+    verify cheaply at rewrite time: numeric claims, explicit JD skill names and,
+    when ``resume_job_titles`` is given, seniority titles. ``None`` skips the
+    title check; an empty list means the resume holds no titles at all.
     Unsupported broader claims still rely on the LLM prompt and user review.
     """
     check_no_unprompted_numbers(
@@ -74,13 +181,13 @@ def analyze_rewrite_truth(
         rewritten=rewritten,
         placeholders=placeholders,
     )
+    if resume_job_titles is not None:
+        check_no_unearned_seniority(
+            original if seniority_original is None else seniority_original, rewritten, resume_job_titles
+        )
 
-    redacted = rewritten
-    placeholder_tokens: list[str] = []
-    for ph in placeholders:
-        token = ph["token"]
-        placeholder_tokens.append(token)
-        redacted = redacted.replace(token, "")
+    placeholder_tokens = _real_placeholder_tokens(placeholders)
+    redacted = _redact_placeholders(rewritten, placeholders)
 
     orig_nums = _extract_numbers(original)
     new_nums = _extract_numbers(redacted)
@@ -99,7 +206,7 @@ def analyze_rewrite_truth(
         if not any(_contains_phrase(supported_term, term) for supported_term in supported)
     ]
     if unsupported_skills:
-        raise HallucinationError(
+        raise UnsupportedSkillError(
             f"Rewritten bullet introduced unsupported JD skills: {sorted(set(unsupported_skills))}"
         )
 
