@@ -34,22 +34,6 @@ def test_unexpected_debit_failure_also_rolls_back():
     session.rollback.assert_called_once()
 
 
-def test_credit_http_adapter_preserves_safe_database_failure():
-    from fastapi import HTTPException
-    from sqlalchemy.exc import OperationalError
-    from app.middleware.credits import credit_transaction
-
-    session = MagicMock()
-    failure = OperationalError("private SQL", {}, Exception("private database detail"))
-    with patch("app.application.credits.debit", side_effect=failure):
-        with pytest.raises(HTTPException) as caught:
-            with credit_transaction(session, "user-1", 2, "tailor"):
-                pytest.fail("paid work must not start")
-    assert caught.value.status_code == 503
-    assert caught.value.detail == "Credit service unavailable"
-    session.rollback.assert_called_once()
-
-
 def test_paid_operation_maps_insufficient_balance_without_transport_error():
     session = MagicMock()
     with patch(

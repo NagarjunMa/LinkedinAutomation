@@ -1,5 +1,6 @@
-import json
 import logging
+from app.core.config import settings
+from app.core.model_output import parse_structured
 from app.core.model_retry import retry_model_call
 from app.schemas.resume_v2 import ResumeDocumentJSON, EvaluationReport
 from app.core.llm_logging import measure, log_cost
@@ -91,16 +92,16 @@ async def evaluate_resume(
         raw_text=(doc.raw_text or "")[:12000],
     )
     async with measure("evaluator", manifest=manifest):
-        resp = await runtime.single_attempt_client().chat.completions.create(
+        client = runtime.single_attempt_client(timeout=settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS)
+        resp, report = await parse_structured(
+            client.beta.chat.completions.parse, EvaluationReport,
             model=manifest.model_snapshot,
-            response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_msg},
             ],
             temperature=manifest.parameters.temperature,
+            max_completion_tokens=settings.OPENAI_MAX_TOKENS,
         )
         log_cost("evaluator", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))
-        content = resp.choices[0].message.content or "{}"
-        data = json.loads(content)
-        return EvaluationReport.model_validate(data)
+        return report

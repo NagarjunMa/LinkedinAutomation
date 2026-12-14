@@ -34,8 +34,8 @@ def workflow(monkeypatch):
     monkeypatch.setattr("app.application.resume_service.paid_operation", paid)
     monkeypatch.setattr("app.application.resume_service.get_storage", lambda: storage)
     source_issue = FormatIssue(type="layout", location="Uploaded PDF", fix_hint="Use one column.")
-    monkeypatch.setattr("app.application.resume_service.simulate_ats", lambda *a, **k: SimpleNamespace(
-        format_issues=[source_issue], parseability_score=90, raw_text="Uploaded source text"))
+    monkeypatch.setattr("app.application.resume_service.simulate_ats_isolated", AsyncMock(return_value=SimpleNamespace(
+        format_issues=[source_issue], parseability_score=90, raw_text="Uploaded source text")))
     return SimpleNamespace(service=service, source=source, version=version,
                            evaluator=evaluator, rewriter=rewriter, paid=paid)
 
@@ -118,3 +118,17 @@ def test_consecutive_version_requests_persist_both_changes(client, db_session, a
     assert [bullet["text"] for bullet in saved.parsed_json["experience"][0]["bullets"]] == [
         "Updated first contribution", "Updated second contribution",
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_model_that_returns_nothing_usable_is_a_retryable_service_error_not_a_500(workflow):
+    from app.application.errors import ExternalServiceError
+    from app.core.model_output import ModelOutputError, ModelRefusalError
+
+    workflow.evaluator.side_effect = ModelRefusalError("The model declined this request")
+    with pytest.raises(ExternalServiceError):
+        await workflow.service.evaluate("doc-1", "Engineer", "owner")
+    workflow.rewriter.side_effect = ModelOutputError("The model response was incomplete")
+    with pytest.raises(ExternalServiceError):
+        await workflow.service.rewrite(resume_document_id="doc-1", bullet_id="b1",
+                                       target_role="Engineer", country="US", jd_context=None, user_id="owner")

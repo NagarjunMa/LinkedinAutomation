@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from zipfile import BadZipFile
 
-from docx.opc.exceptions import PackageNotFoundError
 from fastapi import UploadFile
-from lxml.etree import XMLSyntaxError
-from pdfplumber.utils.exceptions import PdfminerException
+from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -23,16 +20,24 @@ from app.application.errors import (
 from app.application.credits import paid_operation
 from app.application.evidence_service import EvidenceService
 from app.application.resume_review import project_resume_review
+from app.core.model_output import ModelOutputError
 from app.core.openai_client import ModelRuntime, get_model_runtime
 from app.models.resume_document import ResumeVersion
 from app.models.resume_evaluation_v2 import ResumeEvaluationV2
 from app.repositories.resume_repository import ResumeRepository
 from app.schemas.career.resume import GroundedResumeReview
 from app.schemas.resume_v2 import BulletFlag, ChangeItem, ResumeDocumentJSON
-from app.services.resume.ats_simulator import ATSResult, simulate_ats
+from app.services.resume.ats_isolated import simulate_ats_isolated
+from app.services.resume.ats_simulator import ATSResult
 from app.services.resume.changes import apply_changes, find_bullet_text
 from app.services.resume.evaluator import evaluate_resume
-from app.services.resume.file_security import parse_resume_with_timeout, read_resume_upload
+from app.services.resume.file_security import (
+    ResumeFileError,
+    ResumeParseCapacityError,
+    ResumeParseTimeoutError,
+    parse_resume_with_timeout,
+    read_resume_upload,
+)
 from app.services.resume.hallucination_guard import HallucinationError
 from app.services.resume.rewriter import rewrite_bullet
 from app.services.resume.upload_workflow import (
@@ -160,17 +165,25 @@ class ResumeApplicationService:
             raise InvalidOperationError("A target role is required")
         cipher = career_cipher(scope="Résumé review") if grounded_review or target else None
         with paid_operation(self.session, user_id, amount=1, reason="evaluate"):
-            report = await evaluate_resume(
-                resume, target_role=role, user_id=user_id, runtime=self.runtime,
-            )
+            # File checks first: they cost nothing, and a failure here must not follow a paid model call.
             storage = get_storage()
-            content = storage.download(document.storage_path or document.file_path)
+            content = await run_in_threadpool(storage.download, document.storage_path or document.file_path)
             try:
-                ats = simulate_ats(content, filename=document.original_filename)
-            except (BadZipFile, PackageNotFoundError, PdfminerException, XMLSyntaxError, ValueError):
+                ats = await simulate_ats_isolated(content, filename=document.original_filename)
+            except (ResumeParseCapacityError, ResumeParseTimeoutError) as exc:
+                # A busy or slow worker says nothing about the file; never save it as a finding.
+                raise ExternalServiceError("Résumé checks are unavailable right now. Try again.") from exc
+            except ResumeFileError as exc:
                 if cipher is None:
-                    raise
+                    raise ExternalServiceError("Résumé checks are unavailable right now. Try again.") from exc
                 ats = ATSResult(parseability_score=0, raw_text="", format_issues=[])
+            try:
+                report = await evaluate_resume(
+                    resume, target_role=role, user_id=user_id, runtime=self.runtime,
+                )
+            except ModelOutputError as exc:
+                # Raised inside the paid block, so the credit is refunded.
+                raise ExternalServiceError("Résumé evaluation is unavailable right now. Try again.") from exc
             review = None
             if cipher is not None:
                 evidence = EvidenceService(self.session, user_id).list_eligible() if target and target.desired_work else []
@@ -248,6 +261,8 @@ class ResumeApplicationService:
             )
         except HallucinationError as exc:
             raise OperationRejectedError(f"Rewrite rejected: {exc}") from exc
+        except ModelOutputError as exc:
+            raise ExternalServiceError("Rewrite is unavailable right now. Try again.") from exc
         return result.model_dump()
 
     def create_version(

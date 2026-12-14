@@ -4,15 +4,18 @@ import math
 import time
 from email.utils import parsedate_to_datetime
 
-from openai import APIConnectionError, RateLimitError
+from openai import APIConnectionError, APITimeoutError, RateLimitError
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from app.core.llm_logging import _set_retry_attempt
 
 
 def is_transient_model_error(error: BaseException) -> bool:
+    if isinstance(error, APITimeoutError):
+        # A request that already used its full time budget is not retried: repeating
+        # it multiplies the wait and the spend, and the provider may still finish it.
+        return False
     if isinstance(error, APIConnectionError):
-        # APITimeoutError is an APIConnectionError subclass.
         return True
     if isinstance(error, RateLimitError):
         # HTTP 429 also represents depleted credits/spend limits. Unknown codes

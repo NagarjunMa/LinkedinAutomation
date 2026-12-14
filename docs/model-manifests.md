@@ -6,13 +6,14 @@ generation or factual-grounding policy.
 
 | Call | Response contract | Temperature |
 | --- | --- | --- |
-| evaluator | EvaluationReport.v1 (JSON object mode) | 0.2 |
-| rewriter | RewriteResult.v1 (JSON object mode) | 0.4 |
+| evaluator | EvaluationReport.v2 (SDK structured parse) | 0.2 |
+| rewriter | RewriteResult.v2 (SDK structured parse) | 0.4 |
 | extractor | JDExtraction.v1 (SDK structured parse) | 0.1 |
 | tailor | DiffPlan.v1 (SDK structured parse) | 0.3 |
 | tailor_options | BulletDiff.v1 (SDK structured parse) | 0.4 |
 
-All use the unchanged `gpt-4o-2024-08-06` snapshot and prompt version `1`.
+All use the unchanged `gpt-4o-2024-08-06` snapshot. Prompt versions: evaluator `2`, rewriter `3`,
+all others `1`.
 Each immutable manifest records provider, model snapshot, prompt name/version,
 template hash, schema version, temperature and exact-snapshot pricing metadata.
 Schema versions label
@@ -71,3 +72,30 @@ retry/quota and unknown-bullet-ID behavior is unchanged and belongs to PRI-14.
 
 Reference checked 2026-09-15: [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
 The existing JSON-object and schema-parse modes are intentionally preserved.
+
+## Reliability bounds (evaluator and rewriter)
+
+- Every model call has an explicit request timeout (`OPENAI_REQUEST_TIMEOUT_SECONDS`,
+  default 60). The SDK default is 600 seconds. A timed-out call is not retried:
+  the application budget is one attempt for a timeout, so a stalled provider holds
+  a request for at most about one minute. The evaluator writes one flag per bullet,
+  so it gets `OPENAI_EVALUATOR_TIMEOUT_SECONDS` (90). Both limits and the 8000-token
+  cap are estimates, not measurements of real résumés: check real latency and
+  `finish_reason` after release and tune them.
+- Evaluator and rewriter now use schema-enforced `beta.chat.completions.parse`
+  (as the extractor and tailor already did) with `store=False` and an output cap
+  (`OPENAI_MAX_TOKENS`, default 8000, for the evaluator; 1000 tokens for one rewritten bullet).
+  Refusals, truncation and an empty parse raise `ModelOutputError`, which the
+  application reports as a retryable 503; paid operations refund the credit. The
+  error text never includes provider output.
+- The prompt text and its hash are unchanged. Prompt versions (evaluator 1 to 2,
+  rewriter 2 to 3) and schema versions (`.v1` to `.v2`) record that the response
+  contract changed from JSON-object mode to schema-enforced output. Quality has
+  not been re-measured: the paid golden suite has not been run for this change
+  (owner approval required; see the PR notes).
+- Deprecation: a 2026-12-14 web search found OpenAI's deprecations page listing
+  `gpt-4o-2024-08-06` (with `gpt-4o-2024-11-20`) for shutdown on 2027-01-14. The
+  page itself could not be opened, so confirm the date at
+  <https://developers.openai.com/api/docs/deprecations> and plan the replacement
+  (model, pricing and golden-suite review per "Maintaining versions") before then.
+  The snapshot has not been swapped here.

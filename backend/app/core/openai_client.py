@@ -19,7 +19,7 @@ class OpenAIConfigurationError(RuntimeError):
 def get_openai_client() -> AsyncOpenAI:
     if settings.ENABLE_AI_FEATURES and not settings.OPENAI_API_KEY:
         raise OpenAIConfigurationError("OPENAI_API_KEY is required when AI features are enabled")
-    return AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+    return AsyncOpenAI(api_key=settings.OPENAI_API_KEY, timeout=settings.OPENAI_REQUEST_TIMEOUT_SECONDS)
 
 
 def clear_openai_client_cache() -> None:
@@ -80,14 +80,14 @@ DEFAULT_MANIFESTS: Mapping[str, ModelManifest] = MappingProxyType({
         model_snapshot="gpt-4o-2024-08-06",
         prompt_name=name,
         prompt_hash=prompt_hash,
-        prompt_version="2" if name == "rewriter" else "1",
+        prompt_version={"evaluator": "2", "rewriter": "3"}.get(name, "1"),
         schema_version=schema_version,
         parameters=ModelParameters(temperature=temperature),
         pricing=_GPT_4O_AUG_2024_PRICING,
     )
     for name, prompt_hash, schema_version, temperature in (
-        ("evaluator", "c2778f00e0be9bccec41c3330bb131893d7d1de6a80c632a33aedafa75346943", "EvaluationReport.v1", 0.2),
-        ("rewriter", "a3c2822388cea07cbdbd5bbc33bc92da33e0790d131e51a1d2ba796bd55de9f8", "RewriteResult.v1", 0.4),
+        ("evaluator", "c2778f00e0be9bccec41c3330bb131893d7d1de6a80c632a33aedafa75346943", "EvaluationReport.v2", 0.2),
+        ("rewriter", "a3c2822388cea07cbdbd5bbc33bc92da33e0790d131e51a1d2ba796bd55de9f8", "RewriteResult.v2", 0.4),
         ("extractor", "3a6d86b1f4fa066a95d0b3003fcdaa926b1a162d9f1c98e01aefbeba88879af8", "JDExtraction.v1", 0.1),
         ("tailor", "59c6811de30c33b0a0340e0900a87c50607063a09fc3d317e3e0a403a3ed0d09", "DiffPlan.v1", 0.3),
         ("tailor_options", "eb423c08e9c2eaaa8e0c936102ecf60cf6a5f3affbffdb2398233dd929bb65ca", "BulletDiff.v1", 0.4),
@@ -106,10 +106,13 @@ class ModelRuntime:
         # Snapshot caller-owned mappings so metadata cannot drift during an await.
         object.__setattr__(self, "manifests", MappingProxyType(dict(self.manifests)))
 
-    def single_attempt_client(self) -> AsyncOpenAI:
+    def single_attempt_client(self, timeout: float | None = None) -> AsyncOpenAI:
         # Reuse the transport without changing the shared/legacy client's policy.
-        # Application retries are the sole attempt budget for these operations.
-        return self.client_factory().with_options(max_retries=0)
+        # Application retries are the sole attempt budget for these operations,
+        # and every attempt is bounded so a stalled provider cannot hold a request.
+        return self.client_factory().with_options(
+            max_retries=0, timeout=timeout or settings.OPENAI_REQUEST_TIMEOUT_SECONDS,
+        )
 
 
 def get_model_runtime() -> ModelRuntime:

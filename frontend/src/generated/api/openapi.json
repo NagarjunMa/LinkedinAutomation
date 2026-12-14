@@ -94,6 +94,7 @@
       "AnalyzeRequest": {
         "properties": {
           "jd_text": {
+            "maxLength": 20000,
             "minLength": 50,
             "title": "Jd Text",
             "type": "string"
@@ -6705,6 +6706,7 @@
         "properties": {
           "country": {
             "default": "US",
+            "maxLength": 64,
             "title": "Country",
             "type": "string"
           },
@@ -6719,6 +6721,7 @@
           "jd_context": {
             "anyOf": [
               {
+                "maxLength": 20000,
                 "type": "string"
               },
               {
@@ -6728,6 +6731,8 @@
             "title": "Jd Context"
           },
           "target_role": {
+            "maxLength": 200,
+            "minLength": 1,
             "title": "Target Role",
             "type": "string"
           },
