@@ -192,3 +192,21 @@ def test_the_editor_and_the_server_agree_on_duplicate_bullet_ids(client, db_sess
     saved = db_session.get(ResumeVersion, response.json()["version_id"])
     texts = [b["text"] for b in saved.parsed_json["experience"][0]["bullets"]]
     assert texts == ["Cut API latency 38% on the payments path.", "Built Python billing services."]
+
+
+def test_editor_saves_cannot_pad_a_bullet_with_whitespace_past_the_limit(client, db_session, auth_headers, test_user_id):
+    doc_id = _seed(db_session, test_user_id)
+    padded = "\t " + "x" * 600 + " \t" * 50_000
+    response = _editor(client, auth_headers, doc_id, bullet("b2", padded))
+    assert response.status_code == 201, response.text
+    saved = db_session.get(ResumeVersion, response.json()["version_id"])
+    stored = saved.parsed_json["experience"][0]["bullets"][1]["text"]
+    assert stored == "x" * 600  # trimmed, never the megabyte of padding
+    assert saved.change_set[0]["new_text"] == "x" * 600
+
+
+def test_editor_saves_still_reject_a_padded_bullet_whose_content_is_too_long(client, db_session, auth_headers, test_user_id):
+    doc_id = _seed(db_session, test_user_id)
+    response = _editor(client, auth_headers, doc_id, bullet("b2", "x" * 601 + " " * 1000))
+    assert response.status_code == 422
+    assert _versions(db_session) == 0
