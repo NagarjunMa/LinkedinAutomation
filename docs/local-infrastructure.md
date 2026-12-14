@@ -22,9 +22,13 @@ configure the backend's `SQLALCHEMY_DATABASE_URI`. Native development remains
 - `backend/requirements.in` owns top-level requirements and security floors.
 - `backend/requirements.txt` includes that file for compatibility; it no longer
   maintains a second, drifting copy of the ranges.
-- CI and Docker install `backend/requirements.lock` with Python 3.11.
+- CI installs `backend/requirements-test.lock` (production packages plus test-only
+  packages such as PyMuPDF, whose AGPL licence must not ship in images). Docker
+  images install `backend/requirements.lock` only. Both use Python 3.11.
 - From `backend`, regenerate with
-  `python3.11 -m piptools compile --no-strip-extras --output-file=requirements.lock requirements.in`.
+  `python3.11 -m piptools compile --no-strip-extras --output-file=requirements.lock requirements.in`,
+  then `... --output-file=requirements-test.lock requirements-test.in` (it is
+  constrained to the production lock, so shared versions cannot drift).
   Do not use `--upgrade` for a removal-only change; review retained versions and
   run the dependency audit.
 

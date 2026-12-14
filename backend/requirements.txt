@@ -1,3 +1,5 @@
 # Compatibility entry point for local development.
-# Edit requirements.in; CI and production install requirements.lock.
+# Edit requirements.in (and requirements-test.in for test-only packages);
+# CI and production install the matching .lock files.
 -r requirements.in
+-r requirements-test.in

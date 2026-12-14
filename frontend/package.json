@@ -54,14 +54,12 @@
     "lucide-react": "^0.562.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
-    "pdfjs-dist": "^5.3.228",
     "postcss": "8.5.26",
     "react": "19.2.7",
     "react-confetti": "6.4.0",
     "react-day-picker": "^9.9.0",
     "react-dom": "19.2.7",
     "react-hook-form": "^7.57.0",
-    "react-pdf": "^10.3.0",
     "react-window": "^2.2.5",
     "recharts": "^3.6.0",
     "tailwind-merge": "^3.3.1",
@@ -82,6 +80,7 @@
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "9.39.2",
     "eslint-config-next": "16.4.6",
+    "fast-glob": "file:tools/next-root-glob",
     "happy-dom": "^21.0.4",
     "jsdom": "^29.1.1",
     "lefthook": "^2.1.8",
@@ -90,8 +89,7 @@
     "playwright": "1.60.0",
     "typescript": "^5.8.3",
     "vite": "^7.3.7",
-    "vitest": "^5.0.3",
-    "fast-glob": "file:tools/next-root-glob"
+    "vitest": "^5.0.3"
   },
   "overrides": {
     "@next/eslint-plugin-next": {

@@ -105,7 +105,7 @@ build: ## Build frontend production bundle
 audit: audit-backend audit-frontend ## Run backend + frontend dependency audits
 
 audit-backend: ## Run backend dependency audit
-	cd $(BACKEND_DIR) && $(PYTHON) -m pip_audit -r requirements.lock
+	cd $(BACKEND_DIR) && $(PYTHON) -m pip_audit -r requirements.lock && $(PYTHON) -m pip_audit -r requirements-test.lock
 
 audit-frontend: ## Run frontend production and complete dependency audits
 	cd $(FRONTEND_DIR) && npm audit --omit=dev --audit-level=high
