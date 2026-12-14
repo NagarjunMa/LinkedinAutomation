@@ -66,7 +66,7 @@ const detail: TailoredResumeDetail = {
       },
     ],
     education: [],
-    skills: { hard: ["Python"], soft: [] },
+    skills: { hard: ["Python"], soft: [], groups: [] },
     projects: [],
     certifications: [],
     raw_text: "Nagarjun Mallesh",

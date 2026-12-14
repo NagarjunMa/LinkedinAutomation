@@ -3153,8 +3153,20 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * SkillGroup
+         * @description A labelled skills row such as "Languages: Python, Go".
+         */
+        SkillGroup: {
+            /** Items */
+            items?: string[];
+            /** Label */
+            label: string;
+        };
         /** Skills */
         Skills: {
+            /** Groups */
+            groups?: components["schemas"]["SkillGroup"][];
             /** Hard */
             hard?: string[];
             /** Soft */

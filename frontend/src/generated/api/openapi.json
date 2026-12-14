@@ -7171,8 +7171,36 @@
         "title": "SessionView",
         "type": "object"
       },
+      "SkillGroup": {
+        "description": "A labelled skills row such as \"Languages: Python, Go\".",
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "SkillGroup",
+        "type": "object"
+      },
       "Skills": {
         "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SkillGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "hard": {
             "items": {
               "type": "string"

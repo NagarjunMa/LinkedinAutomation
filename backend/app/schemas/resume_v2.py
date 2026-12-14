@@ -36,9 +36,19 @@ class EducationEntry(BaseModel):
     gpa: Optional[str] = None
 
 
+class SkillGroup(BaseModel):
+    """A labelled skills row such as "Languages: Python, Go"."""
+
+    label: str
+    items: List[str] = Field(default_factory=list)
+
+
 class Skills(BaseModel):
+    # `hard` is always the flattened list of every skill, grouped or not.
     hard: List[str] = Field(default_factory=list)
     soft: List[str] = Field(default_factory=list)
+    # Defaults to empty so resumes saved before groups existed still load.
+    groups: List[SkillGroup] = Field(default_factory=list)
 
 
 class ProjectEntry(BaseModel):
