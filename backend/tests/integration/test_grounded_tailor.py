@@ -241,7 +241,7 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
                 return downloaded.content
 
             with monkeypatch.context() as crowded:
-                crowded.setattr("app.application.tailored_resume_service._render_pdf", replay_pdf)
+                crowded.setattr("app.application.tailored_resume_service.render_export", replay_pdf)
                 crowded.setattr("app.application.tailored_resume_service.get_pdf_page_count", lambda _: 3)
                 with ThreadPoolExecutor(max_workers=2) as workers:
                     requests = [workers.submit(client.post, library + "/download", headers=owner_headers, json={})
@@ -257,7 +257,7 @@ def test_tailor_preview_cites_exact_sources_without_the_model(migrated_database,
                 return downloaded.content
 
             with monkeypatch.context() as concurrent:
-                concurrent.setattr("app.application.tailored_resume_service._render_pdf", delete_during_render)
+                concurrent.setattr("app.application.tailored_resume_service.render_export", delete_during_render)
                 assert client.post(library + "/download", headers=owner_headers, json={}).status_code == 409
             assert get_balance(db, owner) == 2
             db.execute(update(ResumeDocument).where(ResumeDocument.id == document_id).values(storage_status="ready"))
