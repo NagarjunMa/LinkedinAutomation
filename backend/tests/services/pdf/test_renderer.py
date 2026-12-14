@@ -88,3 +88,71 @@ def test_get_pdf_page_count_reads_rendered_pages():
     writer.write(out)
 
     assert renderer.get_pdf_page_count(out.getvalue()) == 2
+
+
+def test_new_render_context_has_javascript_disabled(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from app.services.pdf import renderer
+
+    browser = MagicMock()
+    page = browser.new_context.return_value.new_page.return_value
+    page.pdf.return_value = b"%PDF-x"
+    monkeypatch.setattr(renderer, "_get_browser", lambda: browser)
+
+    renderer._render_html_to_pdf_bytes("<p>x</p>", timeout_s=5)
+
+    browser.new_context.assert_called_once_with(java_script_enabled=False)
+    assert page.set_content.call_args.kwargs["wait_until"] == "load"
+
+
+def test_browser_restarts_after_the_render_limit(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from app.services.pdf import renderer
+
+    renderer._close_browser()
+    starts = []
+
+    def fake_sync_playwright():
+        handle = MagicMock()
+        browser = MagicMock(is_connected=MagicMock(return_value=True))
+        handle.start.return_value.chromium.launch.return_value = browser
+        starts.append(browser)
+        return handle
+
+    monkeypatch.setattr(renderer, "sync_playwright", fake_sync_playwright)
+    monkeypatch.setattr(renderer, "_MAX_RENDERS_PER_BROWSER", 3)
+    try:
+        browsers = [renderer._get_browser() for _ in range(4)]
+    finally:
+        renderer._close_browser()
+
+    assert browsers[0] is browsers[1] is browsers[2]
+    assert browsers[3] is not browsers[0]
+    assert len(starts) == 2
+    starts[0].close.assert_called_once()
+
+
+def test_template_failure_is_logged_and_falls_back_to_the_default(monkeypatch, caplog):
+    from app.services.pdf import renderer
+    from tests.fixtures.resume_doc_json import make_resume
+
+    calls = []
+
+    def flaky(doc, country, role):
+        calls.append((country, role))
+        if len(calls) == 1:
+            raise RuntimeError("broken template")
+        return "<html></html>"
+
+    monkeypatch.setattr(renderer, "render_html_only", flaky)
+    monkeypatch.setattr(renderer, "_render_html_to_pdf_bytes", lambda html, timeout_s: b"%PDF-x")
+    monkeypatch.setattr(renderer, "_assert_pdf_has_visible_content", lambda pdf: None)
+    monkeypatch.setattr(renderer, "get_pdf_page_count", lambda pdf: 1)
+
+    with caplog.at_level("WARNING", logger="pdf_render"):
+        renderer.render_pdf_from_doc(make_resume(), country="IN", role="pm")
+
+    assert calls[-1] == ("US", "swe")
+    assert any(r.message == "pdf_template_fallback" for r in caplog.records)

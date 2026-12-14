@@ -361,8 +361,10 @@ def test_apply_then_export_e2e(client, auth_headers, db_session, test_user_id, u
     # 2. Export — mock render + storage; call POST /api/v1/exports
     # -----------------------------------------------------------------------
     with patch("app.application.export_service.render_pdf_from_doc", return_value=b"%PDF-1.4 stub"), \
-         patch("app.application.export_service.upload_pdf", return_value=None), \
-         patch("app.application.export_service.signed_url", return_value="https://signed.example/asha-stripe.pdf?token=abc"):
+         patch("app.application.export_service.get_storage") as get_storage:
+        get_storage.return_value.upload.side_effect = lambda user_id, file_id, content, filename: f"{user_id}/{file_id}.pdf"
+        get_storage.return_value.signed_url.return_value = "https://signed.example/asha-stripe.pdf?token=abc"
+
 
         export_resp = client.post(
             "/api/v1/exports",

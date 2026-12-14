@@ -53,6 +53,7 @@ const applied = z.object({
 const exported = z.object({
   export_id: id, download_url: text, expires_at: text, country: z.enum(['US', 'IN']),
   role_template: z.enum(['swe', 'ds', 'pm']), filename: nullableText.optional(),
+  format: z.enum(['pdf', 'docx']).optional(),
 }) satisfies z.ZodType<ExportPdfResponse>;
 const balance = z.object({ balance: integer }) satisfies z.ZodType<CreditsBalance>;
 

@@ -43,27 +43,47 @@ class BlankPdfError(Exception):
 
 _thread_local = threading.local()
 _MIN_VISIBLE_PDF_BYTES = 2000
+# Chromium leaks memory over many pages, so each worker restarts its browser after this many renders.
+_MAX_RENDERS_PER_BROWSER = 100
+
+
+def _close_browser() -> None:
+    """Stop this thread's browser and Playwright driver; safe when nothing is running."""
+    for name, stop in (("browser", "close"), ("pw", "stop")):
+        handle = getattr(_thread_local, name, None)
+        _thread_local.__dict__.pop(name, None)
+        if handle is not None:
+            try:
+                getattr(handle, stop)()
+            except Exception:
+                _log.warning("pdf_render_browser_stop_failed", exc_info=True)
+    _thread_local.renders = 0
 
 
 def _get_browser() -> Browser:
     browser = getattr(_thread_local, "browser", None)
-    if browser is not None and browser.is_connected():
+    renders = getattr(_thread_local, "renders", 0)
+    if browser is not None and browser.is_connected() and renders < _MAX_RENDERS_PER_BROWSER:
+        _thread_local.renders = renders + 1
         return browser
+    _close_browser()
     pw = sync_playwright().start()
     browser = pw.chromium.launch(args=["--no-sandbox"])
     _thread_local.pw = pw
     _thread_local.browser = browser
+    _thread_local.renders = 1
     return browser
 
 
 def _render_html_to_pdf_bytes(html: str, timeout_s: int) -> bytes:
     """Render HTML to PDF bytes via a fresh page. Raises Playwright TimeoutError on miss."""
     browser = _get_browser()
-    context = browser.new_context()
+    # The page is self-contained HTML, so scripts are never needed and must not run.
+    context = browser.new_context(java_script_enabled=False)
     try:
         page = context.new_page()
         page.set_default_timeout(timeout_s * 1000)
-        page.set_content(html, wait_until="networkidle")
+        page.set_content(html, wait_until="load")
         return page.pdf(
             print_background=True,
             prefer_css_page_size=True,
@@ -125,7 +145,12 @@ def render_pdf_from_doc(
         try:
             html = render_html_only(doc, country, role)
         except Exception:
-            # Template-engine failure → fall back to a known-good template.
+            # Template-engine failure → fall back to the explicit default template.
+            _log.warning(
+                "pdf_template_fallback",
+                extra={"country": country, "role": role, "fallback": "US/swe"},
+                exc_info=True,
+            )
             fallback_used = True
             html = render_html_only(doc, "US", "swe")
 

@@ -138,7 +138,7 @@ def test_tailored_resume_download_renders_json_debits_and_does_not_store_pdf(
     before = get_balance(db_session, test_user_id)
 
     with patch(
-        "app.application.tailored_resume_service.render_pdf_from_doc",
+        "app.application.export_service.render_pdf_from_doc",
         return_value=b"%PDF-tailored",
     ), patch(
         "app.application.tailored_resume_service.get_pdf_page_count",
@@ -177,7 +177,7 @@ def test_tailored_resume_download_refunds_on_blank_pdf(
     before = get_balance(db_session, test_user_id)
 
     with patch(
-        "app.application.tailored_resume_service.render_pdf_from_doc",
+        "app.application.export_service.render_pdf_from_doc",
         side_effect=BlankPdfError("blank output"),
     ):
         resp = client.post(
@@ -197,3 +197,49 @@ def test_tailored_resume_download_refunds_on_blank_pdf(
     assert export.status == "errored"
     assert export.storage_path is None
     assert "blank" in export.error_message
+
+
+def test_tailored_resume_docx_download_is_a_valid_word_file_and_charges_once(
+    client, auth_headers, db_session, test_user_id, user_with_credits
+):
+    from io import BytesIO
+
+    from docx import Document
+
+    from app.services.credits.ledger import get_balance
+
+    version = _seed_tailored_resume(db_session, test_user_id)
+    before = get_balance(db_session, test_user_id)
+
+    resp = client.post(
+        f"/api/v1/tailored-resumes/{version.id}/download",
+        json={"template_id": "us-swe", "format": "docx", "filename": "acme"},
+        headers=auth_headers,
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"].endswith("wordprocessingml.document")
+    assert resp.headers["content-disposition"] == 'attachment; filename="acme.docx"'
+    assert "Work Experience" in [p.text for p in Document(BytesIO(resp.content)).paragraphs]
+    assert get_balance(db_session, test_user_id) == before - 1
+
+
+def test_tailored_download_blocks_unfilled_placeholders_without_charging(
+    client, auth_headers, db_session, test_user_id, user_with_credits
+):
+    import copy
+
+    from app.services.credits.ledger import get_balance
+
+    version = _seed_tailored_resume(db_session, test_user_id)
+    parsed = copy.deepcopy(version.parsed_json)
+    parsed["experience"][0]["bullets"][0]["text"] = "Grew revenue [X%]"
+    version.parsed_json = parsed
+    db_session.commit()
+    before = get_balance(db_session, test_user_id)
+
+    resp = client.post(f"/api/v1/tailored-resumes/{version.id}/download", json={}, headers=auth_headers)
+
+    assert resp.status_code == 422
+    assert "[X%]" in resp.json()["detail"]
+    assert get_balance(db_session, test_user_id) == before

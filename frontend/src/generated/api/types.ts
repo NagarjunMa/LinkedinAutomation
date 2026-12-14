@@ -1767,6 +1767,12 @@ export interface components {
             country?: components["schemas"]["Country"] | null;
             /** Filename */
             filename?: string | null;
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format?: "pdf" | "docx";
             /** Resume Document Id */
             resume_document_id?: string | null;
             /** Resume Version Id */
@@ -1789,6 +1795,12 @@ export interface components {
             export_id: string;
             /** Filename */
             filename?: string | null;
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format?: "pdf" | "docx";
             role_template: components["schemas"]["RoleTemplate"];
         };
         /** FormatIssue */
@@ -3196,6 +3208,12 @@ export interface components {
         TailoredDownloadRequest: {
             /** Filename */
             filename?: string | null;
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format?: "pdf" | "docx";
             /** Template Id */
             template_id?: string | null;
         };
@@ -5638,12 +5656,13 @@ export interface operations {
                 headers: {
                     /** @description private, no-store */
                     "Cache-Control"?: string;
-                    /** @description PDF attachment filename */
+                    /** @description Attachment filename */
                     "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
                 };
             };
             /** @description Validation Error */

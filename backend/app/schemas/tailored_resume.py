@@ -1,6 +1,7 @@
 """API schemas for the tailored resume library."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -38,3 +39,4 @@ class TailoredResumeDetail(TailoredResumeListItem):
 class TailoredDownloadRequest(BaseModel):
     template_id: str | None = None
     filename: str | None = None
+    format: Literal["pdf", "docx"] = "pdf"

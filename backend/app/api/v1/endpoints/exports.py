@@ -42,9 +42,14 @@ def get_export(
     "/{export_id}/download",
     response_class=Response,
     responses={200: {
-        "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}},
+        "content": {
+            "application/pdf": {"schema": {"type": "string", "format": "binary"}},
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {"type": "string", "format": "binary"}
+            },
+        },
         "headers": {
-            "Content-Disposition": {"schema": {"type": "string"}, "description": "PDF attachment filename"},
+            "Content-Disposition": {"schema": {"type": "string"}, "description": "Attachment filename"},
             "Cache-Control": {"schema": {"type": "string"}, "description": "private, no-store"},
         },
     }},
@@ -60,7 +65,7 @@ def download_export(
         raise to_http_exception(exc) from exc
     return Response(
         content=download.content,
-        media_type="application/pdf",
+        media_type=download.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{download.filename}"',
             "Cache-Control": "private, no-store",

@@ -63,10 +63,14 @@ async def download_tailored_resume(
         raise to_http_exception(exc) from exc
     return Response(
         content=download.content,
-        media_type="application/pdf",
+        media_type=download.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{download.filename}"',
             "Cache-Control": "private, no-store",
-            "X-Resume-Page-Count": str(download.page_count),
+            **(
+                {"X-Resume-Page-Count": str(download.page_count)}
+                if download.page_count is not None
+                else {}
+            ),
         },
     )
