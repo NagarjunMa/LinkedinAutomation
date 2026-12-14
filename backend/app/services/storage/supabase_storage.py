@@ -1,8 +1,8 @@
 """Supabase Storage client for Phase 4 — class-based interface.
 
 This module provides StorageClient with upload/download/signed_url/delete.
-It intentionally does not reuse app.core.supabase_storage (Phase 2 helper)
-to keep services/ decoupled from core/; both co-exist for one release.
+It is the only Supabase Storage client; the former app.core.supabase_storage
+helper was removed once exports moved to this class.
 """
 from supabase import create_client, Client
 from app.core.config import settings

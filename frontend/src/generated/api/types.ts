@@ -3754,6 +3754,8 @@ export interface components {
             change_set: components["schemas"]["ChangeItem"][];
             /** Parent Version Id */
             parent_version_id?: string | null;
+            /** Source */
+            source?: "editor" | null;
         };
         /** WaitlistCreate */
         WaitlistCreate: {

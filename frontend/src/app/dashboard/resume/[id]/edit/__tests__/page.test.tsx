@@ -69,7 +69,7 @@ it('chains subsequent saves to the previous saved version and restores the edito
   await acceptBullet('Second');
   fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
-  expect(mocks.save.mock.calls[1][0].body).toEqual({ parent_version_id: 'v1', change_set: [
+  expect(mocks.save.mock.calls[1][0].body).toEqual({ parent_version_id: 'v1', source: 'editor', change_set: [
     { type: 'bullet_update', bullet_id: 'b2', new_text: 'Second revised' },
   ] });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save version (0)' })).toBeInTheDocument());

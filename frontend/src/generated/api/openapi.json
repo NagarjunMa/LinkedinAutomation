@@ -9363,6 +9363,18 @@
               }
             ],
             "title": "Parent Version Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "editor",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
