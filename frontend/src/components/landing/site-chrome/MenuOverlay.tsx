@@ -135,7 +135,7 @@ export function MenuOverlay({ bar, onNavigate, onCloseAutoFocus }: MenuOverlayPr
                   className="font-humane uppercase leading-[0.9] text-foreground text-[64px] sm:text-[88px] lg:text-[clamp(72px,7vw,128px)]"
                   style={HEADLINE_WEIGHT}
                 >
-                  Build a career story you can prove.
+                  Make the work behind your resume visible.
                 </p>
               )}
             </div>

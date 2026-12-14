@@ -15,7 +15,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1400px] px-5 pt-[50px] lg:pt-[76px]">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <p className="max-w-[16ch] text-[36px] font-medium leading-[1.05] tracking-[-0.04em] lg:text-[57.6px]">
-            Prove the work behind your resume.
+            Start with the work behind your resume.
           </p>
           <Link
             href={EARLY_ACCESS_HREF}
@@ -65,7 +65,7 @@ export function SiteFooter() {
         </nav>
 
         <div className="pt-16 lg:pt-[72px]">
-          <svg role="img" aria-label="Prism Pro" viewBox="0 0 1400 300" className="block h-auto w-full">
+          <svg role="img" aria-label="PrismPro" viewBox="0 0 1400 300" className="block h-auto w-full">
             <text
               x="0"
               y="285"
@@ -85,7 +85,7 @@ export function SiteFooter() {
         </div>
 
         <p className="py-8 text-center text-[12px] tracking-[-0.02em]">
-          © {year} Prism Pro. All rights reserved.
+          © {year} PrismPro. All rights reserved.
         </p>
       </div>
     </footer>

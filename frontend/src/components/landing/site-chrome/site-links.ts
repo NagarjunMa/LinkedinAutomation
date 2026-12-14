@@ -14,12 +14,12 @@ export type SiteLinkGroup = {
 
 export const EARLY_ACCESS_HREF = '/#early-access';
 export const CONTACT_EMAIL = 'support@prismpro.live';
-export const TICKER_MESSAGE = 'Private preview · Product in development';
+export const TICKER_MESSAGE = 'Interviews before it writes · You approve every fact · Resume, LinkedIn and interview prep from one history';
 
 export const PRIMARY_LINKS: readonly SiteLink[] = [
+  { label: "What's inside", href: '/#experience', section: 'experience' },
   { label: 'How it works', href: '/#how-it-works', section: 'how-it-works' },
-  { label: "What you'll get", href: '/#experience', section: 'experience' },
-  { label: 'Principles', href: '/#principles', section: 'principles' },
+  { label: "Will and won't", href: '/#principles', section: 'principles' },
   { label: 'Research', href: '/#research', section: 'research' },
   { label: 'FAQ', href: '/#faq', section: 'faq' },
 ];
