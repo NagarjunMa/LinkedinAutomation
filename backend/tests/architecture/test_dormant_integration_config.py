@@ -57,7 +57,7 @@ def test_dependencies_exclude_retired_family_but_preserve_active_integrations(fi
 def test_compatibility_install_uses_the_canonical_dependency_declarations():
     lines = [line for line in (BACKEND / "requirements.txt").read_text().splitlines()
              if line.strip() and not line.startswith("#")]
-    assert lines == ["-r requirements.in"]
+    assert lines == ["-r requirements.in", "-r requirements-test.in"]
 
 
 @pytest.mark.parametrize("filename, prefix", [("Dockerfile", "backend/"),

@@ -1,0 +1,6 @@
+# Test-only packages (not installed in production images).
+# PyMuPDF (AGPL) builds synthetic PDF fixtures in tests; the app never imports it.
+# Versions of everything shared with production stay pinned to requirements.lock.
+-c requirements.lock
+-r requirements.in
+PyMuPDF>=1.23,<1.28
