@@ -6,6 +6,7 @@ from typing import Optional, Self
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.api.ai_rate_limits import check_ai_rate_limit
 from app.api.dependencies import get_resume_application_service
 from app.api.error_mapping import to_http_exception
 from app.api.response_contracts import PrivateResponseRoute
@@ -57,9 +58,9 @@ class EvalRequest(BaseModel):
 
 
 class RewriteRequest(BaseModel):
-    target_role: str
-    country: str = "US"
-    jd_context: Optional[str] = None
+    target_role: str = Field(min_length=1, max_length=200)
+    country: str = Field(default="US", max_length=64)
+    jd_context: Optional[str] = Field(default=None, max_length=20_000)
     version_id: Optional[str] = Field(default=None, min_length=1, max_length=100)
     findings: list[BulletFlag] = Field(default_factory=list, max_length=20)
 
@@ -144,6 +145,7 @@ async def rewrite(
     service: ResumeApplicationService = Depends(get_resume_application_service),
     current_user_id: str = Depends(get_current_user_id),
 ):
+    check_ai_rate_limit(current_user_id, "resume_rewrite")
     try:
         return await service.rewrite(
             resume_document_id=resume_document_id,

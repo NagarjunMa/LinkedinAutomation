@@ -16,6 +16,7 @@ from app.services.resume import evaluator, rewriter
 from app.services.jd import extractor, tailor
 from app.services.jd.extractor import extract_jd_requirements
 from app.schemas.jd import BulletDiff, DiffPlan, JDExtraction
+from app.schemas.resume_v2 import EvaluationReport, RewriteResult
 from tests.services.resume.test_evaluator import evaluation_content
 from tests.fixtures.resume_doc_json import make_resume
 
@@ -38,7 +39,7 @@ def plan_fixture():
 
 def response(parsed=None, content=None):
     return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
-        parsed=parsed, content=json.dumps(content),
+        parsed=parsed, content=json.dumps(content), refusal=None,
     ))], usage=None)
 
 
@@ -60,12 +61,12 @@ def case(name):
         return (evaluator.evaluate_resume, {"doc": doc, "target_role": "SWE"},
                 evaluator.SYSTEM_PROMPT, evaluator.USER_PROMPT_TEMPLATE,
                 evaluator.USER_PROMPT_TEMPLATE.format(target_role="SWE", resume_json=resume_json, raw_text=doc.raw_text[:12000]),
-                {"type": "json_object"}, response(content=evaluation_content()))
+                EvaluationReport, response(parsed=EvaluationReport.model_validate(evaluation_content())))
     if name == "rewriter":
         return (rewriter.rewrite_bullet, {"original": original, "target_role": "SWE"},
                 rewriter.REWRITER_SYSTEM, rewriter.REWRITER_USER,
                 rewriter.REWRITER_USER.format(original=original, target_role="SWE", country="US", jd_context="", findings="[]"),
-                {"type": "json_object"}, response(content={"rewritten": original, "placeholders": [], "applied_changes": []}))
+                RewriteResult, response(parsed=RewriteResult(rewritten=original, placeholders=[], applied_changes=[])))
     if name == "extractor":
         template = "Job description:\n\n{jd_text}\n\nExtract requirements."
         return (extractor.extract_jd_requirements, {"jd_text": "PRIVATE-JD"},
@@ -89,10 +90,10 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
     client, call = fake_provider(result)
     manifest = DEFAULT_MANIFESTS[name]
     assert manifest.prompt_name == name
-    assert manifest.prompt_version == ("2" if name == "rewriter" else "1")
+    assert manifest.prompt_version == {"evaluator": "2", "rewriter": "3"}.get(name, "1")
     assert manifest.provider == "openai"
     assert manifest.schema_version == {
-        "evaluator": "EvaluationReport.v1", "rewriter": "RewriteResult.v1",
+        "evaluator": "EvaluationReport.v2", "rewriter": "RewriteResult.v2",
         "extractor": "JDExtraction.v1", "tailor": "DiffPlan.v1", "tailor_options": "BulletDiff.v1",
     }[name]
     assert manifest.model_snapshot == "gpt-4o-2024-08-06"
@@ -108,12 +109,18 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
     runtime = ModelRuntime(client_factory=lambda: client, manifests={name: manifest})
     with caplog.at_level(logging.INFO, logger="llm"):
         await fn(**args, runtime=runtime)
+    # Evaluator and rewriter are schema-enforced, provider-unstored and output-capped.
+    extra = {"evaluator": {"store": False, "max_completion_tokens": 8000},
+             "rewriter": {"store": False, "max_completion_tokens": 1000}}.get(name, {})
     call.assert_awaited_once_with(
         model=manifest.model_snapshot, temperature=manifest.parameters.temperature,
         response_format=output_format,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        **extra,
     )
-    client.with_options.assert_called_once_with(max_retries=0)
+    client.with_options.assert_called_once_with(
+        max_retries=0, timeout=90.0 if name == "evaluator" else 60.0,
+    )
     for sentinel in ("PRIVATE-RESUME", "PRIVATE-JD", "PRIVATE-RESPONSE", system):
         assert sentinel not in caplog.text
 
@@ -156,7 +163,7 @@ def test_dependency_override_persists_exact_call_model(
 ):
     from app.main import app
     from app.models.resume_evaluation_v2 import ResumeEvaluationV2
-    fake, call = fake_provider(response(content=evaluation_content()))
+    fake, call = fake_provider(response(parsed=EvaluationReport.model_validate(evaluation_content())))
     manifests = dict(DEFAULT_MANIFESTS)
     manifests["evaluator"] = ModelManifest(**{
         **manifests["evaluator"].model_dump(), "model_snapshot": "injected-evaluator-snapshot", "pricing": None,
@@ -208,9 +215,9 @@ def test_jd_dependency_override_reaches_analysis_and_options(
 def test_rewrite_dependency_override_reaches_provider(client, auth_headers, uploaded_resume_doc):
     from app.main import app
     original = uploaded_resume_doc.parsed_json["experience"][0]["bullets"][0]["text"]
-    fake, call = fake_provider(response(content={
-        "rewritten": original, "placeholders": [], "applied_changes": [],
-    }))
+    fake, call = fake_provider(response(parsed=RewriteResult(
+        rewritten=original, placeholders=[], applied_changes=[],
+    )))
     manifest = ModelManifest(**{**DEFAULT_MANIFESTS["rewriter"].model_dump(), "model_snapshot": "test-rewriter", "pricing": None})
     app.dependency_overrides[get_model_runtime] = lambda: ModelRuntime(
         client_factory=lambda: fake, manifests={"rewriter": manifest},

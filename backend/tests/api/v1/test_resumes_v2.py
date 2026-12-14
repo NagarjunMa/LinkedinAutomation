@@ -8,7 +8,7 @@ import pytest
 import respx
 import httpx
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi.testclient import TestClient
 
 FIXTURE = Path(__file__).parent.parent.parent / "fixtures/resumes/simple.pdf"
@@ -426,8 +426,8 @@ def test_grounded_review_keeps_parser_failure_out_of_candidate_findings(
     responses = []
     for raw_text in ("Machine-readable résumé", ""):
         monkeypatch.setattr(
-            "app.application.resume_service.simulate_ats",
-            lambda *_args, **_kwargs: ATSResult(parseability_score=100, raw_text=raw_text, format_issues=[]),
+            "app.application.resume_service.simulate_ats_isolated",
+            AsyncMock(return_value=ATSResult(parseability_score=100, raw_text=raw_text, format_issues=[])),
         )
         response = client.post(path, json=body, headers=auth_headers)
         assert response.status_code == 200, response.text

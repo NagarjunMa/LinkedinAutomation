@@ -206,11 +206,14 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     """OpenAI API key for AI-powered features like resume analysis and job matching"""
 
-    OPENAI_MODEL: str = "gpt-4o-mini"
-    """OpenAI model to use for text generation (optimized for cost-efficiency)"""
+    OPENAI_REQUEST_TIMEOUT_SECONDS: float = 60.0
+    """Hard per-request ceiling for model calls (the SDK default is 600 seconds)"""
 
-    OPENAI_MAX_TOKENS: int = 4000
-    """Maximum tokens for OpenAI API responses"""
+    OPENAI_EVALUATOR_TIMEOUT_SECONDS: float = 90.0
+    """Ceiling for the résumé evaluator, which writes one flag per bullet (long output)"""
+
+    OPENAI_MAX_TOKENS: int = 8000
+    """Output cap for the résumé evaluator; a long résumé needs far more than a short one"""
 
     # ==========================================
     # Email Service Configuration

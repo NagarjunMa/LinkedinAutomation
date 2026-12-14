@@ -31,7 +31,9 @@ def paid_operation(db: Session, user_id: str, amount: int, reason: str):
 
     try:
         yield
-    except Exception:
+    except BaseException:
+        # Cancellation (a client disconnect) is a BaseException, not an Exception:
+        # without it the debit would be kept for work the user never received.
         try:
             refund(db, user_id=user_id, amount=amount, reason=reason)
             db.commit()

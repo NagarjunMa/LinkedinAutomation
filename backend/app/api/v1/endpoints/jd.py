@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
+from app.api.ai_rate_limits import check_ai_rate_limit
 from app.api.dependencies import get_jd_application_service
 from app.api.error_mapping import to_http_exception
 from app.api.response_contracts import PrivateResponseRoute
@@ -25,9 +26,13 @@ router = APIRouter(prefix="/jd", tags=["jd"], route_class=PrivateResponseRoute)
 _wording_limits = RateLimiter()
 
 
+# Bounds model input cost: a job description is a page or two, not a document dump.
+MAX_JD_TEXT_CHARS = 20_000
+
+
 class AnalyzeRequest(BaseModel):
     resume_document_id: str
-    jd_text: str = Field(..., min_length=50)
+    jd_text: str = Field(..., min_length=50, max_length=MAX_JD_TEXT_CHARS)
 
 
 @router.post("/analyze", response_model=JDAnalysisResponse)
@@ -136,6 +141,7 @@ async def regenerate_bullet_options(
     service: JDTailoringApplicationService = Depends(get_jd_application_service),
     current_user_id: str = Depends(get_current_user_id),
 ):
+    check_ai_rate_limit(current_user_id, "jd_options")
     try:
         return await service.regenerate_options(
             evaluation_id=jd_evaluation_id,

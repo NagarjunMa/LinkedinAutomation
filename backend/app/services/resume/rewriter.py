@@ -1,6 +1,7 @@
 import json
 import logging
 from typing import Optional
+from app.core.model_output import parse_structured
 from app.core.model_retry import retry_model_call
 from app.schemas.resume_v2 import BulletFlag, RewriteResult
 from app.services.resume.hallucination_guard import check_no_unprompted_numbers
@@ -8,6 +9,9 @@ from app.core.llm_logging import measure, log_cost
 from app.core.openai_client import ModelRuntime, get_model_runtime
 
 logger = logging.getLogger("llm")
+
+# One bullet, its placeholders and a short change list: far under this cap.
+_MAX_OUTPUT_TOKENS = 1000
 
 
 REWRITER_SYSTEM = """You are a Senior Recruiter rewriting resume bullets at recruiter-grade quality.
@@ -67,16 +71,16 @@ async def rewrite_bullet(
                              for f in (findings or [])[:20]]),
     )
     async with measure("rewriter", manifest=manifest):
-        resp = await runtime.single_attempt_client().chat.completions.create(
+        client = runtime.single_attempt_client()
+        resp, result = await parse_structured(
+            client.beta.chat.completions.parse, RewriteResult,
             model=manifest.model_snapshot,
-            response_format={"type": "json_object"},
             messages=[{"role": "system", "content": REWRITER_SYSTEM},
                       {"role": "user", "content": user}],
             temperature=manifest.parameters.temperature,
+            max_completion_tokens=_MAX_OUTPUT_TOKENS,
         )
         log_cost("rewriter", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))
-        data = json.loads(resp.choices[0].message.content or "{}")
-        result = RewriteResult.model_validate(data)
         check_no_unprompted_numbers(
             original=original,
             rewritten=result.rewritten,

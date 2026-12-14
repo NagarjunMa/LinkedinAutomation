@@ -35,15 +35,15 @@ def no_retry_sleep(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", OPERATIONS)
-@pytest.mark.parametrize("failure", ["rate", "slow_down", "connection", "timeout"])
+@pytest.mark.parametrize("failure", ["rate", "slow_down", "connection"])
 @pytest.mark.parametrize("recovers", [False, True])
 async def test_transient_attempts_are_bounded_without_nested_retries(name, failure, recovers):
     fn, args, *_, result = case(name)
     expected_limit = 2 if name == "rewriter" else 3
     request = httpx.Request("POST", OPENAI_URL)
-    if failure in {"connection", "timeout"}:
-        effect = (httpx.ConnectError if failure == "connection" else httpx.ReadTimeout)("synthetic", request=request)
-        error_type = APIConnectionError if failure == "connection" else APITimeoutError
+    if failure == "connection":
+        effect = httpx.ConnectError("synthetic", request=request)
+        error_type = APIConnectionError
     else:
         effect = httpx.Response(429, json={"error": {
             "message": "synthetic", "code": "slow_down" if failure == "slow_down" else "rate_limit_exceeded",

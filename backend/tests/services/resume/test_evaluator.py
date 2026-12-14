@@ -185,10 +185,10 @@ async def test_evaluator_invalid_schema_raises_and_records_safe_failure(caplog):
     respx.route(url=OPENAI_URL).mock(
         return_value=httpx.Response(200, json=bad)
     )
-    from pydantic import ValidationError
+    from app.core.model_output import ModelOutputError
     import logging
     with caplog.at_level(logging.INFO, logger="llm"):
-        with pytest.raises(ValidationError):
+        with pytest.raises(ModelOutputError):
             await evaluate_resume(make_doc(), target_role="SWE", user_id="PRIVATE-USER")
     call = next(r.msg for r in caplog.records if isinstance(r.msg, dict)
                 and r.msg.get("event") == "llm_call")
