@@ -4,18 +4,22 @@ import re
 
 
 _SAFE_CHARS = re.compile(r"[^a-zA-Z0-9._-]")
-_DEFAULT_FILENAME = "resume.pdf"
 
 
-def sanitize_pdf_filename(name: str | None, default: str = _DEFAULT_FILENAME) -> str:
+def sanitize_export_filename(name: str | None, ext: str = "pdf") -> str:
+    """Return a header-safe filename that always ends in ``.<ext>``."""
+    suffix = f".{ext}"
     if not name:
-        return default if default.endswith(".pdf") else default + ".pdf"
+        return f"resume{suffix}"
     filename = name.replace("\\", "/").split("/")[-1]
     filename = re.sub(r"[\x00-\x1f]", "", filename)
     filename = _SAFE_CHARS.sub("-", filename).strip("-")
-    if not filename:
-        filename = default.removesuffix(".pdf") if default.endswith(".pdf") else default
-    return filename if filename.lower().endswith(".pdf") else filename + ".pdf"
+    for known in (".pdf", ".docx"):
+        if filename.lower().endswith(known) and known != suffix:
+            filename = filename[: -len(known)]
+    if not filename or filename.lower() == ext:
+        filename = "resume"
+    return filename if filename.lower().endswith(suffix) else filename + suffix
 
 
 def parse_template_id(template_id: str) -> tuple[str, str]:

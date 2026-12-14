@@ -17,3 +17,21 @@ class ResumeExportRepository:
 
     def add(self, export: ResumeExport) -> None:
         self.session.add(export)
+
+    def find_reusable(
+        self, user_id: str, version_id: str, country: str, role: str, ext: str
+    ) -> ResumeExport | None:
+        """Newest stored, succeeded export of this version, template and file type."""
+        return (
+            self.session.query(ResumeExport)
+            .filter(
+                ResumeExport.user_id == user_id,
+                ResumeExport.resume_version_id == version_id,
+                ResumeExport.country == country,
+                ResumeExport.role_template == role,
+                ResumeExport.status == "succeeded",
+                ResumeExport.storage_path.like(f"%.{ext}"),
+            )
+            .order_by(ResumeExport.created_at.desc())
+            .first()
+        )

@@ -41,10 +41,10 @@ function formatDate(value: string | null) {
   return new Date(value).toLocaleDateString();
 }
 
-function buildFilename(item: TailoredResumeListItem) {
+function buildFilename(item: TailoredResumeListItem, ext: "pdf" | "docx" = "pdf") {
   const company = item.company_name || "tailored-resume";
   const role = item.target_role_title || item.role_category || "resume";
-  return `${company}-${role}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + ".pdf";
+  return `${company}-${role}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + `.${ext}`;
 }
 
 function ResumeSnapshot({ detail }: { detail: TailoredResumeDetail }) {
@@ -149,13 +149,14 @@ export function TailoredResumeLibrary({
     }
   };
 
-  const handleDownload = async (item: TailoredResumeListItem) => {
+  const handleDownload = async (item: TailoredResumeListItem, format: "pdf" | "docx" = "pdf") => {
     const owner = user?.id;
     if (!owner || !isCurrentUser(owner)) return;
     try {
       setLoadingId(item.version_id);
-      const filename = buildFilename(item);
-      const blob = await tailoredResumesApi.downloadPdf(item.version_id, {
+      const filename = buildFilename(item, format);
+      const download = format === "docx" ? tailoredResumesApi.downloadDocx : tailoredResumesApi.downloadPdf;
+      const blob = await download(item.version_id, {
         template_id: item.template_id || undefined,
         filename,
       }, owner);
@@ -168,7 +169,7 @@ export function TailoredResumeLibrary({
       anchor.click();
       document.body.removeChild(anchor);
       URL.revokeObjectURL(objectUrl);
-      toast({ title: "Downloaded", description: "1 credit used for PDF generation." });
+      toast({ title: "Downloaded", description: `1 credit used for ${format === "docx" ? "Word" : "PDF"} generation.` });
     } catch (error) {
       if (!isCurrentUser(owner)) return;
       const message = error instanceof Error ? error.message : "Download failed";
@@ -324,6 +325,16 @@ export function TailoredResumeLibrary({
                         aria-label="Download tailored resume"
                       >
                         <Download size={15} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDownload(item, "docx")}
+                        disabled={loadingId === item.version_id}
+                        aria-label="Download Word document"
+                      >
+                        <FileText size={15} />
                       </Button>
                     </div>
                   </td>

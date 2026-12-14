@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel
 
 
@@ -25,6 +25,7 @@ class ExportRequest(BaseModel):
     template_id: Optional[str] = None  # accepts "us-swe" OR "us/swe"
     # Common
     filename: Optional[str] = None
+    format: Literal["pdf", "docx"] = "pdf"
 
 
 class ExportResponse(BaseModel):
@@ -34,3 +35,4 @@ class ExportResponse(BaseModel):
     country: Country
     role_template: RoleTemplate
     filename: Optional[str] = None
+    format: Literal["pdf", "docx"] = "pdf"

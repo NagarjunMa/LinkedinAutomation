@@ -5,7 +5,7 @@
     <div class="meta resume-contact">
       {% if doc.contact.email %}{{ doc.contact.email }}{% endif %}
       {% if doc.contact.phone %}{% if doc.contact.email %} · {% endif %}{{ doc.contact.phone }}{% endif %}
-      {% for link in doc.contact.links %}{% if doc.contact.email or doc.contact.phone or not loop.first %} · {% endif %}<a href="{{ link if '://' in link else 'https://' ~ link }}">{{ link }}</a>{% endfor %}
+      {% for link in doc.contact.links %}{% if doc.contact.email or doc.contact.phone or not loop.first %} · {% endif %}<a href="{{ link if '://' in link else 'https://' ~ link }}">{{ link.split('://')[-1] }}</a>{% endfor %}
     </div>
   </header>
 
@@ -16,10 +16,14 @@
   </section>
   {% endif %}
 
-  {% if doc.skills.hard %}
+  {% if doc.skills.groups or doc.skills.hard %}
   <section class="section section-skills">
     <h2>{{ skills_heading }}</h2>
+    {% if doc.skills.groups %}
+    {% for group in doc.skills.groups %}<p class="skills-group"><strong>{{ group.label }}:</strong> {{ group.items | join(", ") }}</p>{% endfor %}
+    {% else %}
     <p class="skills-list">{{ doc.skills.hard | join(", ") }}</p>
+    {% endif %}
   </section>
   {% endif %}
 

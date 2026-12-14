@@ -152,9 +152,13 @@ def test_malformed_balance_is_not_an_empty_or_zero_success(client, auth_headers,
     assert all(record.exc_info is None for record in caplog.records)
 
 
-def test_pdf_download_is_documented_as_binary_only(exported):
+def test_export_download_is_documented_as_binary_only(exported):
     response = exported["paths"]["/api/v1/exports/{export_id}/download"]["get"]["responses"]["200"]
-    assert response["content"] == {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}
+    binary = {"schema": {"type": "string", "format": "binary"}}
+    assert response["content"] == {
+        "application/pdf": binary,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": binary,
+    }
 
 
 def test_pdf_bytes_and_headers_remain_unchanged(client, auth_headers, export_service, test_user_id):

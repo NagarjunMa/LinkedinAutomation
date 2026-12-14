@@ -1,7 +1,5 @@
 """Application orchestration for the tailored resume library."""
 
-import asyncio
-import functools
 import uuid
 from datetime import datetime, timezone
 
@@ -11,12 +9,16 @@ from app.application.errors import (
     ApplicationError,
     InvalidOperationError,
     RenderError,
-    ResourceBusyError,
     ResourceConflictError,
     ResourceNotFoundError,
 )
 from app.application.credits import paid_operation
-from app.application.export_service import PdfDownload
+from app.application.export_service import (
+    PdfDownload,
+    media_type_for,
+    render_export,
+    render_failure_detail,
+)
 from app.application.lineage_service import LineageService
 from app.models.resume_export import ResumeExport
 from app.repositories.export_repository import ResumeExportRepository
@@ -28,16 +30,13 @@ from app.schemas.tailored_resume import (
     TailoredResumeDetail,
     TailoredResumeListItem,
 )
-from app.services.pdf.export_options import parse_template_id, sanitize_pdf_filename
+from app.services.pdf.export_options import parse_template_id, sanitize_export_filename
+from app.services.resume.placeholders import require_no_unfilled
 from app.services.pdf.renderer import (
     BlankPdfError,
     PdfRenderTimeout,
     get_pdf_page_count,
-    render_pdf_from_doc,
 )
-
-
-_DOWNLOAD_SEMAPHORE = asyncio.Semaphore(3)
 
 
 class TailoredResumeApplicationService:
@@ -92,14 +91,23 @@ class TailoredResumeApplicationService:
         except ValueError as exc:
             raise InvalidOperationError(str(exc)) from exc
         resume = ResumeDocumentJSON.model_validate(version.parsed_json)
-        filename = sanitize_pdf_filename(
+        require_no_unfilled(resume)
+        ext = request.format
+        filename = sanitize_export_filename(
             request.filename
-            or f"{version.company_name or resume.contact.name or 'resume'}-{role}.pdf"
+            or f"{version.company_name or resume.contact.name or 'resume'}-{role}",
+            ext,
         )
 
         with paid_operation(self.session, user_id, amount=1, reason="export"):
             try:
-                pdf_bytes = await _render_pdf(resume, country, role)
+                # A grounded résumé is always rendered as PDF first: the page limit is checked on it.
+                pdf_bytes = (
+                    await render_export(resume, country, role, "pdf")
+                    if artifact or ext == "pdf"
+                    else b""
+                )
+                content = pdf_bytes if ext == "pdf" else await render_export(resume, country, role, ext)
             except (BlankPdfError, PdfRenderTimeout) as exc:
                 if not artifact:
                     self.exports.add(
@@ -115,12 +123,7 @@ class TailoredResumeApplicationService:
                             error_message=str(exc),
                         )
                     )
-                detail = (
-                    "PDF render timed out; please retry"
-                    if isinstance(exc, PdfRenderTimeout)
-                    else "PDF render produced a blank file; please retry"
-                )
-                raise RenderError(detail) from exc
+                raise RenderError(render_failure_detail(exc)) from exc
             if artifact:
                 try:
                     if get_pdf_page_count(pdf_bytes) > page_limit:
@@ -145,15 +148,16 @@ class TailoredResumeApplicationService:
                     role_template=role,
                     storage_path=None,
                     status="succeeded",
-                    file_size_bytes=len(pdf_bytes),
+                    file_size_bytes=len(content),
                     created_at=datetime.now(timezone.utc),
                 )
             )
             self.session.commit()
         return PdfDownload(
-            content=pdf_bytes,
+            content=content,
             filename=filename,
-            page_count=get_pdf_page_count(pdf_bytes),
+            page_count=get_pdf_page_count(pdf_bytes) if pdf_bytes else None,
+            media_type=media_type_for(ext),
         )
 
     def _owned_version(self, version_id: str, user_id: str):
@@ -182,18 +186,3 @@ def _list_item(version, document) -> TailoredResumeListItem:
         accepted_at=version.accepted_at,
         is_grounded=isinstance(receipt, dict) and "grounded" in receipt,
     )
-
-
-async def _render_pdf(resume: ResumeDocumentJSON, country: str, role: str) -> bytes:
-    try:
-        await asyncio.wait_for(_DOWNLOAD_SEMAPHORE.acquire(), timeout=1)
-    except TimeoutError as exc:
-        raise ResourceBusyError("PDF export capacity is busy; please retry shortly") from exc
-    try:
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(
-            None,
-            functools.partial(render_pdf_from_doc, resume, country=country, role=role),
-        )
-    finally:
-        _DOWNLOAD_SEMAPHORE.release()

@@ -28,6 +28,8 @@ RUN apt-get update && apt-get install -y \
     fontconfig \
     fonts-dejavu-core \
     fonts-liberation \
+    fonts-noto-cjk \
+    fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 
 # The PDF layout contract uses this installed, embeddable production font.

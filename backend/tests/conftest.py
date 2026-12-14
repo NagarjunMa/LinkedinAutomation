@@ -467,14 +467,26 @@ def mock_pdf_render_timeout():
 
 
 @pytest.fixture
-def mock_supabase_upload():
-    from unittest.mock import patch
-    with patch("app.application.export_service.upload_pdf", return_value="user-1/exp-1.pdf") as m:
-        yield m
+def export_storage():
+    """Fake StorageClient behind the export service: upload returns the real key shape."""
+    from unittest.mock import MagicMock, patch
+
+    storage = MagicMock()
+    storage.upload.side_effect = (
+        lambda user_id, file_id, content, filename: f"{user_id}/{file_id}.{filename.rsplit('.', 1)[-1]}"
+    )
+    storage.signed_url.return_value = "https://supabase.example/file.pdf?token=abc"
+    with patch("app.application.export_service.get_storage", return_value=storage):
+        yield storage
 
 
 @pytest.fixture
-def mock_signed_url():
-    from unittest.mock import patch
-    with patch("app.application.export_service.signed_url", return_value="https://supabase.example/file.pdf?token=abc") as m:
-        yield m
+def mock_supabase_upload(export_storage):
+    return export_storage.upload
+
+
+@pytest.fixture
+def mock_signed_url(export_storage):
+    return export_storage.signed_url
+
+

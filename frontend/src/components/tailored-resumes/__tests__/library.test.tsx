@@ -13,6 +13,7 @@ vi.mock("@/app/lib/api/tailored-resumes", () => ({
     list: vi.fn(),
     get: vi.fn(),
     downloadPdf: vi.fn(),
+    downloadDocx: vi.fn(),
   },
 }));
 
@@ -83,6 +84,7 @@ describe("TailoredResumeLibrary", () => {
     toastMock.mockClear();
     vi.mocked(tailoredResumesApi.list).mockResolvedValue([listItem]);
     vi.mocked(tailoredResumesApi.get).mockResolvedValue(detail);
+    vi.mocked(tailoredResumesApi.downloadDocx).mockResolvedValue(new Blob(["PK"]));
     vi.mocked(tailoredResumesApi.downloadPdf).mockResolvedValue(
       new Blob(["%PDF-test"], { type: "application/pdf" })
     );
@@ -128,5 +130,20 @@ describe("TailoredResumeLibrary", () => {
     });
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:resume");
+  });
+
+  it("downloads a Word document from the saved resume JSON", async () => {
+    render(<TailoredResumeLibrary />);
+
+    await screen.findByText("Coinbase");
+    fireEvent.click(screen.getByRole("button", { name: /download word document/i }));
+
+    await waitFor(() => {
+      expect(tailoredResumesApi.downloadDocx).toHaveBeenCalledWith("ver-1", {
+        template_id: "us-swe",
+        filename: "coinbase-senior-software-engineer.docx",
+      }, "owner");
+    });
+    expect(tailoredResumesApi.downloadPdf).not.toHaveBeenCalled();
   });
 });

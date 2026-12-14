@@ -79,4 +79,18 @@ describe('tailoredResumesApi', () => {
     const blob = await tailoredResumesApi.downloadPdf('ver-1', { template_id: 'us-swe' });
     expect(blob.type).toBe('application/pdf');
   });
+
+  it('requests a Word file with format docx', async () => {
+    server.use(
+      http.post('http://localhost:8000/api/v1/tailored-resumes/ver-1/download', async ({ request }) => {
+        expect((await request.json() as Record<string, unknown>).format).toBe('docx');
+        return new HttpResponse('PK', {
+          headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+        });
+      })
+    );
+
+    const blob = await tailoredResumesApi.downloadDocx('ver-1', { template_id: 'us-swe' });
+    expect(blob.size).toBeGreaterThan(0);
+  });
 });
