@@ -46,7 +46,7 @@ export function useTailorWorkflow() {
       const failure = err?.status === 402
         ? { title: 'Out of credits', description: 'Tailoring costs 2 credits.' }
         : err?.status === 422
-          ? { title: 'Tailor rejected', description: 'AI tried to fabricate a number. Try a different JD.' }
+          ? { title: 'Tailor rejected', description: 'None of the AI suggestions could be checked against your resume, so nothing was saved. Try again or use a different job description.' }
           : { title: 'Analyze failed', description: err?.message };
       setErrorTitle(failure.title);
       toast({ ...failure, variant: 'destructive' });
@@ -77,9 +77,12 @@ export function useTailorWorkflow() {
       toast({ title: 'Applied', description: `${acceptedChanges.length} change${acceptedChanges.length !== 1 ? 's' : ''} saved` });
     } catch (error: unknown) {
       if (generation.current !== current) return;
-      const err = error as { message?: string } | null;
+      const err = error as { status?: number; message?: string } | null;
       setErrorTitle('Apply failed');
-      toast({ title: 'Apply failed', description: err?.message, variant: 'destructive' });
+      const description = err?.status === 422
+        ? 'A change could not be checked against your resume, so nothing was saved. Edit or untick any change that adds new numbers, skills or titles.'
+        : err?.message;
+      toast({ title: 'Apply failed', description, variant: 'destructive' });
     } finally {
       if (generation.current === current) {
         applyInFlight.current = false;

@@ -219,6 +219,29 @@ it.each([
 });
 
 
+it('does not blame a fabricated number for every rejected analysis', async () => {
+  render(<TailorPage />);
+  mocks.analyze.mockRejectedValueOnce({ status: 422, message: 'Rejected' });
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Tailor rejected' })));
+  const { description } = mocks.toast.mock.calls[mocks.toast.mock.calls.length - 1][0];
+  expect(description).toMatch(/checked against your resume/i);
+  expect(description).not.toMatch(/fabricate/i);
+});
+
+it('explains that a rejected Apply saved nothing', async () => {
+  render(<TailorPage />);
+  await analyzeSuccessfully();
+  fireEvent.click(screen.getByRole('button', { name: 'Select pointer' }));
+  mocks.apply.mockRejectedValueOnce({ status: 422, message: 'Check the request and try again.' });
+  fireEvent.click(screen.getByTestId('tailor-apply'));
+  await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Apply failed' })));
+  const { description } = mocks.toast.mock.calls[mocks.toast.mock.calls.length - 1][0];
+  expect(description).toMatch(/nothing was saved/i);
+  expect(description).toMatch(/numbers, skills or titles/i);
+});
+
+
 it('offers an on-demand evidence review after analysis', async () => {
   render(<TailorPage />);
   expect(screen.queryByText('Review claim defensibility')).not.toBeInTheDocument();

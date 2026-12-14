@@ -86,10 +86,12 @@ function buildFitSelection(plan: DiffPlan, mode: 'recommended' | 'high-fit'): Re
 export function DiffView({ resumeId, jdEvaluationId, plan, onApplied, onAcceptedChangesChange }: DiffViewProps) {
   const { toast } = useToast();
   const createVersion = useCreateVersion();
+  // Bullets carry per-option truth checks. A summary or skills change is free-form,
+  // so it stays unticked until the user reads it and opts in.
   const initial: Selection = useMemo(() => ({
     bullets: Object.fromEntries(plan.bullets.map((b) => [b.bullet_id, true])),
-    skillsReorder: !!plan.skills_reorder,
-    summaryRewrite: !!plan.summary_rewrite,
+    skillsReorder: false,
+    summaryRewrite: false,
   }), [plan]);
   const [sel, setSel] = useState<Selection>(initial);
   const [pointerState, setPointerState] = useState<Record<string, PointerState>>(
@@ -145,17 +147,12 @@ export function DiffView({ resumeId, jdEvaluationId, plan, onApplied, onAccepted
     const selectedTrimCount = selectedBulletIds.filter(
       (id) => fitByBulletId[id]?.recommendation === 'consider_trim'
     ).length;
-    const onePageTarget = plan.content_budget?.target_max_pages === 1;
-    const startsOverBudget = Boolean(
-      plan.content_budget &&
-      plan.content_budget.current_bullet_count > plan.content_budget.recommended_bullet_budget
-    );
+    const budget = plan.content_budget;
+    const overBudget = Boolean(budget && budget.current_bullet_count > budget.recommended_bullet_budget);
     return {
-      selectedBulletCount: selectedBulletIds.length,
       selectedTrimCount,
-      onePageTarget,
-      startsOverBudget,
-      shouldWarn: onePageTarget && (selectedTrimCount > 0 || startsOverBudget),
+      overBudget,
+      shouldWarn: overBudget || selectedTrimCount > 0,
     };
   }, [fitByBulletId, plan.content_budget, sel.bullets]);
 
@@ -177,8 +174,9 @@ export function DiffView({ resumeId, jdEvaluationId, plan, onApplied, onAccepted
     setSel((current) => ({
       ...current,
       bullets: buildFitSelection(plan, mode),
-      skillsReorder: plan.skills_reorder ? mode === 'recommended' : false,
-      summaryRewrite: plan.summary_rewrite ? mode === 'recommended' : false,
+      // Free-text changes stay an explicit choice; fit presets only pick bullets.
+      skillsReorder: current.skillsReorder,
+      summaryRewrite: current.summaryRewrite,
     }));
   };
 
@@ -313,29 +311,37 @@ export function DiffView({ resumeId, jdEvaluationId, plan, onApplied, onAccepted
                 {fitSummary.keep} keep · {fitSummary.rewrite} rewrite · {fitSummary.trim} trim candidate{fitSummary.trim === 1 ? '' : 's'}
               </p>
             )}
-            {selectionGuardrail.shouldWarn ? (
-              <div
-                data-testid="one-page-guardrail"
-                className="mt-3 rounded-sm border border-amber-500/30 bg-amber-500/10 p-2 text-amber-700"
-              >
-                <p className="font-semibold uppercase tracking-wide">One-page guardrail</p>
+            <div
+              data-testid="one-page-guardrail"
+              className={`mt-3 rounded-sm border p-2 ${
+                selectionGuardrail.shouldWarn
+                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-700'
+                  : 'border-border bg-background text-muted-foreground'
+              }`}
+            >
+              <p className="font-semibold uppercase tracking-wide">Page budget</p>
+              {selectionGuardrail.shouldWarn ? (
+                <>
+                  {selectionGuardrail.overBudget && (
+                    <p className="mt-1">
+                      {plan.content_budget.current_bullet_count} bullets against a {plan.content_budget.target_max_pages}-page budget of {plan.content_budget.recommended_bullet_budget}.
+                    </p>
+                  )}
+                  {selectionGuardrail.selectedTrimCount > 0 && (
+                    <p className="mt-1">
+                      {selectionGuardrail.selectedTrimCount} low-fit bullet{selectionGuardrail.selectedTrimCount === 1 ? '' : 's'} will be reworded, not removed.
+                    </p>
+                  )}
+                  <p className="mt-1">
+                    Tailoring never removes bullets; unticking a rewrite keeps the original bullet. Remove low-fit bullets from the resume itself before exporting.
+                  </p>
+                </>
+              ) : (
                 <p className="mt-1">
-                  {selectionGuardrail.selectedTrimCount > 0
-                    ? `${selectionGuardrail.selectedTrimCount} low-fit pointer${selectionGuardrail.selectedTrimCount === 1 ? ' is' : 's are'} still selected. Use Recommended or High fit only before applying a one-page resume.`
-                    : 'This resume starts above the one-page bullet budget. Use High fit only if the preview still spills into a second page.'}
+                  {plan.content_budget.current_bullet_count} bullet{plan.content_budget.current_bullet_count === 1 ? '' : 's'}, within the {plan.content_budget.target_max_pages}-page budget of {plan.content_budget.recommended_bullet_budget}. Rewrites keep the bullet count unchanged.
                 </p>
-              </div>
-            ) : (
-              <div
-                data-testid="one-page-guardrail"
-                className="mt-3 rounded-sm border border-emerald-500/30 bg-emerald-500/10 p-2 text-emerald-700"
-              >
-                <p className="font-semibold uppercase tracking-wide">Selection fit</p>
-                <p className="mt-1">
-                  {selectionGuardrail.selectedBulletCount} selected pointer{selectionGuardrail.selectedBulletCount === 1 ? '' : 's'} are aligned with the current page target.
-                </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
         {plan.bullets.map((b) => {

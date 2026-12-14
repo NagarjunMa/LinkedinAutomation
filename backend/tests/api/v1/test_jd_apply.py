@@ -111,7 +111,7 @@ def test_apply_happy_path_returns_apply_tailor_response(
                 {
                     "type": "bullet_update",
                     "bullet_id": "b1",
-                    "new_text": "Cut p99 latency by 50%.",
+                    "new_text": "Cut p99 latency by 38%.",
                 }
             ],
             "template_id": None,

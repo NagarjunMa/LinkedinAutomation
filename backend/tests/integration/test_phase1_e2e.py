@@ -340,7 +340,7 @@ def test_apply_then_export_e2e(client, auth_headers, db_session, test_user_id, u
         json={
             "accepted_changes": [
                 {"type": "bullet_update", "bullet_id": "b1",
-                 "new_text": "Shipped Python services serving 1M+ req/day on AWS"}
+                 "new_text": "Built distributed Python systems at scale"}
             ],
         },
         headers=auth_headers,
