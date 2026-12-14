@@ -39,7 +39,7 @@ interface WaitlistFormProps {
 export function WaitlistForm({
   compact = false,
   className,
-  formLabel = 'Join the PrismPro private preview',
+  formLabel = 'Join the PrismPro preview',
 }: WaitlistFormProps) {
   const fieldId = useId()
   const [careerStage, setCareerStage] = useState<CareerStage | ''>('')
@@ -189,7 +189,7 @@ export function WaitlistForm({
             htmlFor={`${fieldId}-email`}
             className="text-xs font-bold uppercase tracking-[0.14em] text-foreground/70"
           >
-            Work email <span aria-hidden="true">*</span>
+            Email <span aria-hidden="true">*</span>
           </Label>
           <Input
             ref={emailRef}
@@ -200,7 +200,7 @@ export function WaitlistForm({
             autoComplete="email"
             required
             maxLength={254}
-            placeholder="you@example.com"
+            placeholder="you@email.com"
             className={cn('min-h-12 rounded-none border-foreground/45 bg-background/60 px-4 shadow-none', FOCUS)}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={cn(errors.email && `${fieldId}-email-error`, `${fieldId}-privacy`)}
@@ -319,7 +319,7 @@ export function WaitlistForm({
           disabled={status === 'submitting'}
           className="min-h-14 w-full rounded-none bg-foreground px-8 uppercase tracking-[0.14em] text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0 sm:w-auto"
         >
-          {status === 'submitting' ? 'Joining the preview…' : 'Join the private preview'}
+          {status === 'submitting' ? 'Joining the preview…' : 'Join the preview'}
           {status !== 'submitting' && <ArrowRight aria-hidden="true" />}
         </Button>
       )}

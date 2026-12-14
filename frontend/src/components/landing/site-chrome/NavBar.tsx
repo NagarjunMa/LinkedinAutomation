@@ -37,13 +37,13 @@ export function NavBar({ menuControl, themeControl, onBrandClick }: NavBarProps)
     <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] border border-foreground/15 bg-background/85 backdrop-blur-md sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
       <Link
         href="/"
-        aria-label="Prism Pro home"
+        aria-label="PrismPro home"
         onClick={onBrandClick}
         className="flex h-14 min-w-0 items-center gap-3 px-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:px-6"
       >
         <PrismMark cut="small" className="h-[18px] w-9 shrink-0 text-foreground" />
         <span className="flex min-w-0 flex-col leading-none" aria-hidden="true">
-          <span className="truncate text-[12px] font-semibold uppercase text-foreground">Prism Pro</span>
+          <span className="truncate text-[12px] font-semibold uppercase text-foreground">PrismPro</span>
           <span className="mt-1 hidden truncate text-[12px] text-foreground/70 sm:block">Career Evidence Coach</span>
         </span>
       </Link>

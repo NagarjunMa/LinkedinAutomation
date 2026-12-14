@@ -3,12 +3,11 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import {
-  BookOpenCheck,
+  Check,
   Minus,
   FileText,
   MessagesSquare,
   ShieldCheck,
-  Sparkles,
   Target,
   UserRoundCheck,
 } from 'lucide-react';
@@ -26,7 +25,7 @@ import { trackPublicPreviewEvent } from '@/lib/public-preview-analytics';
 import { useHydratedReducedMotion } from '@/hooks/use-hydrated-reduced-motion';
 
 /*
- * Prism Pro landing direction
+ * PrismPro landing direction
  * Purpose: introduce the in-development Career Evidence Coach and collect early interest.
  * Audience: students, new graduates, engineers, technical leaders, and career switchers.
  * Aesthetic: refined editorial minimalism — warm paper, ink, oversized condensed type,
@@ -86,13 +85,10 @@ function useMotionVariants() {
 }
 
 const STAGES = [
-  'Students',
-  'New graduates',
+  'Students and new graduates',
   'Early-career engineers',
-  'Experienced ICs',
-  'Technical leaders',
+  'Experienced and staff-level engineers',
   'Career switchers',
-  'Returning professionals',
 ];
 
 const PROBLEMS = [
@@ -100,19 +96,19 @@ const PROBLEMS = [
     marker: 'HIDDEN',
     title: 'Your documents capture only part of the work.',
     detail:
-      'Ownership, decisions, constraints, recovery, and impact often surface only when someone asks the right follow-up question.',
+      'Ownership, decisions and constraints often surface only when someone asks the right follow-up question.',
   },
   {
     marker: 'GENERIC',
     title: 'Polished AI language can erase the person behind it.',
     detail:
-      'When every candidate sounds strategic, scalable, and high-impact, credible technical evidence becomes harder to see.',
+      'When every candidate sounds strategic and high-impact, real technical evidence is harder to see.',
   },
   {
     marker: 'SPLIT',
-    title: 'Resume, LinkedIn, and interview stories drift apart.',
+    title: 'Resume, LinkedIn and interview stories drift apart.',
     detail:
-      'A strong application needs one truthful evidence history, expressed differently for each role and each career artifact.',
+      'They should all come from one truthful history, framed for each role.',
   },
 ];
 
@@ -120,84 +116,59 @@ const STEPS = [
   {
     icon: FileText,
     step: '01',
-    title: 'Bring what already exists',
-    desc: 'Start with a resume, an optional LinkedIn profile PDF, and a short introduction. Your documents are source material—not unquestioned truth.',
+    title: 'Bring what you already have',
+    desc: 'Upload a resume and, if you like, your LinkedIn profile PDF. Add a short introduction. Your documents are source material, not unquestioned truth.',
   },
   {
     icon: MessagesSquare,
     step: '02',
     title: 'Talk through the work behind the bullets',
-    desc: 'Prism Pro will ask one focused question at a time about ownership, technical decisions, constraints, outcomes, and proof.',
+    desc: 'PrismPro asks one focused question at a time about ownership, technical decisions, constraints, outcomes and proof.',
   },
   {
     icon: UserRoundCheck,
     step: '03',
     title: 'Decide what is true and usable',
-    desc: 'Confirm, edit, reject, mark private, or leave evidence unavailable. The model cannot approve its own assumptions.',
+    desc: 'Confirm, edit, reject, mark private or mark unavailable. Nothing becomes evidence until you approve it.',
   },
   {
     icon: Target,
     step: '04',
-    title: 'Create a role-specific view',
-    desc: 'Turn confirmed evidence into a focused resume, LinkedIn recommendations, interview stories, and an honest map of what is still missing.',
+    title: 'Tailor to a real job.',
+    desc: "Paste a job description. PrismPro shows which requirements your confirmed evidence supports and which it doesn't, then proposes resume changes you approve one by one. Export a PDF when you're done.",
   },
 ];
 
-const CAPABILITIES = [
-  {
-    title: 'A coach that interviews before it writes',
-    desc: 'The planned conversational flow learns your target, stage, history, and evidence before suggesting career material.',
-  },
-  {
-    title: 'One evidence history, many career views',
-    desc: 'Keep the complete story once, then create different role views without rewriting your history into contradictions.',
-  },
-  {
-    title: 'Questions that adapt to your career stage',
-    desc: 'A student project, an early-career delivery, and a staff-level decision require different evidence—not the same questionnaire.',
-  },
-  {
-    title: 'Gaps explained without a magic score',
-    desc: 'Separate communication, evidence, experience, knowledge, positioning, and document limitations instead of hiding them in one number.',
-  },
-  {
-    title: 'Candidate control over every factual claim',
-    desc: 'Private, rejected, contradicted, or unavailable evidence stays out of generated material. Unknown metrics stay unknown.',
-  },
-  {
-    title: 'LinkedIn review without LinkedIn automation',
-    desc: 'Upload your own profile PDF for review. Prism Pro will not request credentials, scrape the live profile, or post on your behalf.',
-  },
+const WILL_DO = [
+  'Ask one focused question at a time about your real work.',
+  'Save only the facts you confirm, edit or keep private.',
+  'Show which target requirements your evidence supports, and what is missing.',
+  'Review your own LinkedIn profile PDF and suggest copy for you to apply yourself.',
 ];
 
 const RESEARCH_SIGNALS = [
   {
     label: 'SIGNAL 01',
-    title: 'Generic polish is not differentiation.',
-    body: 'Candidate and recruiter discovery repeatedly points to the same concern: polished resumes can still feel interchangeable when ownership and proof are missing.',
+    title: 'Polished is not the same as distinctive.',
+    body: 'Resumes can look interchangeable when ownership and proof are missing.',
   },
   {
     label: 'SIGNAL 02',
-    title: 'The strongest evidence often starts as a conversation.',
-    body: 'Projects and roles contain decisions, trade-offs, failures, and recovery stories that rarely survive the first resume draft.',
+    title: 'The strongest evidence starts as a conversation.',
+    body: 'Decisions, trade-offs and recovery stories rarely survive the first resume draft.',
   },
   {
     label: 'SIGNAL 03',
     title: 'Broad careers need focus, not erasure.',
-    body: 'Experienced candidates need a clear target lane while preserving the complete history that supports interviews and future role changes.',
-  },
-  {
-    label: 'SIGNAL 04',
-    title: 'Credibility comes from boundaries.',
-    body: 'Strong claims are easier to trust when personal ownership, team contribution, measurement, uncertainty, and source evidence are visible.',
+    body: 'Experienced candidates need a clear target while keeping the full history that supports interviews.',
   },
 ];
 
 const BOUNDARIES = [
-  'Invent metrics, technologies, employers, ownership, or outcomes.',
-  'Ask for LinkedIn credentials, scrape a live profile, or publish changes.',
-  'Reduce your career to an unexplained resume or ATS success score.',
-  'Promise profile views, interviews, offers, or employment outcomes.',
+  'Invent metrics, technologies, employers, ownership or outcomes.',
+  'Ask for LinkedIn credentials, scrape a live profile or publish changes.',
+  'Reduce your career to an unexplained resume or ATS score.',
+  'Promise profile views, interviews, offers or employment outcomes.',
 ];
 
 const labelStyle = (
@@ -248,7 +219,7 @@ const SplitHeading: React.FC<SplitHeadingProps> = ({ section: { number, label, l
 
 export function LandingPage() {
   const { isDark } = useTheme();
-  const { fadeIn, fadeInUp, staggerContainer, scrollReveal } = useMotionVariants();
+  const { fadeInUp, staggerContainer, scrollReveal } = useMotionVariants();
   const reportedScrollDepths = useRef(new Set<number>());
   const viewport = { once: true, margin: '-80px' } as const;
   const borderFaint = 'border-foreground/10';
@@ -306,7 +277,7 @@ export function LandingPage() {
               className="flex flex-col justify-center pb-4 pt-12 lg:order-2 lg:py-16 lg:pl-20"
             >
               <motion.span variants={fadeInUp} className="mb-5 uppercase text-foreground/70" style={labelStyle(12, 700, '0.22em')}>
-                Career evidence, before career copy
+                For engineers and technical job seekers
               </motion.span>
               <motion.h1
                 variants={fadeInUp}
@@ -327,8 +298,8 @@ export function LandingPage() {
                 className="max-w-xl border-l border-foreground/25 pl-5 text-foreground/70"
                 style={{ fontSize: 'clamp(17px, 1.4vw, 21px)', lineHeight: 1.55 }}
               >
-                One confirmed evidence history. Many truthful views for your resume,
-                LinkedIn profile, target roles, and interviews.
+                Talk through your projects once. PrismPro turns the facts you approve into a
+                tailored resume, LinkedIn suggestions and interview stories.
               </motion.p>
             </motion.div>
             <motion.div
@@ -343,11 +314,8 @@ export function LandingPage() {
                   className="rounded-none border-foreground/25 px-3 py-1.5 uppercase text-foreground"
                   style={labelStyle(11, 700, '0.18em')}
                 >
-                  Private preview in development
+                  Private preview · Public access closed
                 </Badge>
-                <span className="text-foreground/70" style={labelStyle(12, 600, '0.08em')}>
-                  PUBLIC ACCESS CLOSED
-                </span>
               </motion.div>
 
               <motion.p
@@ -355,13 +323,13 @@ export function LandingPage() {
                 className="mb-10 max-w-[620px] text-foreground max-lg:order-1 max-lg:mb-7"
                 style={{ fontSize: 'clamp(21px, 1.8vw, 28px)', lineHeight: 1.5 }}
               >
-                Prism Pro is the career-evidence coach for technical candidates. It uncovers
+                PrismPro is the career-evidence coach for technical candidates. It uncovers
                 the work your resume and LinkedIn miss, lets you verify every fact, and prepares
                 role-aligned career material without inventing experience.
               </motion.p>
 
               <motion.div variants={fadeInUp} className="mb-7 max-w-[640px] max-lg:mt-2">
-                <WaitlistForm compact formLabel="Join the PrismPro private preview from the hero" />
+                <WaitlistForm compact formLabel="Join the PrismPro preview from the hero" />
               </motion.div>
 
               <motion.div variants={fadeInUp} className="mb-8 max-lg:order-1">
@@ -371,25 +339,18 @@ export function LandingPage() {
                   className="h-auto min-h-12 rounded-none border-foreground/45 bg-transparent px-7 py-3.5 text-foreground shadow-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0"
                   style={labelStyle(13, 700, '0.13em')}
                 >
-                  <a href="#how-it-works">See how it will work</a>
+                  <a href="#how-it-works">See how it works</a>
                 </Button>
-              </motion.div>
-
-              <motion.div variants={fadeIn} className="flex items-center gap-3 text-foreground/70 max-lg:order-1">
-                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span style={labelStyle(12, 600, '0.04em')}>
-                  No account or dashboard access yet. Join the waitlist to help shape the private preview.
-                </span>
               </motion.div>
             </motion.div>
 
           </div>
         </section>
 
-        <section aria-label="People Prism Pro is being designed for" className={`overflow-hidden border-y ${borderFaint} py-8`}>
+        <section aria-label="People PrismPro is built for" className={`overflow-hidden border-y ${borderFaint} py-8`}>
           <div className="flex items-center gap-10">
             <span className="shrink-0 pl-8 uppercase text-foreground/70" style={labelStyle(11, 700, '0.2em')}>
-              DESIGNED FOR
+              BUILT FOR
             </span>
             <div className="overflow-hidden">
               <div className="flex w-max gap-12 whitespace-nowrap pr-12 motion-safe:animate-[marquee_32s_linear_infinite] motion-safe:hover:[animation-play-state:paused]">
@@ -438,6 +399,17 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
+          <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
+            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
+                <SplitHeading section={LANDING_SECTIONS.experience} />
+              </motion.div>
+              <BentoGrid isDark={isDark} />
+            </div>
+          </div>
+        </section>
+
         <section id="how-it-works" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
           <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
@@ -469,18 +441,16 @@ export function LandingPage() {
                     </div>
                   </motion.div>
                 ))}
+                <div className="p-7 sm:p-9">
+                  <a
+                    href="#early-access"
+                    className="inline-flex min-h-11 items-center gap-2 text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    style={labelStyle(14, 700, '0.08em')}
+                  >
+                    Join the preview <span aria-hidden="true">→</span>
+                  </a>
+                </div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="experience" className={`scroll-mt-[var(--site-nav-offset)] border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
-          <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
-              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading section={LANDING_SECTIONS.experience} />
-              </motion.div>
-              <BentoGrid isDark={isDark} />
             </div>
           </div>
         </section>
@@ -492,26 +462,30 @@ export function LandingPage() {
                 <SplitHeading section={LANDING_SECTIONS.principles} />
               </motion.div>
 
-              <div className="grid grid-cols-1 border-l border-t border-foreground/10 sm:grid-cols-2">
-                {CAPABILITIES.map(({ title, desc }, index) => (
-                  <motion.div
-                    key={title}
-                    data-reveal
-                    initial="hidden"
-                    whileInView="visible"
-                    variants={scrollReveal}
-                    viewport={viewport}
-                    transition={{ delay: index * 0.05 }}
-                    className="border-b border-r border-foreground/10 p-8 transition-colors hover:bg-foreground/[0.025]"
-                  >
-                    <span className="mb-6 block text-foreground/70" style={labelStyle(11, 700, '0.2em')}>
-                      {String(index + 1).padStart(2, '0')}.
-                    </span>
-                    <h3 className="mb-4 text-foreground" style={serifStyle('clamp(21px, 1.9vw, 27px)', 400)}>{title}</h3>
-                    <p className="text-foreground/70" style={{ fontSize: '17px', lineHeight: 1.7 }}>{desc}</p>
-                  </motion.div>
-                ))}
-              </div>
+              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="grid grid-cols-1 border border-foreground/10 md:grid-cols-2">
+                <div className="border-b border-foreground/10 md:border-b-0 md:border-r">
+                  <span className="block border-b border-foreground/10 p-6 uppercase text-foreground/70 sm:px-8" style={labelStyle(11, 700, '0.2em')}>PRISMPRO WILL</span>
+                  <ul className="divide-y divide-foreground/10">
+                    {WILL_DO.map((item) => (
+                      <li key={item} className="flex items-start gap-4 p-6 sm:px-8">
+                        <Check size={17} className="mt-1 shrink-0 text-foreground/70" strokeWidth={1.5} aria-hidden="true" />
+                        <span className="text-foreground/75" style={{ fontSize: '17px', lineHeight: 1.6 }}>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <span className="block border-b border-foreground/10 p-6 uppercase text-foreground/70 sm:px-8" style={labelStyle(11, 700, '0.2em')}>PRISMPRO WON&apos;T</span>
+                  <ul className="divide-y divide-foreground/10">
+                    {BOUNDARIES.map((boundary) => (
+                      <li key={boundary} className="flex items-start gap-4 p-6 sm:px-8">
+                        <Minus size={17} className="mt-1 shrink-0 text-foreground/60" strokeWidth={1.5} aria-hidden="true" />
+                        <span className="text-foreground/75" style={{ fontSize: '17px', lineHeight: 1.6 }}>{boundary}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -523,7 +497,7 @@ export function LandingPage() {
                 <SplitHeading section={LANDING_SECTIONS.research} />
               </motion.div>
 
-              <div className="grid grid-cols-1 border-l border-t border-foreground/10 sm:grid-cols-2">
+              <div className="grid grid-cols-1 border-l border-t border-foreground/10 lg:grid-cols-3">
                 {RESEARCH_SIGNALS.map(({ label, title, body }, index) => (
                   <motion.div
                     key={label}
@@ -543,33 +517,6 @@ export function LandingPage() {
                   </motion.div>
                 ))}
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className={`border-t ${borderFaint} py-16 sm:py-28 lg:py-32`}>
-          <div className="mx-auto max-w-[1400px] px-6 sm:px-8">
-            <div className="grid grid-cols-1 gap-16 lg:grid-cols-[480px_1fr] lg:gap-24">
-              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport}>
-                <SplitHeading section={LANDING_SECTIONS.boundary} />
-              </motion.div>
-
-              <motion.div data-reveal initial="hidden" whileInView="visible" variants={scrollReveal} viewport={viewport} className="border border-foreground/10">
-                <div className="border-b border-foreground/10 p-8 sm:p-10">
-                  <span className="mb-5 block uppercase text-foreground/70" style={labelStyle(11, 700, '0.2em')}>PRISM PRO WILL NOT</span>
-                  <h3 className="max-w-2xl text-foreground" style={serifStyle('clamp(32px, 4vw, 58px)', 400)}>
-                    Manufacture confidence where evidence is missing.
-                  </h3>
-                </div>
-                <ul className="divide-y divide-foreground/10">
-                  {BOUNDARIES.map((boundary) => (
-                    <li key={boundary} className="flex items-start gap-4 p-6 sm:px-10">
-                      <Minus size={17} className="mt-1 shrink-0 text-foreground/60" strokeWidth={1.5} aria-hidden="true" />
-                      <span className="text-foreground/75" style={{ fontSize: '18px', lineHeight: 1.6 }}>{boundary}</span>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
             </div>
           </div>
         </section>
@@ -618,15 +565,13 @@ export function LandingPage() {
               Your career is bigger than the document trying to explain it.
             </h2>
             <p className="mx-auto mb-10 max-w-2xl text-foreground/70" style={{ fontSize: 'clamp(18px, 1.8vw, 23px)', lineHeight: 1.6 }}>
-              Tell us your target role, career stage, and the part of your experience that is hardest to communicate. We will use that context to shape the private preview.
+              Tell us your target role, career stage and the part of your experience that is hardest to communicate. We use that context to shape the preview.
             </p>
             <div className="mx-auto max-w-3xl border border-foreground/15 bg-background/75 p-6 backdrop-blur-sm sm:p-9">
-              <WaitlistForm formLabel="Join the PrismPro private preview from the final call to action" />
+              <WaitlistForm formLabel="Join the PrismPro preview from the final call to action" />
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-foreground/70" style={labelStyle(11, 650, '0.08em')}>
-              <span className="inline-flex items-center gap-2"><Sparkles size={14} aria-hidden="true" /> PRODUCT PREVIEW</span>
-              <span className="inline-flex items-center gap-2"><BookOpenCheck size={14} aria-hidden="true" /> RESEARCH-LED</span>
-              <span className="inline-flex items-center gap-2"><ShieldCheck size={14} aria-hidden="true" /> TRUTH-FIRST</span>
+              <span className="inline-flex items-center gap-2"><ShieldCheck size={14} aria-hidden="true" /> You approve every fact</span>
             </div>
           </motion.div>
         </section>

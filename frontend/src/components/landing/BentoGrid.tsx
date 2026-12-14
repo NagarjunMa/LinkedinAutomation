@@ -35,8 +35,8 @@ const frauncesStyle = (
 const CARDS = [
   {
     num: '01',
-    title: 'Career Evidence Coach',
-    desc: 'A chaptered conversation that asks one useful question at a time, based on your career stage and the evidence still missing.',
+    title: 'Career Coach',
+    desc: 'A guided interview that asks one question at a time, based on your career stage and the evidence still missing.',
     span: 'md:col-span-2',
     detail: 'What part of the service did you personally design, and what constraint shaped that decision?',
     mono: true,
@@ -44,37 +44,44 @@ const CARDS = [
   {
     num: '02',
     title: 'Evidence Notebook',
-    desc: 'Review each proposed claim, its source, support level, and privacy state before it can be used.',
+    desc: 'Review each proposed fact, its source and its privacy state before it can be used.',
     span: 'md:col-span-1',
-    status: 'CONFIRM · EDIT · PRIVATE',
+    status: 'CONFIRM · EDIT · REJECT · PRIVATE',
   },
   {
     num: '03',
-    title: 'Coverage Report',
-    desc: 'See communication, evidence, experience, knowledge, and positioning gaps as separate findings—not one magic score.',
+    title: 'Target coverage',
+    desc: 'See which requirements of a target role your evidence supports, and whether a gap is evidence, knowledge or experience. No single score.',
     span: 'md:col-span-1',
-    pills: ['Communication', 'Evidence', 'Experience', 'Knowledge', 'Positioning'],
+    pills: ['Supported', 'Evidence gap', 'Knowledge gap', 'Experience gap'],
   },
   {
     num: '04',
-    title: 'Target Role Views',
-    desc: 'Project one confirmed career history toward different roles without deleting breadth or creating contradictions.',
+    title: 'Target views',
+    desc: 'Pick a target role. See which of your confirmed experience supports it, what is missing, and whether your level matches.',
     span: 'md:col-span-2',
     pills: ['Role requirements', 'Strongest proof', 'Open questions', 'Level alignment'],
   },
   {
     num: '05',
     title: 'LinkedIn PDF Review',
-    desc: 'Compare a user-uploaded profile snapshot with confirmed evidence and the active target—without live account access.',
+    desc: 'Upload your own profile PDF and compare it with your confirmed evidence and target. No live account access.',
     span: 'md:col-span-1',
     tag: 'NO SCRAPING',
   },
   {
     num: '06',
-    title: 'Grounded Career Artifacts',
-    desc: 'Prepare resume changes, LinkedIn copy, interview stories, and a hiring-manager brief using confirmed non-private evidence only.',
+    title: 'Resume, LinkedIn and interview prep',
+    desc: 'Tailor your resume to a job, get LinkedIn suggestions, interview stories and a hiring-manager brief from confirmed, non-private evidence.',
     span: 'md:col-span-1',
     status: 'EVIDENCE-LINKED',
+  },
+  {
+    num: '07',
+    title: 'Resume check',
+    desc: 'Upload a PDF or DOCX. See how the text extracts, what the content findings are, and suggested rewrites to review.',
+    span: 'md:col-span-1',
+    status: 'PDF OR DOCX',
   },
 ];
 
@@ -104,10 +111,10 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
           className="uppercase text-foreground/70"
           style={humaneStyle(12, 700, '0.14em')}
         >
-          Planned concept preview
+          From the current build
         </span>
         <span className="text-foreground/70" style={humaneStyle(12, 500, '0.06em')}>
-          NOT A PRODUCTION SCREENSHOT
+          ILLUSTRATIVE PANELS
         </span>
       </div>
       <motion.div
@@ -198,7 +205,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({ isDark: _isDark }) => {
         ))}
       </motion.div>
       <figcaption className="mt-4 text-sm leading-relaxed text-foreground/70">
-        Planned experience shown for illustration. Public product access is not yet available.
+        Illustrative panels of features in the current build. Public sign-up is closed.
       </figcaption>
     </figure>
   );

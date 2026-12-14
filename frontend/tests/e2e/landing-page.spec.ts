@@ -10,7 +10,7 @@ test.describe('Landing Page UI/UX Tests', () => {
     // Check for main content visibility
     await expect(page.locator('body')).toBeVisible();
     await expect(page.getByRole('heading', { name: /make the work behind your resume visible/i })).toBeVisible();
-    await expect(page.getByRole('form', { name: /join the prismpro private preview from the hero/i })).toBeVisible();
+    await expect(page.getByRole('form', { name: /join the prismpro preview from the hero/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(0);
   });
 
@@ -34,7 +34,7 @@ test.describe('Landing Page UI/UX Tests', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     const form = page.getByRole('form', { name: /from the hero/i });
-    await form.getByLabel(/work email/i).fill('candidate@example.com');
+    await form.getByLabel(/^email/i).fill('candidate@example.com');
     await form.getByRole('checkbox').check();
     await form.getByRole('button', { name: /join the preview/i }).click();
 
@@ -58,7 +58,7 @@ test.describe('Landing Page UI/UX Tests', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     const form = page.getByRole('form', { name: /from the hero/i });
-    await form.getByLabel(/work email/i).fill('candidate@example.com');
+    await form.getByLabel(/^email/i).fill('candidate@example.com');
     await form.getByRole('button', { name: /join the preview/i }).click();
 
     await expect(form.getByRole('alert')).toContainText(/please confirm/i);
@@ -88,7 +88,7 @@ test.describe('Landing Page UI/UX Tests', () => {
     await expect(page.locator('html')).toHaveClass(/light/);
 
     const audienceMarquee = page
-      .locator('[aria-label="People Prism Pro is being designed for"]')
+      .locator('[aria-label="People PrismPro is built for"]')
       .locator('[class*="animate-"]');
     await expect(audienceMarquee).toHaveCSS('animation-name', 'none');
   });
@@ -170,7 +170,7 @@ test.describe('landing accessibility and layout', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
     const form = page.getByRole('form', { name: /from the hero/i });
-    for (const target of [form.getByLabel(/work email/i), form.getByRole('button', { name: /join the preview/i })]) {
+    for (const target of [form.getByLabel(/^email/i), form.getByRole('button', { name: /join the preview/i })]) {
       await target.focus();
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
@@ -198,7 +198,7 @@ test.describe('landing accessibility and layout', () => {
   test('hero form is on screen before any scrolling on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i)).toBeInViewport();
+    await expect(page.getByRole('form', { name: /from the hero/i }).getByLabel(/^email/i)).toBeInViewport();
   });
 
   for (const width of [320, 375, 768, 1024, 1440]) {
@@ -210,7 +210,7 @@ test.describe('landing accessibility and layout', () => {
       expect(overflow).toBeLessThanOrEqual(1);
       const box = await h1.boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-      const emailBox = await page.getByRole('form', { name: /from the hero/i }).getByLabel(/work email/i).boundingBox();
+      const emailBox = await page.getByRole('form', { name: /from the hero/i }).getByLabel(/^email/i).boundingBox();
       expect(emailBox!.width).toBeGreaterThanOrEqual(width >= 1024 && width < 1280 ? 200 : 180);
     });
   }
@@ -234,14 +234,14 @@ test.describe('landing accessibility and layout', () => {
   test('screen readers get the audience list once, not twice', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const hidden = await page
-      .locator('[aria-label="People Prism Pro is being designed for"] span[aria-hidden="true"]')
+      .locator('[aria-label="People PrismPro is built for"] span[aria-hidden="true"]')
       .count();
-    expect(hidden).toBe(7);
+    expect(hidden).toBe(4);
   });
 
   test('the not-do list does not use check marks', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.locator('section:has-text("PRISM PRO WILL NOT") li svg.lucide-check')).toHaveCount(0);
+    await expect(page.locator('#principles div:has(> span:text-is("PRISMPRO WON\'T")) li svg.lucide-check')).toHaveCount(0);
   });
 });
 
@@ -262,7 +262,7 @@ test.describe('site navigation and footer', () => {
       const banner = page.getByRole('banner');
       const menuButton = banner.getByRole('button', { name: 'Open menu' });
       await expect(menuButton).toBeInViewport({ ratio: 1 });
-      await expect(banner.getByRole('link', { name: 'Prism Pro home' })).toBeInViewport({ ratio: 1 });
+      await expect(banner.getByRole('link', { name: 'PrismPro home' })).toBeInViewport({ ratio: 1 });
 
       const pageOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -299,7 +299,7 @@ test.describe('site navigation and footer', () => {
       const footer = page.getByRole('contentinfo');
       await footer.scrollIntoViewIfNeeded();
       await expect(footer.getByRole('link', { name: /join the preview/i })).toBeVisible();
-      await expect(footer.getByRole('img', { name: 'Prism Pro' })).toBeVisible();
+      await expect(footer.getByRole('img', { name: 'PrismPro' })).toBeVisible();
       const footerOverflow = await footer.evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(footerOverflow).toBeLessThanOrEqual(0);
       await testInfo.attach(`footer-${viewport.width}`, {
@@ -318,6 +318,21 @@ test.describe('site navigation and footer', () => {
     const ticker = page.getByRole('banner').locator('.site-nav-ticker');
     await expect(ticker).toBeVisible();
     await expect(ticker).toContainText('Private preview');
+  });
+
+  test('keeps the section order, a mid-page call to action and the will/won\'t lists', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const ids = await page.locator('main > section[id]').evaluateAll((nodes) => nodes.map((node) => node.id));
+    expect(ids).toEqual(['hero', 'product-vision', 'experience', 'how-it-works', 'principles', 'research', 'faq', 'early-access']);
+
+    const principles = page.locator('#principles');
+    await expect(principles.getByText('PRISMPRO WILL', { exact: true })).toBeAttached();
+    await expect(principles.getByText("PRISMPRO WON'T", { exact: true })).toBeAttached();
+
+    await page.locator('#how-it-works').getByRole('link', { name: /join the preview/i }).click();
+    await expect(page.locator('#early-access')).toBeInViewport();
   });
 
   test('menu section link closes the menu and brings the section into view', async ({ page }) => {
@@ -412,14 +427,14 @@ test('menu side panel previews the hovered section and returns to the default me
   const menu = page.getByRole('dialog', { name: 'Site menu' });
   const panel = menu.getByRole('complementary', { name: 'Section preview' });
 
-  await expect(panel).toContainText('Build a career story you can prove.');
-  await menu.getByRole('link', { name: 'Principles' }).hover();
-  await expect(panel).toContainText('PRODUCT PRINCIPLES');
+  await expect(panel).toContainText('Make the work behind your resume visible.');
+  await menu.getByRole('link', { name: "Will and won't" }).hover();
+  await expect(panel).toContainText("WILL AND WON'T");
   await expect(panel).toContainText('Useful AI needs a clear line it will not cross.');
   await menu.getByRole('link', { name: 'Research' }).hover();
-  await expect(panel).toContainText('Built from observed problems, not invented proof.');
+  await expect(panel).toContainText('Built from real problems, not invented proof.');
   await panel.hover();
-  await expect(panel).toContainText('Build a career story you can prove.');
+  await expect(panel).toContainText('Make the work behind your resume visible.');
   await expect(panel.getByRole('link', { name: /join the preview/i })).toBeVisible();
 });
 

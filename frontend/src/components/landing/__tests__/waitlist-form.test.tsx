@@ -27,7 +27,7 @@ describe('WaitlistForm', () => {
   it('requires explicit contact consent before submitting', async () => {
     render(<WaitlistForm compact />)
 
-    fireEvent.change(screen.getByLabelText(/work email/i), {
+    fireEvent.change(screen.getByLabelText(/^email/i), {
       target: { value: 'candidate@example.com' },
     })
     fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
@@ -44,7 +44,7 @@ describe('WaitlistForm', () => {
   it('submits the compact form and shows a neutral confirmation', async () => {
     render(<WaitlistForm compact />)
 
-    fireEvent.change(screen.getByLabelText(/work email/i), {
+    fireEvent.change(screen.getByLabelText(/^email/i), {
       target: { value: 'candidate@example.com' },
     })
     fireEvent.click(screen.getByRole('checkbox'))
@@ -69,7 +69,7 @@ describe('WaitlistForm', () => {
   it('submits optional research fields from the full form', async () => {
     render(<WaitlistForm />)
 
-    fireEvent.change(screen.getByLabelText(/work email/i), {
+    fireEvent.change(screen.getByLabelText(/^email/i), {
       target: { value: 'candidate@example.com' },
     })
     fireEvent.change(screen.getByLabelText(/career stage/i), {
@@ -82,7 +82,7 @@ describe('WaitlistForm', () => {
       target: { value: 'Explaining organizational scope' },
     })
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(screen.getByRole('button', { name: /join the private preview/i }))
+    fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
 
     await waitFor(() => {
       expect(submitWaitlistMock).toHaveBeenCalledWith(
@@ -101,7 +101,7 @@ describe('WaitlistForm', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
 
-    const email = screen.getByLabelText(/work email/i)
+    const email = screen.getByLabelText(/^email/i)
     expect(await screen.findByRole('alert')).toHaveTextContent(/enter your email/i)
     expect(submitWaitlistMock).not.toHaveBeenCalled()
     expect(email).toHaveAttribute('aria-invalid', 'true')
@@ -112,7 +112,7 @@ describe('WaitlistForm', () => {
   it('rejects a malformed email and clears the error once the visitor edits it', async () => {
     render(<WaitlistForm compact />)
 
-    const email = screen.getByLabelText(/work email/i)
+    const email = screen.getByLabelText(/^email/i)
     fireEvent.change(email, { target: { value: 'not-an-email' } })
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
@@ -128,7 +128,7 @@ describe('WaitlistForm', () => {
   it('marks the consent checkbox invalid and focuses it when only consent is missing', async () => {
     render(<WaitlistForm compact />)
 
-    fireEvent.change(screen.getByLabelText(/work email/i), { target: { value: 'candidate@example.com' } })
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'candidate@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: /join the preview/i }))
 
     const box = screen.getByRole('checkbox')

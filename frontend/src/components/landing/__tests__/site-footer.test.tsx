@@ -26,7 +26,7 @@ describe('SiteFooter', () => {
 
     const footer = screen.getByRole('contentinfo')
     expect(within(footer).queryByRole('heading')).not.toBeInTheDocument()
-    expect(within(footer).getByText('Prove the work behind your resume.')).toBeInTheDocument()
+    expect(within(footer).getByText('Start with the work behind your resume.')).toBeInTheDocument()
     expect(within(footer).getByRole('link', { name: /join the preview/i })).toHaveAttribute('href', '/#early-access')
   })
 
@@ -53,7 +53,7 @@ describe('SiteFooter', () => {
   it('renders the PrismPro wordmark as one labelled image', () => {
     render(<SiteFooter />)
 
-    expect(screen.getByRole('img', { name: 'Prism Pro' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'PrismPro' })).toBeInTheDocument()
   })
 
   it('shows the current year in the copyright line', () => {
@@ -62,7 +62,7 @@ describe('SiteFooter', () => {
 
     render(<SiteFooter />)
 
-    expect(screen.getByText('© 2027 Prism Pro. All rights reserved.')).toBeInTheDocument()
+    expect(screen.getByText('© 2027 PrismPro. All rights reserved.')).toBeInTheDocument()
   })
 
   it('does not expose account sign-in during public preview', () => {

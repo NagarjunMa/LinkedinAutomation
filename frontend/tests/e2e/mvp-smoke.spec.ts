@@ -558,13 +558,12 @@ test('grounded résumé findings use the selected target and refresh revoked cit
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('docs explain document limits and evidence-backed terminology on mobile', async ({ page }) => {
+test('docs describe the current product without score promises on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/docs');
-  await page.getByRole('button', { name: /Document checks/ }).click();
-  await expect(page.getByText(/not a replica of any ATS/)).toBeVisible();
-  await page.getByRole('button', { name: /JD Tailoring/ }).click();
-  await expect(page.getByText(/Only add job-description terms.*actual experience/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /PrismPro documentation/ })).toBeVisible();
+  await expect(page.getByText(/does not promise ATS scores/)).toBeVisible();
+  await expect(page.getByText(/Sign in with Google/)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await test.info().attach('diagnostic-docs-mobile', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 });

@@ -5,35 +5,39 @@ export interface LandingFaq {
 
 export const FAQS: readonly LandingFaq[] = [
   {
-    q: 'What is Prism Pro becoming?',
-    a: 'Prism Pro is becoming a career-evidence coach for technical candidates. It is designed to uncover truthful work evidence, help you confirm what may be used, and create role-aligned resume, LinkedIn, and interview material from that confirmed evidence.',
+    q: 'What is PrismPro?',
+    a: 'PrismPro is a career-evidence coach for technical candidates. It interviews you about your work, saves only the facts you confirm, and uses them to tailor your resume, review your LinkedIn PDF and prepare interview stories.',
   },
   {
     q: 'Can I create an account or enter the dashboard today?',
-    a: 'Not yet. Prism Pro is currently in product development, and public account creation and dashboard access are intentionally closed. This site is a preview of the product direction.',
+    a: 'Not yet. The product is built, but public account creation and dashboard access are closed during the private preview.',
   },
   {
-    q: 'Who is it being built for?',
-    a: 'The first experience is being designed for students, new graduates, engineers, technical professionals, career switchers, and returning professionals. The questions and evidence priorities will adapt to career stage and target role.',
+    q: 'Who is it for?',
+    a: 'Engineers and technical job seekers, from students to staff level, including career switchers and people returning to work. The questions adapt to your career stage and target role.',
   },
   {
     q: 'Do I need a finished resume to use it?',
-    a: 'No. A resume will be recommended because it gives the interview useful context, but it will not be required. A short introduction and a target role can start the evidence conversation.',
+    a: 'No. A resume gives the interview useful context, but a short introduction and a target role can start the conversation.',
   },
   {
-    q: 'How will the LinkedIn review work?',
-    a: 'You will be able to upload the PDF generated from your own LinkedIn profile. Prism Pro will compare that snapshot with confirmed evidence and a target role, then prepare copy-ready recommendations for you to review. It will not access or edit your live account.',
+    q: 'How does the LinkedIn review work?',
+    a: 'You upload the PDF exported from your own LinkedIn profile. PrismPro compares it with your confirmed evidence and target role, then suggests copy for you to review. It never asks for your LinkedIn login and never touches your live account.',
   },
   {
-    q: 'Will Prism Pro generate achievements for me?',
-    a: 'It may help express approved facts more clearly, but it is not designed to manufacture achievements. Evidence starts as proposed, and factual career material can use only evidence that you have confirmed and kept non-private.',
+    q: 'What if the AI gets something wrong?',
+    a: 'Every proposed fact starts as a suggestion. You confirm it, edit it or reject it before it can appear in anything PrismPro writes. Nothing you reject or mark private is used.',
+  },
+  {
+    q: 'Will PrismPro generate achievements for me?',
+    a: 'It can help express approved facts more clearly, but it does not manufacture achievements. Factual career material uses only evidence you have confirmed and kept non-private.',
   },
   {
     q: 'Will it guarantee that I pass an ATS or get interviews?',
-    a: 'No. Prism Pro can help with truthful communication, role alignment, defensibility, and document parseability. Hiring outcomes also depend on role fit, market conditions, timing, application channel, and employer decisions.',
+    a: 'No. PrismPro can help with truthful communication, role alignment and defensibility. Hiring outcomes also depend on role fit, market conditions, timing and employer decisions.',
   },
   {
-    q: 'What happens when I join the private preview?',
-    a: 'You will join the research and early-access list. No application account will be created. We may contact you about product interviews, prototype feedback, or private-preview availability.',
+    q: 'What happens when I join the preview?',
+    a: 'You join the research and early-access list. No application account is created. We may contact you about product interviews, feedback or preview availability.',
   },
 ];
