@@ -317,7 +317,7 @@ test.describe('site navigation and footer', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const ticker = page.getByRole('banner').locator('.site-nav-ticker');
     await expect(ticker).toBeVisible();
-    await expect(ticker).toContainText('Private preview');
+    await expect(ticker).toContainText('Interviews before it writes');
   });
 
   test('keeps the section order, a mid-page call to action and the will/won\'t lists', async ({ page }) => {
