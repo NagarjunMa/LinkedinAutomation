@@ -448,7 +448,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         placeholders: [{ token: '[N users]', what: 'user count' }], applied_changes: ['Clarified contribution'],
       } });
     });
-    const saved: Array<{ parent_version_id?: string; change_set: unknown[] }> = [];
+    const saved: Array<{ parent_version_id?: string; source?: string; change_set: unknown[] }> = [];
     await page.route(`${API}/api/v1/resumes/doc-2/versions`, async route => {
       saved.push(route.request().postDataJSON());
       await route.fulfill({ status: 201, json: { version_id: `version-${saved.length}` } });
@@ -483,7 +483,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
     await page.getByRole('button', { name: 'Save version (1)' }).click();
     await expect(page.getByRole('button', { name: 'Save version (0)' })).toBeVisible();
-    expect(saved[0]).toEqual({ change_set: [{ type: 'bullet_update', bullet_id: 'b1', new_text: 'Built backend services for 3 users.' }] });
+    expect(saved[0]).toEqual({ source: 'editor', change_set: [{ type: 'bullet_update', bullet_id: 'b1', new_text: 'Built backend services for 3 users.' }] });
     expect(rewritten[0].findings).toHaveLength(2);
     await page.getByTestId('bullet-b1').getByRole('button').click();
     await expect(page.getByRole('dialog').getByText('Built backend services for 3 users.', { exact: true })).toBeVisible();
