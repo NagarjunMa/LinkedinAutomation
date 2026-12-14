@@ -29,7 +29,19 @@ from app.schemas.career.resume import GroundedResumeReview
 from app.schemas.resume_v2 import BulletFlag, ChangeItem, ResumeDocumentJSON
 from app.services.resume.ats_isolated import simulate_ats_isolated
 from app.services.resume.ats_simulator import ATSResult
-from app.services.resume.changes import apply_changes, find_bullet_text
+from app.services.resume.changes import (
+    MAX_BULLET_CHARS,
+    MAX_CHANGES,
+    MAX_SKILL_CHARS,
+    MAX_SKILLS,
+    MAX_SUMMARY_CHARS,
+    InvalidChangeError,
+    all_bullets,
+    apply_changes,
+    find_bullet_text,
+    normalise_bullet_ids,
+    verify_changes,
+)
 from app.services.resume.evaluator import evaluate_resume
 from app.services.resume.file_security import (
     ResumeFileError,
@@ -272,32 +284,54 @@ class ResumeApplicationService:
         parent_version_id: str | None,
         change_set: list[ChangeItem],
         user_id: str,
+        user_authored: bool = False,
     ) -> dict:
         document = self._owned_ready(resume_document_id, user_id)
         base = self._version_content(document, parent_version_id)
 
-        new_document = apply_changes(base, change_set)
+        if user_authored:
+            # The person's own edits: their facts to state, so no truth check. They are still
+            # bounded like any other change, and recorded so history can tell them from checked text.
+            _check_editor_changes(base, change_set)
+            changes = change_set
+            stored = [{**change.model_dump(), "source": "user_authored"} for change in change_set]
+        else:
+            changes = self._verify_changes(base, change_set)
+            stored = [change.model_dump() for change in changes]
+
+        new_document = apply_changes(base, changes)
         version = ResumeVersion(
             id=str(uuid.uuid4()),
             resume_document_id=resume_document_id,
             parent_version_id=parent_version_id,
-            change_set=[change.model_dump() for change in change_set],
+            change_set=stored,
             parsed_json=new_document.model_dump(),
         )
         self.resumes.add_version(version)
         self.session.commit()
         return {"version_id": version.id}
 
+    @staticmethod
+    def _verify_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -> list[ChangeItem]:
+        try:
+            return verify_changes(base, changes)
+        except InvalidChangeError as exc:
+            raise InvalidOperationError(f"Change rejected: {exc}") from exc
+        except HallucinationError as exc:
+            raise OperationRejectedError(f"Change rejected: {exc}") from exc
+
     def _version_content(self, document, version_id: str | None) -> ResumeDocumentJSON:
+        # One place gives every model call and every save the same unique bullet ids,
+        # so a change can never land on two bullets or on the wrong one.
         if not version_id:
-            return ResumeDocumentJSON.model_validate(document.parsed_json)
+            return normalise_bullet_ids(ResumeDocumentJSON.model_validate(document.parsed_json))
         version = self.resumes.get_version(version_id)
         if not version or version.resume_document_id != document.id:
             raise ResourceNotFoundError("Version not found")
         receipt = getattr(version, "change_set", None)
         if isinstance(receipt, dict) and "grounded" in receipt:
             raise ResourceNotFoundError("Choose the original résumé or an editor version.")
-        resume = ResumeDocumentJSON.model_validate(version.parsed_json)
+        resume = normalise_bullet_ids(ResumeDocumentJSON.model_validate(version.parsed_json))
         # Original PDF text must not override edits in a saved version's model input.
         resume.raw_text = ""
         for entry in [*resume.experience, *resume.projects]:
@@ -310,6 +344,27 @@ class ResumeApplicationService:
         if not document:
             raise ResourceNotFoundError("Not found")
         return document
+
+
+def _check_editor_changes(base: ResumeDocumentJSON, changes: list[ChangeItem]) -> None:
+    """Size and shape limits for editor saves; the facts themselves are the person's own."""
+    if len(changes) > MAX_CHANGES:
+        raise InvalidOperationError("Change rejected: too many changes in one request")
+    bullet_ids = {bullet.id for bullet in all_bullets(base)}
+    for change in changes:
+        if change.type == "bullet_update":
+            text = (change.new_text or "").strip()
+            if change.bullet_id not in bullet_ids:
+                raise InvalidOperationError("Change rejected: unknown bullet")
+            if not text or len(text) > MAX_BULLET_CHARS or "\n" in text or "\r" in text:
+                raise InvalidOperationError("Change rejected: a bullet must be one line of reasonable length")
+        elif change.type == "summary_update":
+            if len(change.new_summary or "") > MAX_SUMMARY_CHARS:
+                raise InvalidOperationError("Change rejected: the summary is too long")
+        elif change.type == "skills_reorder":
+            skills = change.new_skills_order or []
+            if len(skills) > MAX_SKILLS or any(len(skill) > MAX_SKILL_CHARS for skill in skills):
+                raise InvalidOperationError("Change rejected: the skills list is too long")
 
 
 def _resume_list_item(document, evaluation=None, is_primary: bool = False) -> dict:

@@ -1,7 +1,7 @@
 """HTTP adapters for resume document workflows."""
 
 import logging
-from typing import Optional, Self
+from typing import Literal, Optional, Self
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -68,6 +68,10 @@ class RewriteRequest(BaseModel):
 class VersionRequest(BaseModel):
     parent_version_id: Optional[str] = None
     change_set: list[ChangeItem]
+    # "editor" = the person typed these edits themselves, so the facts are theirs to
+    # state and are recorded as user-authored. Omitted means text from a suggestion
+    # or any other client, which is verified against the stored résumé.
+    source: Literal["editor"] | None = None
 
 
 @router.post("/upload", status_code=201, response_model=ResumeUploadResponse)
@@ -174,6 +178,7 @@ def create_version(
             parent_version_id=body.parent_version_id,
             change_set=body.change_set,
             user_id=current_user_id,
+            user_authored=body.source == "editor",
         )
     except ApplicationError as exc:
         raise to_http_exception(exc) from exc

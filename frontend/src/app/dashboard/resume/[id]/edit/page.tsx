@@ -91,7 +91,12 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
     if (pendingChanges.length === 0) return versionId;
     const result = await createVersion.mutateAsync({
       resumeId: id,
-      body: { ...(versionId ? { parent_version_id: versionId } : {}), change_set: pendingChanges },
+      body: {
+        ...(versionId ? { parent_version_id: versionId } : {}),
+        change_set: pendingChanges,
+        // These edits are the person's own typing in the editor, so the server records them as user-authored.
+        source: 'editor',
+      },
     });
     setVersionId(result.version_id);
     setPendingChanges([]);

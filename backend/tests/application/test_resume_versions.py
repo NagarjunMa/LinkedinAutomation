@@ -132,3 +132,14 @@ async def test_a_model_that_returns_nothing_usable_is_a_retryable_service_error_
     with pytest.raises(ExternalServiceError):
         await workflow.service.rewrite(resume_document_id="doc-1", bullet_id="b1",
                                        target_role="Engineer", country="US", jd_context=None, user_id="owner")
+
+
+def test_every_model_and_save_path_sees_the_same_unique_bullet_ids(workflow):
+    duplicated = workflow.source.parsed_json
+    duplicated["experience"][0]["bullets"][1]["id"] = duplicated["experience"][0]["bullets"][0]["id"]
+    ids = [b.id for e in workflow.service._version_content(workflow.source, None).experience for b in e.bullets]
+    assert len(ids) == len(set(ids))
+    versioned = workflow.version.parsed_json
+    versioned["experience"][0]["bullets"][1]["id"] = versioned["experience"][0]["bullets"][0]["id"]
+    ids = [b.id for e in workflow.service._version_content(workflow.source, "v1").experience for b in e.bullets]
+    assert len(ids) == len(set(ids))
