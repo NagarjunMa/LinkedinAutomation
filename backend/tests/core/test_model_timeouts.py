@@ -63,7 +63,7 @@ async def test_a_timed_out_call_is_attempted_once(name):
 def test_the_evaluator_gets_more_time_and_output_room_than_the_default():
     # A long résumé gets one flag per bullet; truncating or timing out repeats forever.
     assert settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS > settings.OPENAI_REQUEST_TIMEOUT_SECONDS
-    assert settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS <= 120
+    assert settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS <= 180
     assert settings.OPENAI_MAX_TOKENS >= 8000
 
 

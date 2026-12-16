@@ -209,8 +209,8 @@ class Settings(BaseSettings):
     OPENAI_REQUEST_TIMEOUT_SECONDS: float = 60.0
     """Hard per-request ceiling for model calls (the SDK default is 600 seconds)"""
 
-    OPENAI_EVALUATOR_TIMEOUT_SECONDS: float = 90.0
-    """Ceiling for the résumé evaluator, which writes one flag per bullet (long output)"""
+    OPENAI_EVALUATOR_TIMEOUT_SECONDS: float = 150.0
+    """Ceiling for the résumé evaluator, which writes one flag per bullet (a 26-bullet résumé took about 60 s)"""
 
     OPENAI_TAILOR_TIMEOUT_SECONDS: float = 120.0
     """Ceiling for the tailoring plan, which rewrites many bullets in one reply (longest output)"""

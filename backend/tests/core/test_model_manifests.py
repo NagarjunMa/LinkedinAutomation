@@ -108,7 +108,7 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
     ).encode()).hexdigest()
     if custom:
         manifest = ModelManifest(**{**manifest.model_dump(), "model_snapshot": "test-snapshot", "pricing": None,
-                                    "parameters": {"temperature": 0.7}})
+                                    "parameters": {"reasoning_effort": "low"}})
     runtime = ModelRuntime(client_factory=lambda: client, manifests={name: manifest})
     with caplog.at_level(logging.INFO, logger="llm"):
         await fn(**args, runtime=runtime)
@@ -122,7 +122,7 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
         **extra,
     )
     client.with_options.assert_called_once_with(
-        max_retries=0, timeout={"evaluator": 90.0, "tailor": 120.0}.get(name, 60.0),
+        max_retries=0, timeout={"evaluator": 150.0, "tailor": 120.0}.get(name, 60.0),
     )
     for sentinel in ("PRIVATE-RESUME", "PRIVATE-JD", "PRIVATE-RESPONSE", system):
         assert sentinel not in caplog.text
@@ -140,7 +140,7 @@ def test_runtime_configuration_is_deeply_immutable():
     with pytest.raises(ValidationError):
         runtime.manifests["evaluator"].model_snapshot = "changed"
     with pytest.raises(ValidationError):
-        runtime.manifests["evaluator"].parameters.temperature = 1
+        runtime.manifests["evaluator"].parameters.reasoning_effort = "low"
 
 
 def test_dependency_construction_is_lazy(monkeypatch):
@@ -154,10 +154,8 @@ def test_dependency_construction_is_lazy(monkeypatch):
     assert get_jd_application_service(db=None, runtime=runtime).runtime is runtime
 
 
-@pytest.mark.parametrize("values", [{"temperature": float("nan")}, {"temperature": 3},
-                                    {"temperature": 0.2, "api_key": "private"},
-                                    {"temperature": 0.2, "reasoning_effort": "medium"},
-                                    {"reasoning_effort": "minimal"}])
+@pytest.mark.parametrize("values", [{"temperature": 0.2}, {"reasoning_effort": "minimal"},
+                                    {"reasoning_effort": "low", "api_key": "private"}])
 def test_parameters_reject_invalid_or_extra_configuration(values):
     with pytest.raises(ValidationError):
         ModelParameters(**values)
@@ -245,12 +243,12 @@ async def test_extractor_accepts_injected_client_and_manifest():
     ))
     fake_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
     fake_client.with_options = Mock(return_value=fake_client)
-    manifest = SimpleNamespace(model_snapshot="test-snapshot", parameters=ModelParameters(temperature=0.7))
+    manifest = SimpleNamespace(model_snapshot="test-snapshot", parameters=ModelParameters(reasoning_effort="low"))
     runtime = ModelRuntime(client_factory=lambda: fake_client, manifests={"extractor": manifest})
 
     result = await extract_jd_requirements("Private JD fixture", runtime=runtime)
 
     assert result is parsed
     assert parse.await_args.kwargs["model"] == "test-snapshot"
-    assert parse.await_args.kwargs["temperature"] == 0.7
-    assert "reasoning_effort" not in parse.await_args.kwargs
+    assert parse.await_args.kwargs["reasoning_effort"] == "low"
+    assert "temperature" not in parse.await_args.kwargs
