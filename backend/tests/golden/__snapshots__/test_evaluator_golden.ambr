@@ -1,0 +1,101 @@
+# serializer version: 1
+# name: test_evaluator_snapshot[ds_in_mid.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 5,
+      'warning': 0,
+    }),
+    'overall_score_band': 80,
+  })
+# ---
+# name: test_evaluator_snapshot[ds_us_mid.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 5,
+      'warning': 0,
+    }),
+    'overall_score_band': 80,
+  })
+# ---
+# name: test_evaluator_snapshot[pm_in_senior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 4,
+      'warning': 1,
+    }),
+    'overall_score_band': 70,
+  })
+# ---
+# name: test_evaluator_snapshot[pm_us_senior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 4,
+      'info': 0,
+      'warning': 1,
+    }),
+    'overall_score_band': 40,
+  })
+# ---
+# name: test_evaluator_snapshot[simple.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 2,
+      'warning': 0,
+    }),
+    'overall_score_band': 80,
+  })
+# ---
+# name: test_evaluator_snapshot[swe_in_junior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 2,
+      'info': 0,
+      'warning': 0,
+    }),
+    'overall_score_band': 40,
+  })
+# ---
+# name: test_evaluator_snapshot[swe_in_senior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 5,
+      'warning': 0,
+    }),
+    'overall_score_band': 90,
+  })
+# ---
+# name: test_evaluator_snapshot[swe_us_junior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 3,
+      'info': 0,
+      'warning': 0,
+    }),
+    'overall_score_band': 40,
+  })
+# ---
+# name: test_evaluator_snapshot[swe_us_senior.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 0,
+      'info': 5,
+      'warning': 0,
+    }),
+    'overall_score_band': 90,
+  })
+# ---
+# name: test_evaluator_snapshot[with_table.pdf]
+  dict({
+    'flag_count_by_severity': dict({
+      'critical': 2,
+      'info': 0,
+      'warning': 0,
+    }),
+    'overall_score_band': 40,
+  })
+# ---
