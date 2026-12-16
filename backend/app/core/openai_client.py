@@ -30,18 +30,10 @@ ReasoningEffort = Literal["none", "low", "medium", "high", "xhigh", "max"]
 
 
 class ModelParameters(BaseModel):
-    """Sampling or reasoning settings for one call; only the set values are sent."""
+    """Request settings for one call. These models reject sampling parameters such as temperature."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
-    temperature: float | None = Field(default=None, ge=0, le=2, allow_inf_nan=False)
     reasoning_effort: ReasoningEffort | None = None
-
-    @model_validator(mode="after")
-    def sampling_is_not_mixed_with_reasoning(self) -> "ModelParameters":
-        # OpenAI's reasoning models reject sampling parameters unless effort is "none".
-        if self.temperature is not None and self.reasoning_effort not in (None, "none"):
-            raise ValueError("temperature cannot be combined with a reasoning effort")
-        return self
 
     def request_options(self) -> dict[str, object]:
         """Keyword arguments for a Chat Completions request."""

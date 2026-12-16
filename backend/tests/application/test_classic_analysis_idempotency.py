@@ -101,3 +101,135 @@ async def test_failed_analysis_is_refunded_and_the_retry_is_charged_once(analysi
     await run()
     assert get_balance(db_session, test_user_id) == 2
     assert _saved(db_session) == 1
+
+
+async def test_no_database_transaction_is_held_while_the_model_works(analysis, db_session):
+    run, provider = analysis
+    succeed, held = provider.side_effect, []
+
+    def observed(*args):
+        held.append(db_session.in_transaction())
+        return succeed(*args)
+
+    provider.side_effect = observed
+    await run()
+
+    assert held == [False]
+
+
+async def test_an_interrupted_analysis_blocks_an_immediate_repeat_then_resumes_on_its_debit(
+    analysis, db_session, test_user_id, monkeypatch,
+):
+    from datetime import datetime, timedelta, timezone
+    from app.application.errors import ResourceBusyError
+    from app.models.credit_ledger import CreditLedger
+
+    run, provider = analysis
+    succeed = provider.side_effect
+    # A process that dies mid-analysis never settles: the debit stays, marked with its reservation.
+    monkeypatch.setattr(JDTailoringApplicationService, "_settle_analysis_failure", staticmethod(lambda *_: None))
+    provider.side_effect = ConnectionError("process died")
+    with pytest.raises(ConnectionError):
+        await run()
+    assert get_balance(db_session, test_user_id) == 2
+
+    # The same request right away is treated as still running: no second model call, no second charge.
+    provider.side_effect = succeed
+    with pytest.raises(ResourceBusyError):
+        await run()
+    assert provider.await_count == 1
+    assert get_balance(db_session, test_user_id) == 2
+
+    # Once the running window has passed, the repeat finishes the job on the debit already taken.
+    db_session.rollback()
+    entry = db_session.scalar(select(CreditLedger).where(CreditLedger.external_ref.is_not(None)))
+    entry.created_at = datetime.now(timezone.utc) - timedelta(hours=1)
+    db_session.commit()
+    result = await run()
+    assert result["diff_plan"] == {"match_score": 75}
+    assert get_balance(db_session, test_user_id) == 2
+    assert _saved(db_session) == 1
+
+
+async def test_an_overtaken_attempt_cannot_refund_the_charge_of_the_one_that_finishes(
+    analysis, db_session, test_user_id, monkeypatch,
+):
+    """A slow first attempt outlives its running window; a second resumes on the debit and succeeds."""
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy.orm import Session
+    from app.models.credit_ledger import CreditLedger
+
+    run, provider = analysis
+    succeed = provider.side_effect
+    bind = db_session.get_bind()
+    second_running, first_failed = asyncio.Event(), asyncio.Event()
+    other_session = Session(bind)
+    other = JDTailoringApplicationService(other_session)
+    state = {}
+
+    async def second_model_call(*args):
+        second_running.set()
+        await first_failed.wait()
+        return succeed(*args)
+
+    monkeypatch.setattr(other, "_analyze_document", second_model_call)
+
+    async def first_model_call(*_):
+        with Session(bind) as clock:  # the running window passes while the first attempt is still working
+            entry = clock.scalar(select(CreditLedger).where(CreditLedger.external_ref.is_not(None)))
+            entry.created_at = datetime.now(timezone.utc) - timedelta(hours=1)
+            clock.commit()
+        state["second"] = asyncio.create_task(
+            other.analyze(resume_document_id="doc", jd_text=JD, user_id=test_user_id))
+        await second_running.wait()
+        raise ConnectionError("first attempt failed late")
+
+    provider.side_effect = first_model_call
+    try:
+        with pytest.raises(ConnectionError):
+            await run()
+        first_failed.set()
+        result = await state["second"]
+    finally:
+        other_session.close()
+
+    assert result["diff_plan"] == {"match_score": 75}
+    db_session.rollback()
+    assert _saved(db_session) == 1
+    assert get_balance(db_session, test_user_id) == 2  # one charge stands for the one saved result
+
+
+def test_the_running_window_covers_every_retry_of_both_model_calls():
+    from datetime import datetime, timedelta, timezone
+    from app.application.jd_service import _analysis_in_flight
+    from app.core.config import settings
+
+    slowest = 3 * (settings.OPENAI_REQUEST_TIMEOUT_SECONDS + settings.OPENAI_TAILOR_TIMEOUT_SECONDS)
+    now = datetime.now(timezone.utc)
+    assert _analysis_in_flight(now - timedelta(seconds=slowest))
+    assert _analysis_in_flight((now - timedelta(seconds=slowest)).replace(tzinfo=None))  # SQLite stores naive UTC
+    assert not _analysis_in_flight(now - timedelta(seconds=slowest + 120))
+    assert not _analysis_in_flight(None)
+
+
+async def test_an_attempt_cannot_outlive_its_running_window(analysis, db_session, test_user_id, monkeypatch):
+    """Otherwise a later attempt could take over the debit while this one still saves a result."""
+    import asyncio
+    from app.application.errors import ExternalServiceError
+    from app.core.config import settings
+
+    run, provider = analysis
+    monkeypatch.setattr(settings, "OPENAI_REQUEST_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(settings, "OPENAI_TAILOR_TIMEOUT_SECONDS", 0.01)
+
+    async def never_finishes(*_):
+        await asyncio.sleep(30)
+
+    provider.side_effect = never_finishes
+    with pytest.raises(ExternalServiceError):
+        await run()
+
+    db_session.rollback()
+    assert get_balance(db_session, test_user_id) == 4  # refunded
+    assert _saved(db_session) == 0

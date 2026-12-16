@@ -79,7 +79,7 @@ The existing JSON-object and schema-parse modes are intentionally preserved.
   default 60). The SDK default is 600 seconds. A timed-out call is not retried:
   the application budget is one attempt for a timeout, so a stalled provider holds
   a request for at most about one minute. The evaluator writes one flag per bullet,
-  so it gets `OPENAI_EVALUATOR_TIMEOUT_SECONDS` (90), and the tailoring plan rewrites
+  so it gets `OPENAI_EVALUATOR_TIMEOUT_SECONDS` (150), and the tailoring plan rewrites
   many bullets in one reply, so it gets `OPENAI_TAILOR_TIMEOUT_SECONDS` (120). These limits and the 8000-token
   cap are estimates, not measurements of real résumés: check real latency and
   `finish_reason` after release and tune them.
@@ -205,9 +205,8 @@ Known departures, accepted for now:
   sentence exactly" to the extractor prompt, rerun the verbatim check, and switch only if
   it reaches about 98%. Deferred until the application has real-resume usage and feedback.
 - Revisit every model choice with real resumes and user feedback after launch.
-- A job analysis holds one database connection and the per-account analysis lock for the
-  extractor (up to 60 s) plus the tailoring plan (up to 120 s). Acceptable at preview
-  scale; revisit with real traffic.
+- Two different job analyses from one account can now run at the same time (each is
+  charged); before, the second was refused while the first ran. Revisit if this is abused.
 - Reasoning effort: `low` may shorten waits (tailoring is three times slower than on 4o).
   Untested.
 - Career coach: the failed reply in the first check came from a made-up request without the
@@ -237,7 +236,7 @@ Flags are critical/warning/info.
 Terra scores most resumes one or two bands lower than 4o and marks as warnings many bullets
 4o called strong. The three strongest resumes are the same on both models; among the weakest,
 `pm_in_senior` and `swe_in_junior` trade places. This run took about 36 seconds per evaluation,
-against 14-25 seconds in the earlier comparison runs; the evaluator timeout is 90 seconds.
+against 14-25 seconds in the earlier comparison runs; the evaluator timeout was 90 seconds at the time and is now 150 (see below).
 
 ### Live check of the shipped configuration (2026-12-16)
 
@@ -245,3 +244,29 @@ One real call per function with the final request shape: rewriter 6.5 s, extract
 tailoring plan on Luna 29.3 s, tailoring options 15.6 s, grounded wording 4.4 s, all valid.
 Career coach through its adapter with the application's request shape: 9 of 9 valid replies,
 each copying the plan exactly, 2.6-3.5 s.
+
+### Long resume timing (2026-12-16)
+
+A synthetic 26-bullet resume, two runs each with the shipped configuration: the evaluator
+took 59 and 62 seconds (26 flags each); the tailoring plan on Luna took 26 and 36 seconds.
+The evaluator timeout was raised from 90 to 150 seconds as a result. Luna reported its own
+model name, so cost is recorded for tailoring too.
+
+### No database transaction during model calls
+
+A job analysis used to keep its request transaction, and a per-account lock, open while the
+extractor and the tailoring plan ran. With these models that is up to three minutes, long
+enough for a database host to drop an idle connection. `_paid_analysis` in
+`backend/app/application/jd_service.py` now ends the transaction once the credits are
+reserved and opens a new one to save the result.
+
+- The committed debit row carries the reservation for the résumé and job text. While it is
+  younger than three attempts of both model calls plus a minute (10 minutes with the default
+  timeouts) and no analysis is saved, the same request is refused as already running: no
+  second model call, no second charge.
+- An attempt that died without settling is resumed on its existing debit after that window.
+  The resuming attempt becomes the owner of the debit: an older attempt that fails later
+  cannot refund it.
+- One attempt is cut off at its budget (three attempts of both model calls, 9 minutes with
+  the default timeouts) and refunded, so it is over before another may resume on its debit.
+- A failed attempt is still refunded and its reservation cleared, so a retry can start at once.

@@ -22,6 +22,7 @@ from app.application.evidence_service import EvidenceService
 from app.application.grounded_tailor import GroundedTailorPreview, plan_grounded_bullets, wording_options
 from app.application.lineage_service import LineageService
 from app.application.resume_service import ResumeApplicationService
+from app.core.config import settings
 from app.core.openai_client import ModelRuntime, get_model_runtime
 from app.models.credit_ledger import CreditLedger
 from app.models.jd_evaluation import JDEvaluation
@@ -141,19 +142,19 @@ class JDTailoringApplicationService:
         """
         document_id = document.id
         if validate_credit_transaction(self.session) == "postgresql":
-            # Serialize paid analyses for this account without blocking other account operations
-            # or waiting on a synchronous database lock during the asynchronous provider call.
+            # Serialize the short reservation step for this account without blocking other
+            # account operations. The lock ends with this transaction, before the provider call.
             key = func.hashtextextended("grounded-analysis:" + user_id, 0)
             if not self.session.scalar(select(func.pg_try_advisory_xact_lock(key))):
                 raise ResourceBusyError("Analysis already in progress")
         existing = self._matching_analysis(document_id, jd_text, user_id)
         if existing:
             return existing
-        # Keep the advisory lock in the outer transaction while the short billing
-        # transaction reserves credits. A process restart reuses the same debit.
+        # The debit row carries the reservation: while it is recent and no analysis is saved,
+        # the same request is treated as running. An interrupted attempt is resumed on its debit.
         reservation = str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(["grounded-analysis", user_id, document_id, jd_text])))
         bind = self.session.get_bind()
-        debit_id = None
+        debit_id = started = None
         try:
             with Session(bind) as billing:
                 entry = billing.scalar(select(CreditLedger).where(CreditLedger.external_ref == reservation))
@@ -167,9 +168,31 @@ class JDTailoringApplicationService:
                     entry.external_ref = reservation
                     debit_id = entry.id
                     billing.commit()
+                elif _analysis_in_flight(entry.created_at):
+                    if billing.get(JDEvaluation, reservation):
+                        return reservation  # it finished between our lookup and this one
+                    raise ResourceBusyError("Analysis already in progress")
                 else:
+                    entry.created_at = datetime.now(timezone.utc)
+                    billing.commit()
                     debit_id = entry.id
-            row = await self._analyze_document(document, jd_text, user_id)
+                # The stored start time identifies this attempt: a later attempt that resumes
+                # on the same debit changes it, and only the current owner may refund.
+                started = entry.created_at
+            # Model calls can take minutes. End the request transaction first, so no database
+            # connection or lock is held while they run; the résumé stays usable once detached.
+            _ = document.parsed_json
+            if document in self.session:
+                self.session.expunge(document)
+            self.session.rollback()
+            try:
+                # Bounded by the same budget the running window is built from, so this attempt
+                # is over before another one may resume on its debit.
+                row = await asyncio.wait_for(
+                    self._analyze_document(document, jd_text, user_id), timeout=_analysis_budget(),
+                )
+            except TimeoutError as exc:
+                raise ExternalServiceError("Analysis took too long. Try again.") from exc
             if not self.session.scalar(select(ResumeDocument.id).where(
                 ResumeDocument.id == document_id, ResumeDocument.user_id == user_id,
                 ResumeDocument.storage_status == "ready",
@@ -187,7 +210,7 @@ class JDTailoringApplicationService:
                 self.session.rollback()
                 # A failed flush or ambiguous commit may have released our lock.
                 # Settle on a fresh connection after any competing retry finishes.
-                await asyncio.to_thread(self._settle_analysis_failure, bind, user_id, reservation, debit_id)
+                await asyncio.to_thread(self._settle_analysis_failure, bind, user_id, reservation, debit_id, started)
             except Exception as exc:
                 logger.critical("Grounded analysis credit needs reconciliation: %s", debit_id, exc_info=False)
                 raise CreditReconciliationError("Credit settlement unavailable") from exc
@@ -195,7 +218,7 @@ class JDTailoringApplicationService:
         return reservation
 
     @staticmethod
-    def _settle_analysis_failure(bind, user_id: str, reservation: str, debit_id: str) -> None:
+    def _settle_analysis_failure(bind, user_id: str, reservation: str, debit_id: str, started: datetime | None) -> None:
         with Session(bind) as billing:
             if validate_credit_transaction(billing) == "postgresql":
                 billing.execute(select(func.pg_advisory_xact_lock(
@@ -204,6 +227,9 @@ class JDTailoringApplicationService:
             entry = billing.get(CreditLedger, debit_id)
             if entry is None or entry.external_ref != reservation or billing.get(JDEvaluation, reservation):
                 return
+            # No start time means our own new debit, whose commit was never acknowledged.
+            if started is not None and entry.created_at != started:
+                return  # another attempt resumed on this debit and now owns its outcome
             refund(billing, user_id, amount=2, reason="tailor")
             entry.external_ref = None
             billing.commit()
@@ -477,6 +503,20 @@ class JDTailoringApplicationService:
         if not evaluation:
             raise ResourceNotFoundError("JD evaluation not found")
         return evaluation
+
+
+def _analysis_budget() -> float:
+    """Longest one analysis may run: retry_model_call allows three attempts of each model call."""
+    return 3 * (settings.OPENAI_REQUEST_TIMEOUT_SECONDS + settings.OPENAI_TAILOR_TIMEOUT_SECONDS)
+
+
+def _analysis_in_flight(started: datetime | None) -> bool:
+    """Whether a reserved analysis can still be running: its full budget plus a minute to settle."""
+    if started is None:
+        return False
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - started).total_seconds() < _analysis_budget() + 60
 
 
 def resolve_template(country_hint: str, role_category: str) -> str:

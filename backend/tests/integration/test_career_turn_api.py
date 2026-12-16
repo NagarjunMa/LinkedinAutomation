@@ -333,7 +333,8 @@ def test_provider_configuration_uses_the_real_adapter_with_mock_http(api, monkey
         assert str(request.url) == "https://api.openai.com/v1/responses"
         assert wire["store"] is False
         assert identities["owner"] not in json.dumps(wire)
-        assert wire["model"] == "gpt-4o-2024-08-06"
+        assert wire["model"] == "gpt-6.1-terra"
+        assert wire["reasoning"] == {"effort": "medium"} and "temperature" not in wire
         requests.append(wire)
         context = json.loads(wire["input"][0]["content"])
         assert context["recent_messages"] == [{"role": "user", "content": content}]
