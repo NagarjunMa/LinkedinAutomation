@@ -12,7 +12,7 @@ generation or factual-grounding policy.
 | tailor | DiffPlan.v1 (SDK structured parse) | 0.3 |
 | tailor_options | BulletDiff.v1 (SDK structured parse) | 0.4 |
 
-All use the unchanged `gpt-4o-2024-08-06` snapshot. Prompt versions: evaluator `2`, rewriter `3`,
+All use the unchanged `gpt-4o-2024-08-06` snapshot. Prompt versions: evaluator `3`, rewriter `3`,
 all others `1`.
 Each immutable manifest records provider, model snapshot, prompt name/version,
 template hash, schema version, temperature and exact-snapshot pricing metadata.
@@ -99,3 +99,29 @@ The existing JSON-object and schema-parse modes are intentionally preserved.
   <https://developers.openai.com/api/docs/deprecations> and plan the replacement
   (model, pricing and golden-suite review per "Maintaining versions") before then.
   The snapshot has not been swapped here.
+
+## Evaluator prompt version 3 (2026-12)
+
+The evaluator now reads a resume as a recruiter screening against the role and as the
+hiring manager for it, on a documented 0-100 scale. Design and sources:
+`docs/superpowers/specs/2026-12-16-evaluator-recruiter-hiring-manager-prompt-design.md`.
+
+- Inputs: seniority, location and up to 6,000 characters of the target's saved job
+  description are sent when the evaluation uses a saved target. A typed role sends none;
+  the model then infers a level only to choose the bar and does not score level match.
+- Prompt: hiring-manager criteria (own contribution, scale, mechanism, trajectory), a
+  level-aware bar, score bands with the readiness label on band edges ("ready" at 75 or
+  above), one category per weakness, and guards against scoring prestige, length or
+  employment gaps and against commenting on protected characteristics. The "7-second
+  scan" and "keyword density" rules were removed as unsupported.
+- Untrusted text: resume JSON, raw text and the job description are wrapped in
+  `<resume_json>`, `<raw_text>` and `<job_description>` tags and the prompt treats their
+  content as data. Those tag strings are removed from the text itself, and the role,
+  seniority and location are collapsed to one line.
+- Unchanged: the response contract (`EvaluationReport.v2`), model snapshot, temperature,
+  credit charge and refund path.
+- Scores on the same resume differ from version 2. Stored evaluations keep their scores.
+
+### Golden result
+
+Pending the paid golden run (Task 6 of the implementation plan).
