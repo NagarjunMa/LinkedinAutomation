@@ -26,15 +26,15 @@
       'info': 4,
       'warning': 1,
     }),
-    'overall_score_band': 70,
+    'overall_score_band': 60,
   })
 # ---
 # name: test_evaluator_snapshot[pm_us_senior.pdf]
   dict({
     'flag_count_by_severity': dict({
-      'critical': 4,
+      'critical': 5,
       'info': 0,
-      'warning': 1,
+      'warning': 0,
     }),
     'overall_score_band': 40,
   })
@@ -43,8 +43,8 @@
   dict({
     'flag_count_by_severity': dict({
       'critical': 0,
-      'info': 2,
-      'warning': 0,
+      'info': 1,
+      'warning': 1,
     }),
     'overall_score_band': 80,
   })
