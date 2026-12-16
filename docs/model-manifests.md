@@ -4,18 +4,18 @@ PRI-13 centralizes the five existing OpenAI call configurations in
 `backend/app/core/openai_client.py`. This is a compatibility refactor, not a new
 generation or factual-grounding policy.
 
-| Call | Response contract | Temperature |
-| --- | --- | --- |
-| evaluator | EvaluationReport.v2 (SDK structured parse) | 0.2 |
-| rewriter | RewriteResult.v2 (SDK structured parse) | 0.4 |
-| extractor | JDExtraction.v1 (SDK structured parse) | 0.1 |
-| tailor | DiffPlan.v1 (SDK structured parse) | 0.3 |
-| tailor_options | BulletDiff.v1 (SDK structured parse) | 0.4 |
+| Call | Response contract | Model | Reasoning effort |
+| --- | --- | --- | --- |
+| evaluator | EvaluationReport.v2 (SDK structured parse) | `gpt-6.1-terra` | medium |
+| rewriter | RewriteResult.v2 (SDK structured parse) | `gpt-6.1-terra` | medium |
+| extractor | JDExtraction.v1 (SDK structured parse) | `gpt-6.1-terra` | medium |
+| tailor | DiffPlan.v1 (SDK structured parse) | `gpt-6-luna` | medium |
+| tailor_options | BulletDiff.v1 (SDK structured parse) | `gpt-6.1-terra` | medium |
 
-All use the unchanged `gpt-4o-2024-08-06` snapshot. Prompt versions: evaluator `3`, rewriter `3`,
-all others `1`.
-Each immutable manifest records provider, model snapshot, prompt name/version,
-template hash, schema version, temperature and exact-snapshot pricing metadata.
+Prompt versions: evaluator `3`, rewriter `3`, all others `1`. See "Model swap (2026-12)"
+below for why these models were chosen.
+Each immutable manifest records provider, model ID, prompt name/version,
+template hash, schema version, request parameters and exact-model pricing metadata.
 Schema versions label
 the existing response contracts; they do not introduce new API fields.
 
@@ -79,12 +79,13 @@ The existing JSON-object and schema-parse modes are intentionally preserved.
   default 60). The SDK default is 600 seconds. A timed-out call is not retried:
   the application budget is one attempt for a timeout, so a stalled provider holds
   a request for at most about one minute. The evaluator writes one flag per bullet,
-  so it gets `OPENAI_EVALUATOR_TIMEOUT_SECONDS` (90). Both limits and the 8000-token
+  so it gets `OPENAI_EVALUATOR_TIMEOUT_SECONDS` (90), and the tailoring plan rewrites
+  many bullets in one reply, so it gets `OPENAI_TAILOR_TIMEOUT_SECONDS` (120). These limits and the 8000-token
   cap are estimates, not measurements of real résumés: check real latency and
   `finish_reason` after release and tune them.
-- Evaluator and rewriter now use schema-enforced `beta.chat.completions.parse`
+- Evaluator and rewriter now use schema-enforced `chat.completions.parse`
   (as the extractor and tailor already did) with `store=False` and an output cap
-  (`OPENAI_MAX_TOKENS`, default 8000, for the evaluator; 1000 tokens for one rewritten bullet).
+  (`OPENAI_MAX_TOKENS`, default 8000, for the evaluator; 2000 tokens for one rewritten bullet).
   Refusals, truncation and an empty parse raise `ModelOutputError`, which the
   application reports as a retryable 503; paid operations refund the credit. The
   error text never includes provider output.
@@ -98,7 +99,7 @@ The existing JSON-object and schema-parse modes are intentionally preserved.
   page itself could not be opened, so confirm the date at
   <https://developers.openai.com/api/docs/deprecations> and plan the replacement
   (model, pricing and golden-suite review per "Maintaining versions") before then.
-  The snapshot has not been swapped here.
+  The snapshot has not been swapped here. (Superseded: see "Model swap (2026-12)".)
 
 ## Evaluator prompt version 3 (2026-12)
 
@@ -145,3 +146,102 @@ Seven of ten snapshots are identical. `pm_in_senior` dropped one band, and two r
 one flag move up a severity level. Strong and weak resumes kept their order. With one run
 per version, a single-band or single-flag change is within what repeated runs could produce,
 so this shows no large shift on this model; it does not measure the new criteria.
+
+## Model swap (2026-12)
+
+OpenAI's deprecations page lists `gpt-4o-2024-08-06` for shutdown on 2027-01-14 (read
+2026-12-16). Every call moved off it. Owner decisions, 2026-12-16:
+
+- `gpt-6.1-terra` for the evaluator, rewriter, extractor, tailoring options, the grounded
+  wording pick and the career coach (which takes its model from the evaluator manifest).
+- `gpt-6-luna` for the tailoring plan only.
+- Tailoring plan timeout 120 seconds.
+- The career coach no longer requires a dated model name.
+
+### Evidence (synthetic fixtures, real OpenAI calls, 2026-12-14 to 2026-12-16)
+
+| Check | Result |
+| --- | --- |
+| Evaluator, 10 resumes, prompt version 3 | Terra and Sol within about 4 points of each other on most resumes; Luna 10-15 points lower on mid-level resumes; 4o about 10 higher and coarse (every score ended in 5) |
+| Evaluator stability, 3 resumes x 5 runs | Terra and Luna: same readiness label on every run; score range up to 13 points on the weakest resume |
+| Extractor, 20 postings | Quotes copied verbatim: 4o 208/208, Terra 235/240, Luna 139/218 |
+| Rewriter, 8 bullets on Terra | 8/8 valid, none rejected by the truth check, 143-386 output tokens |
+| Tailoring plan, 3 pairs | Terra 2/3 (one 60 s timeout, median 46 s); Luna 6/6 (median 27 s); Sol 6/6 (median 34 s); 4o 6/6 (median 9 s) |
+| Tailoring options, 3 bullets on Terra | 3/3, median 14 s |
+| Grounded wording, 5 runs on Terra | 5/5 inside 8 s, 54-62 output tokens |
+| Career coach turn, 5 runs on Terra | 5/5 inside 8 s (max 6.3 s); 1 reply failed validation with a made-up context, cause not established |
+
+No human rated any output: these checks show the calls work and how models compare with each
+other, not that any score is correct. The test resumes have five bullets; real resumes will
+take longer on every call.
+
+### How the calls follow OpenAI's current guidance (docs read 2026-12-16)
+
+- No `temperature`: these models reject sampling parameters unless reasoning effort is
+  `none`, and the guidance is to omit them. Each manifest states `reasoning_effort`
+  (`medium`, the documented default and the setting every check above ran at).
+- `chat.completions.parse` replaces the `beta.` alias, which the SDK moved out of beta.
+- `max_completion_tokens` counts reasoning tokens as well as visible output, so the
+  rewriter cap is 2000 and the grounded wording cap is 512.
+- Neither model publishes a dated snapshot: the model ID is the only pinnable name, and
+  OpenAI can update it. The golden suite is the check for a silent change. The career coach
+  still rejects a reply that reports any other model name.
+- `store=False` stays explicit on every call.
+- The career coach's Responses request states the same effort (`reasoning: {effort}`),
+  taken from the evaluator manifest, and sends no sampling parameter.
+
+Known departures, accepted for now:
+
+- OpenAI recommends the Responses API for new projects. The five manifest calls stay on
+  Chat Completions, which remains supported; only the career coach uses Responses.
+- OpenAI recommends Structured Outputs over JSON mode. The grounded wording pick still uses
+  JSON mode; its reply is validated in code against two fixed wordings.
+- `safety_identifier` is recommended per user. Only the career coach sends one.
+
+### Pending
+
+- Extractor on Luna: Luna paraphrased a third of its quotes, and `target_jd_mapping.py`
+  drops a requirement whose quote is not an exact substring of the posting. Add "copy the
+  sentence exactly" to the extractor prompt, rerun the verbatim check, and switch only if
+  it reaches about 98%. Deferred until the application has real-resume usage and feedback.
+- Revisit every model choice with real resumes and user feedback after launch.
+- A job analysis holds one database connection and the per-account analysis lock for the
+  extractor (up to 60 s) plus the tailoring plan (up to 120 s). Acceptable at preview
+  scale; revisit with real traffic.
+- Reasoning effort: `low` may shorten waits (tailoring is three times slower than on 4o).
+  Untested.
+- Career coach: the failed reply in the first check came from a made-up request without the
+  application's plan; with the real request shape 9 of 9 replies were valid (see the live
+  check below). Not yet exercised through a full interview session with stored sources.
+- A rated set of real resumes (owner consent, never in Git) to judge accuracy.
+
+### Golden result on Terra
+
+Ten synthetic resumes, evaluator prompt version 3, one run each: `gpt-4o-2024-08-06` at
+temperature 0.2 against `gpt-6.1-terra` at reasoning effort medium, both on 2026-12-16.
+Flags are critical/warning/info.
+
+| Resume | Band, 4o | Band, Terra | Flags, 4o | Flags, Terra |
+| --- | --- | --- | --- | --- |
+| ds_in_mid | 80 | 60 | 0/0/5 | 0/4/1 |
+| ds_us_mid | 80 | 60 | 0/0/5 | 1/3/1 |
+| pm_in_senior | 60 | 40 | 0/1/4 | 1/3/1 |
+| pm_us_senior | 40 | 30 | 5/0/0 | 4/1/0 |
+| simple | 80 | 60 | 0/1/1 | 0/2/0 |
+| swe_in_junior | 40 | 50 | 2/0/0 | 1/1/0 |
+| swe_in_senior | 90 | 80 | 0/0/5 | 0/3/2 |
+| swe_us_junior | 40 | 40 | 3/0/0 | 2/1/0 |
+| swe_us_senior | 90 | 80 | 0/0/5 | 0/4/1 |
+| with_table | 40 | 40 | 2/0/0 | 2/0/0 |
+
+Terra scores most resumes one or two bands lower than 4o and marks as warnings many bullets
+4o called strong. The three strongest resumes are the same on both models; among the weakest,
+`pm_in_senior` and `swe_in_junior` trade places. This run took about 36 seconds per evaluation,
+against 14-25 seconds in the earlier comparison runs; the evaluator timeout is 90 seconds.
+
+### Live check of the shipped configuration (2026-12-16)
+
+One real call per function with the final request shape: rewriter 6.5 s, extractor 13.2 s,
+tailoring plan on Luna 29.3 s, tailoring options 15.6 s, grounded wording 4.4 s, all valid.
+Career coach through its adapter with the application's request shape: 9 of 9 valid replies,
+each copying the plan exactly, 2.6-3.5 s.

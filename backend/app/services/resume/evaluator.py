@@ -175,13 +175,13 @@ async def evaluate_resume(
     async with measure("evaluator", manifest=manifest):
         client = runtime.single_attempt_client(timeout=settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS)
         resp, report = await parse_structured(
-            client.beta.chat.completions.parse, EvaluationReport,
+            client.chat.completions.parse, EvaluationReport,
             model=manifest.model_snapshot,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_msg},
             ],
-            temperature=manifest.parameters.temperature,
+            **manifest.parameters.request_options(),
             max_completion_tokens=settings.OPENAI_MAX_TOKENS,
         )
         log_cost("evaluator", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))

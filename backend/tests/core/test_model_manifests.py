@@ -99,10 +99,10 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
         "evaluator": "EvaluationReport.v2", "rewriter": "RewriteResult.v2",
         "extractor": "JDExtraction.v1", "tailor": "DiffPlan.v1", "tailor_options": "BulletDiff.v1",
     }[name]
-    assert manifest.model_snapshot == "gpt-4o-2024-08-06"
-    assert manifest.parameters.temperature == {
-        "evaluator": 0.2, "rewriter": 0.4, "extractor": 0.1, "tailor": 0.3, "tailor_options": 0.4,
-    }[name]
+    assert manifest.model_snapshot == ("gpt-6-luna" if name == "tailor" else "gpt-6.1-terra")
+    assert manifest.pricing.model_snapshot == manifest.model_snapshot
+    # These models reject sampling parameters; each call states its reasoning effort instead.
+    assert manifest.parameters.request_options() == {"reasoning_effort": "medium"}
     assert manifest.prompt_hash == hashlib.sha256(json.dumps(
         [system, template], ensure_ascii=False, separators=(",", ":"),
     ).encode()).hexdigest()
@@ -114,15 +114,15 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
         await fn(**args, runtime=runtime)
     # Evaluator and rewriter are schema-enforced, provider-unstored and output-capped.
     extra = {"evaluator": {"store": False, "max_completion_tokens": 8000},
-             "rewriter": {"store": False, "max_completion_tokens": 1000}}.get(name, {})
+             "rewriter": {"store": False, "max_completion_tokens": 2000}}.get(name, {})
     call.assert_awaited_once_with(
-        model=manifest.model_snapshot, temperature=manifest.parameters.temperature,
+        model=manifest.model_snapshot, **manifest.parameters.request_options(),
         response_format=output_format,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         **extra,
     )
     client.with_options.assert_called_once_with(
-        max_retries=0, timeout=90.0 if name == "evaluator" else 60.0,
+        max_retries=0, timeout={"evaluator": 90.0, "tailor": 120.0}.get(name, 60.0),
     )
     for sentinel in ("PRIVATE-RESUME", "PRIVATE-JD", "PRIVATE-RESPONSE", system):
         assert sentinel not in caplog.text
@@ -155,7 +155,9 @@ def test_dependency_construction_is_lazy(monkeypatch):
 
 
 @pytest.mark.parametrize("values", [{"temperature": float("nan")}, {"temperature": 3},
-                                    {"temperature": 0.2, "api_key": "private"}])
+                                    {"temperature": 0.2, "api_key": "private"},
+                                    {"temperature": 0.2, "reasoning_effort": "medium"},
+                                    {"reasoning_effort": "minimal"}])
 def test_parameters_reject_invalid_or_extra_configuration(values):
     with pytest.raises(ValidationError):
         ModelParameters(**values)
@@ -241,11 +243,9 @@ async def test_extractor_accepts_injected_client_and_manifest():
     parse = AsyncMock(return_value=SimpleNamespace(
         choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed))], usage=None,
     ))
-    fake_client = SimpleNamespace(beta=SimpleNamespace(
-        chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)),
-    ))
+    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
     fake_client.with_options = Mock(return_value=fake_client)
-    manifest = SimpleNamespace(model_snapshot="test-snapshot", parameters=SimpleNamespace(temperature=0.7))
+    manifest = SimpleNamespace(model_snapshot="test-snapshot", parameters=ModelParameters(temperature=0.7))
     runtime = ModelRuntime(client_factory=lambda: fake_client, manifests={"extractor": manifest})
 
     result = await extract_jd_requirements("Private JD fixture", runtime=runtime)
@@ -253,3 +253,4 @@ async def test_extractor_accepts_injected_client_and_manifest():
     assert result is parsed
     assert parse.await_args.kwargs["model"] == "test-snapshot"
     assert parse.await_args.kwargs["temperature"] == 0.7
+    assert "reasoning_effort" not in parse.await_args.kwargs

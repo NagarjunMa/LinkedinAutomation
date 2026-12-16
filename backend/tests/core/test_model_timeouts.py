@@ -75,7 +75,21 @@ async def test_the_evaluator_requests_its_own_timeout():
     fn, args, *_, result = case("evaluator")
     parse = AsyncMock(return_value=result)
     chat = SimpleNamespace(completions=SimpleNamespace(parse=parse))
-    client = SimpleNamespace(beta=SimpleNamespace(chat=chat))
+    client = SimpleNamespace(chat=chat)
     client.with_options = Mock(return_value=client)
     await fn(**args, runtime=ModelRuntime(client_factory=lambda: client))
     client.with_options.assert_called_once_with(max_retries=0, timeout=settings.OPENAI_EVALUATOR_TIMEOUT_SECONDS)
+
+
+@pytest.mark.asyncio
+async def test_the_tailoring_plan_gets_the_longest_time_budget():
+    from unittest.mock import AsyncMock, Mock
+    from types import SimpleNamespace
+
+    assert settings.OPENAI_TAILOR_TIMEOUT_SECONDS == 120
+    fn, args, *_, result = case("tailor")
+    chat = SimpleNamespace(completions=SimpleNamespace(parse=AsyncMock(return_value=result)))
+    client = SimpleNamespace(chat=chat)
+    client.with_options = Mock(return_value=client)
+    await fn(**args, runtime=ModelRuntime(client_factory=lambda: client))
+    client.with_options.assert_called_once_with(max_retries=0, timeout=settings.OPENAI_TAILOR_TIMEOUT_SECONDS)

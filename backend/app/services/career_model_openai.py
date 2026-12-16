@@ -19,7 +19,7 @@ from pydantic import TypeAdapter
 
 from app.application.career_model import CareerModelQuote, CareerModelRequest, CareerModelResult
 from app.core.model_retry import is_transient_model_error, model_retry_after
-from app.core.openai_client import ModelPricing, ModelRuntime, OpenAIConfigurationError
+from app.core.openai_client import ModelPricing, ModelRuntime, OpenAIConfigurationError, ReasoningEffort
 from app.schemas.career.interview import CareerTurnProposal
 from app.schemas.career.lineage import ApplicationCommit, CareerRunManifest, RunFailure, RunMetadata, StoredRun
 
@@ -108,13 +108,17 @@ class OpenAICareerModel:
     def __init__(
         self, runtime: ModelRuntime, *, model_snapshot: str, application_commit: str, safety_key: bytes,
         max_output_tokens: int = 1200, timeout_ms: int = 8000, pricing: ModelPricing | None = None,
+        reasoning_effort: ReasoningEffort | None = None,
     ):
-        if not re.fullmatch(r"[a-zA-Z0-9_.-]+-\d{4}-\d{2}-\d{2}", model_snapshot):
-            raise ValueError("Career model must use a dated OpenAI snapshot")
+        # Current OpenAI models publish no dated snapshot; the model ID is the pinnable name.
+        # The reply is still rejected unless it reports this exact name.
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", model_snapshot):
+            raise ValueError("Career model must be an exact OpenAI model ID")
         if not isinstance(safety_key, bytes) or len(safety_key) < 32:
             raise ValueError("Career safety identifier requires a dedicated key of at least 32 bytes")
         self._runtime = runtime
         self._safety_key = safety_key
+        self._reasoning_effort = reasoning_effort
         self._application_commit = TypeAdapter(ApplicationCommit).validate_python(application_commit)
         self._manifest = CareerRunManifest(
             schema_version=1, provider="openai", transport="responses", model_snapshot=model_snapshot,
@@ -132,7 +136,10 @@ class OpenAICareerModel:
         safety_id = hmac.digest(
             self._safety_key, f"prismpro:career-safety:v1:{request.owner_id}".encode(), "sha256",
         ).hex()
+        # Reasoning tokens count against max_output_tokens, so the effort is stated, not left to a default.
+        reasoning = {"reasoning": {"effort": self._reasoning_effort}} if self._reasoning_effort else {}
         return {
+            **reasoning,
             "model": self.manifest.model_snapshot,
             "instructions": _PROMPT.decode("utf-8"),
             "input": [{"role": "user", "content": request.context}],

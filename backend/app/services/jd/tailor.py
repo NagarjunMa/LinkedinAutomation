@@ -14,6 +14,7 @@ from app.services.resume.changes import (
 )
 from app.services.resume.hallucination_guard import analyze_rewrite_truth, HallucinationError
 from app.services.resume.content_fit import enrich_diff_plan_with_content_fit
+from app.core.config import settings
 from app.core.llm_logging import measure, log_cost
 from app.core.openai_client import ModelRuntime, get_model_runtime
 
@@ -237,12 +238,14 @@ async def tailor_resume_to_jd(
         jd_json=jd.model_dump_json(),
     )
     async with measure("tailor", manifest=manifest):
-        resp = await runtime.single_attempt_client().beta.chat.completions.parse(
+        # A full plan is the longest generation in the product; it gets its own time budget.
+        client = runtime.single_attempt_client(timeout=settings.OPENAI_TAILOR_TIMEOUT_SECONDS)
+        resp = await client.chat.completions.parse(
             model=manifest.model_snapshot,
             response_format=DiffPlan,
             messages=[{"role": "system", "content": TAILOR_SYSTEM},
                       {"role": "user", "content": user}],
-            temperature=manifest.parameters.temperature,
+            **manifest.parameters.request_options(),
         )
         log_cost("tailor", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))
         plan = resp.choices[0].message.parsed
@@ -279,12 +282,12 @@ async def generate_bullet_options(
         jd_json=jd.model_dump_json(),
     )
     async with measure("tailor_options", manifest=manifest):
-        resp = await runtime.single_attempt_client().beta.chat.completions.parse(
+        resp = await runtime.single_attempt_client().chat.completions.parse(
             model=manifest.model_snapshot,
             response_format=BulletDiff,
             messages=[{"role": "system", "content": OPTIONS_SYSTEM},
                       {"role": "user", "content": user}],
-            temperature=manifest.parameters.temperature,
+            **manifest.parameters.request_options(),
         )
         log_cost("tailor_options", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))
         diff = resp.choices[0].message.parsed

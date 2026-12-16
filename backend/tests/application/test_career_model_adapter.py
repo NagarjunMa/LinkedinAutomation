@@ -94,6 +94,8 @@ async def test_responses_request_is_private_bounded_and_tied_to_exact_manifest()
     assert wire["model"] == run.manifest.model_snapshot == SNAPSHOT
     assert wire["store"] is False and wire["max_output_tokens"] == run.manifest.max_output_tokens == 750
     assert "tools" not in wire and "previous_response_id" not in wire
+    # Reasoning models reject sampling parameters; effort is sent only when configured.
+    assert "temperature" not in wire and "top_p" not in wire and "reasoning" not in wire
     assert wire["input"] == [{"role": "user", "content": CONTEXT}]
     assert OWNER not in json.dumps(wire)
     assert wire["safety_identifier"] != hashlib.sha256(OWNER.encode()).hexdigest()
@@ -356,7 +358,9 @@ async def test_caller_cancellation_propagates():
 
 
 @pytest.mark.parametrize("override", [
-    {"model_snapshot": "gpt-4.1-mini"},
+    {"model_snapshot": "gpt 6.1 terra"},
+    {"model_snapshot": "../responses"},
+    {"model_snapshot": ""},
     {"application_commit": "main"},
     {"safety_key": b"short"},
     {"max_output_tokens": 4097},
@@ -369,6 +373,38 @@ def test_invalid_release_settings_do_not_create_a_client(override):
     values = {"model_snapshot": SNAPSHOT, "application_commit": COMMIT, "safety_key": KEY}
     with pytest.raises(ValueError):
         OpenAICareerModel(ModelRuntime(client_factory=forbidden), **(values | override))
+
+
+@pytest.mark.parametrize("model_id", ["gpt-6.1-terra", "gpt-6-luna", "gpt-4.1-2025-04-14"])
+def test_an_exact_model_id_is_accepted_with_or_without_a_date(model_id):
+    # Current OpenAI models publish no dated snapshot; the ID itself is the pinnable name.
+    adapter = OpenAICareerModel(ModelRuntime(client_factory=lambda: None), model_snapshot=model_id,
+                                application_commit=COMMIT, safety_key=KEY)
+    assert adapter.manifest.model_snapshot == model_id
+
+
+def test_the_configured_reasoning_effort_is_sent_in_the_request_body():
+    adapter = OpenAICareerModel(ModelRuntime(client_factory=lambda: None), model_snapshot="gpt-6.1-terra",
+                                application_commit=COMMIT, safety_key=KEY, reasoning_effort="medium")
+    body = adapter._body(CareerModelRequest(owner_id=OWNER, context=CONTEXT))
+    assert body["reasoning"] == {"effort": "medium"}
+    assert "temperature" not in body
+
+
+def test_the_career_coach_uses_the_evaluator_manifest_settings(monkeypatch):
+    from pydantic import SecretStr
+    from app.api.v1.endpoints import career_interviews
+    from app.core.openai_client import DEFAULT_MANIFESTS
+
+    monkeypatch.setattr(career_interviews.settings, "ENABLE_AI_FEATURES", True)
+    monkeypatch.setattr(career_interviews.settings, "CAREER_MODEL_SAFETY_KEY", SecretStr("k" * 40))
+    monkeypatch.setattr(career_interviews.settings, "CAREER_MODEL_APPLICATION_COMMIT", COMMIT)
+    model = career_interviews._turn_model()
+    assert model is not None
+    manifest = DEFAULT_MANIFESTS["evaluator"]
+    assert model.manifest.model_snapshot == manifest.model_snapshot == "gpt-6.1-terra"
+    body = model._body(CareerModelRequest(owner_id=OWNER, context=CONTEXT))
+    assert body["reasoning"] == {"effort": manifest.parameters.reasoning_effort}
 
 
 def test_private_input_is_bounded_and_omitted_from_diagnostics():

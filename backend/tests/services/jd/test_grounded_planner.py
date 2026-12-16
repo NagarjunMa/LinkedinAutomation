@@ -118,7 +118,7 @@ async def test_wording_is_accepted_only_when_it_matches_an_approved_variant(monk
     proposal = {**request, "text": "To {action}, used {method}."}
     completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(proposal)))])
     fake_model = Mock()
-    fake_model.manifests = {"tailor": SimpleNamespace(model_snapshot="synthetic")}
+    fake_model.manifests = {"tailor_options": SimpleNamespace(model_snapshot="synthetic")}
     provider = fake_model.single_attempt_client().chat.completions
     provider.create = AsyncMock(return_value=completion)
     monkeypatch.setattr(settings, "ENABLE_AI_FEATURES", False)
@@ -130,6 +130,9 @@ async def test_wording_is_accepted_only_when_it_matches_an_approved_variant(monk
     assert option == "action_first" and validation.accepted
     provider.create.assert_awaited_once()
     assert provider.create.await_args.kwargs["store"] is False
+    assert provider.create.await_args.kwargs["model"] == "synthetic"
+    # Reasoning tokens count against the cap, so it leaves room beyond the short JSON reply.
+    assert provider.create.await_args.kwargs["max_completion_tokens"] == 512
     assert "deployments" not in str(provider.create.await_args) and "Python" not in str(provider.create.await_args)
 
     for response in (

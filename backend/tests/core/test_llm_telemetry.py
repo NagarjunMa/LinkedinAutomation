@@ -51,11 +51,12 @@ def test_exact_snapshot_price_accounts_for_cached_input(caplog):
         prompt_tokens=1_000, completion_tokens=200,
         prompt_tokens_details=SimpleNamespace(cached_tokens=400),
     )
-    assert estimate_cost(usage, manifest, response_model=manifest.model_snapshot) == Decimal("0.004")
+    # 600 uncached input at $1.00, 400 cached at $0.05, 200 output at $5.00 per million.
+    assert estimate_cost(usage, manifest, response_model=manifest.model_snapshot) == Decimal("0.00162")
     with caplog.at_level(logging.INFO, logger="llm"):
         log_cost("evaluator", usage, manifest=manifest, response_model=manifest.model_snapshot)
     payload = next(record.msg for record in caplog.records if record.name == "llm")
-    assert payload["cost_usd"] == 0.004
+    assert payload["cost_usd"] == 0.00162
     assert payload["cost_status"] == "estimated"
     assert payload["cached_prompt_tokens"] == 400
     assert payload["pricing_version"] == manifest.pricing.version

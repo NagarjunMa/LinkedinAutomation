@@ -21,7 +21,7 @@ class ModelRefusalError(ModelOutputError):
 
 
 async def parse_structured(call, schema: type[T], /, **kwargs) -> tuple[object, T]:
-    """Run a ``beta.chat.completions.parse`` call; return ``(response, parsed)``.
+    """Run a ``chat.completions.parse`` call; return ``(response, parsed)``.
 
     Output is capped and never stored by the provider; refusal, truncation and a
     missing parse each raise a stable ModelOutputError.
