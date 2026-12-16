@@ -101,6 +101,7 @@ def _turn_model() -> CareerModel | None:
         return OpenAICareerModel(
             get_model_runtime(), model_snapshot=manifest.model_snapshot, pricing=manifest.pricing,
             application_commit=commit, safety_key=safety_key.encode(),
+            reasoning_effort=manifest.parameters.reasoning_effort,
         )
     except (OSError, ValueError):
         raise ExternalServiceError("Career model configuration is unavailable") from None

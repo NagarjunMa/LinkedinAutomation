@@ -31,14 +31,14 @@ async def extract_jd_requirements(
     runtime = runtime or get_model_runtime()
     manifest = runtime.manifests["extractor"]
     async with measure("extractor", manifest=manifest):
-        resp = await runtime.single_attempt_client().beta.chat.completions.parse(
+        resp = await runtime.single_attempt_client().chat.completions.parse(
             model=manifest.model_snapshot,
             response_format=JDExtraction,
             messages=[
                 {"role": "system", "content": EXTRACTOR_SYSTEM},
                 {"role": "user", "content": f"Job description:\n\n{jd_text}\n\nExtract requirements."},
             ],
-            temperature=manifest.parameters.temperature,
+            **manifest.parameters.request_options(),
         )
         log_cost("extractor", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))
         parsed = resp.choices[0].message.parsed

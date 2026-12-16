@@ -10,8 +10,9 @@ from app.core.openai_client import ModelRuntime, get_model_runtime
 
 logger = logging.getLogger("llm")
 
-# One bullet, its placeholders and a short change list: far under this cap.
-_MAX_OUTPUT_TOKENS = 1000
+# One bullet, its placeholders and a short change list. Reasoning tokens count against the
+# cap too, so it leaves room for them (observed total: under 400).
+_MAX_OUTPUT_TOKENS = 2000
 
 
 REWRITER_SYSTEM = """You are a Senior Recruiter rewriting resume bullets at recruiter-grade quality.
@@ -73,11 +74,11 @@ async def rewrite_bullet(
     async with measure("rewriter", manifest=manifest):
         client = runtime.single_attempt_client()
         resp, result = await parse_structured(
-            client.beta.chat.completions.parse, RewriteResult,
+            client.chat.completions.parse, RewriteResult,
             model=manifest.model_snapshot,
             messages=[{"role": "system", "content": REWRITER_SYSTEM},
                       {"role": "user", "content": user}],
-            temperature=manifest.parameters.temperature,
+            **manifest.parameters.request_options(),
             max_completion_tokens=_MAX_OUTPUT_TOKENS,
         )
         log_cost("rewriter", resp.usage, manifest=manifest, response_model=getattr(resp, "model", None))

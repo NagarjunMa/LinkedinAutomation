@@ -212,6 +212,9 @@ class Settings(BaseSettings):
     OPENAI_EVALUATOR_TIMEOUT_SECONDS: float = 90.0
     """Ceiling for the résumé evaluator, which writes one flag per bullet (long output)"""
 
+    OPENAI_TAILOR_TIMEOUT_SECONDS: float = 120.0
+    """Ceiling for the tailoring plan, which rewrites many bullets in one reply (longest output)"""
+
     OPENAI_MAX_TOKENS: int = 8000
     """Output cap for the résumé evaluator; a long résumé needs far more than a short one"""
 

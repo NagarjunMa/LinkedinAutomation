@@ -26,9 +26,26 @@ def clear_openai_client_cache() -> None:
     get_openai_client.cache_clear()
 
 
+ReasoningEffort = Literal["none", "low", "medium", "high", "xhigh", "max"]
+
+
 class ModelParameters(BaseModel):
+    """Sampling or reasoning settings for one call; only the set values are sent."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
-    temperature: float = Field(ge=0, le=2, allow_inf_nan=False)
+    temperature: float | None = Field(default=None, ge=0, le=2, allow_inf_nan=False)
+    reasoning_effort: ReasoningEffort | None = None
+
+    @model_validator(mode="after")
+    def sampling_is_not_mixed_with_reasoning(self) -> "ModelParameters":
+        # OpenAI's reasoning models reject sampling parameters unless effort is "none".
+        if self.temperature is not None and self.reasoning_effort not in (None, "none"):
+            raise ValueError("temperature cannot be combined with a reasoning effort")
+        return self
+
+    def request_options(self) -> dict[str, object]:
+        """Keyword arguments for a Chat Completions request."""
+        return self.model_dump(exclude_none=True)
 
 
 class ModelPricing(BaseModel):
@@ -62,35 +79,47 @@ class ModelManifest(BaseModel):
         return self
 
 
-# OpenAI's published standard Chat Completions rates for this pinned snapshot.
+# OpenAI's published standard rates, read from its pricing page on the version date.
 # Cached input has a distinct rate; unknown usage detail means cost unavailable.
-_GPT_4O_AUG_2024_PRICING = ModelPricing(
-    model_snapshot="gpt-4o-2024-08-06",
-    version="openai-prompt-caching-2026-09-23",
-    input_usd_per_million=Decimal("2.50"),
-    cached_input_usd_per_million=Decimal("1.25"),
-    output_usd_per_million=Decimal("10.00"),
-)
+# Cache writes are billed above the input rate and are not modelled, so cost is an estimate.
+_PRICING_VERSION = "openai-pricing-2026-12-16"
+_TERRA = "gpt-6.1-terra"
+_LUNA = "gpt-6-luna"
+_PRICING: Mapping[str, ModelPricing] = MappingProxyType({
+    _TERRA: ModelPricing(
+        model_snapshot=_TERRA, version=_PRICING_VERSION, input_usd_per_million=Decimal("1.00"),
+        cached_input_usd_per_million=Decimal("0.05"), output_usd_per_million=Decimal("5.00"),
+    ),
+    _LUNA: ModelPricing(
+        model_snapshot=_LUNA, version=_PRICING_VERSION, input_usd_per_million=Decimal("0.10"),
+        cached_input_usd_per_million=Decimal("0.01"), output_usd_per_million=Decimal("0.50"),
+    ),
+})
+
+# These models publish no dated snapshot: the model ID is the only pinnable name.
+# They reject sampling parameters, so each call states its reasoning effort instead.
+_PARAMETERS = ModelParameters(reasoning_effort="medium")
 
 
 # Hashes lock the versioned [system, user-template] pair as compact UTF-8 JSON.
 # Prompt text stays with its service; characterization tests detect version drift.
 DEFAULT_MANIFESTS: Mapping[str, ModelManifest] = MappingProxyType({
     name: ModelManifest(
-        model_snapshot="gpt-4o-2024-08-06",
+        model_snapshot=model,
         prompt_name=name,
         prompt_hash=prompt_hash,
         prompt_version={"evaluator": "3", "rewriter": "3"}.get(name, "1"),
         schema_version=schema_version,
-        parameters=ModelParameters(temperature=temperature),
-        pricing=_GPT_4O_AUG_2024_PRICING,
+        parameters=_PARAMETERS,
+        pricing=_PRICING[model],
     )
-    for name, prompt_hash, schema_version, temperature in (
-        ("evaluator", "27e55f99894568d73645499b45fe28b8c043e751a9c7e92e3e7fb58117f4d8a4", "EvaluationReport.v2", 0.2),
-        ("rewriter", "a3c2822388cea07cbdbd5bbc33bc92da33e0790d131e51a1d2ba796bd55de9f8", "RewriteResult.v2", 0.4),
-        ("extractor", "3a6d86b1f4fa066a95d0b3003fcdaa926b1a162d9f1c98e01aefbeba88879af8", "JDExtraction.v1", 0.1),
-        ("tailor", "59c6811de30c33b0a0340e0900a87c50607063a09fc3d317e3e0a403a3ed0d09", "DiffPlan.v1", 0.3),
-        ("tailor_options", "eb423c08e9c2eaaa8e0c936102ecf60cf6a5f3affbffdb2398233dd929bb65ca", "BulletDiff.v1", 0.4),
+    for name, model, prompt_hash, schema_version in (
+        ("evaluator", _TERRA, "27e55f99894568d73645499b45fe28b8c043e751a9c7e92e3e7fb58117f4d8a4", "EvaluationReport.v2"),
+        ("rewriter", _TERRA, "a3c2822388cea07cbdbd5bbc33bc92da33e0790d131e51a1d2ba796bd55de9f8", "RewriteResult.v2"),
+        ("extractor", _TERRA, "3a6d86b1f4fa066a95d0b3003fcdaa926b1a162d9f1c98e01aefbeba88879af8", "JDExtraction.v1"),
+        # The tailoring plan is long free-text generation: Terra exceeded the request budget on it.
+        ("tailor", _LUNA, "59c6811de30c33b0a0340e0900a87c50607063a09fc3d317e3e0a403a3ed0d09", "DiffPlan.v1"),
+        ("tailor_options", _TERRA, "eb423c08e9c2eaaa8e0c936102ecf60cf6a5f3affbffdb2398233dd929bb65ca", "BulletDiff.v1"),
     )
 })
 

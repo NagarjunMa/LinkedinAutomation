@@ -56,13 +56,15 @@ exact model snapshot. Validation rejects a manifest whose pricing names a
 different snapshot. `llm_logging` calculates prices from validated numeric
 usage only and emits operation aggregates. It does not read user IDs or content.
 
-The published standard `gpt-4o-2024-08-06` rates recorded in the manifest are
-$2.50 per million uncached input tokens, $1.25 per million cached input tokens,
-and $10.00 per million output tokens, with a 2026-09-23 observation version.
-[OpenAI's prompt-caching announcement](https://openai.com/index/api-prompt-caching/)
-lists those rates and the `cached_tokens` usage field; the
-[current GPT-4o model page](https://developers.openai.com/api/docs/models/gpt-4o)
-still lists the same standard rates when checked 2026-09-23. This is an estimate for
+The published standard rates recorded in the manifests, per million tokens, read from
+[OpenAI's pricing page](https://developers.openai.com/api/docs/pricing) on 2026-12-16:
+
+| Model | Uncached input | Cached input | Output |
+| --- | --- | --- | --- |
+| `gpt-6.1-terra` | $1.00 | $0.05 | $5.00 |
+| `gpt-6-luna` | $0.10 | $0.01 | $0.50 |
+
+Cache writes are billed at 1.25 times the input rate and are not modelled. This is an estimate for
 standard calls, not a bill, discount attestation or future pricing guarantee.
 If the returned model ID or cached-token detail is absent, no cost is emitted.
 

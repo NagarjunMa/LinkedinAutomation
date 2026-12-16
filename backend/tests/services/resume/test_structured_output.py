@@ -27,7 +27,7 @@ def runtime_returning(message=None, error=None):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name,schema,cap", [
     ("evaluator", EvaluationReport, settings.OPENAI_MAX_TOKENS),
-    ("rewriter", RewriteResult, 1000),
+    ("rewriter", RewriteResult, 2000),
 ])
 async def test_request_is_schema_enforced_unstored_and_capped(name, schema, cap):
     fn, args, *_, result = case(name)
