@@ -124,4 +124,24 @@ hiring manager for it, on a documented 0-100 scale. Design and sources:
 
 ### Golden result
 
-Pending the paid golden run (Task 6 of the implementation plan).
+Ten synthetic resumes, `gpt-4o-2024-08-06`, temperature 0.2, one run per prompt version
+(version 2 on 2026-12-14, version 3 on 2026-12-16). Snapshots record only the score band and
+the flag counts (critical/warning/info), and can vary between identical runs.
+
+| Resume | Band, version 2 | Band, version 3 | Flags, version 2 | Flags, version 3 |
+| --- | --- | --- | --- | --- |
+| ds_in_mid | 80 | 80 | 0/0/5 | 0/0/5 |
+| ds_us_mid | 80 | 80 | 0/0/5 | 0/0/5 |
+| pm_in_senior | 70 | 60 | 0/1/4 | 0/1/4 |
+| pm_us_senior | 40 | 40 | 4/1/0 | 5/0/0 |
+| simple | 80 | 80 | 0/0/2 | 0/1/1 |
+| swe_in_junior | 40 | 40 | 2/0/0 | 2/0/0 |
+| swe_in_senior | 90 | 90 | 0/0/5 | 0/0/5 |
+| swe_us_junior | 40 | 40 | 3/0/0 | 3/0/0 |
+| swe_us_senior | 90 | 90 | 0/0/5 | 0/0/5 |
+| with_table | 40 | 40 | 2/0/0 | 2/0/0 |
+
+Seven of ten snapshots are identical. `pm_in_senior` dropped one band, and two resumes had
+one flag move up a severity level. Strong and weak resumes kept their order. With one run
+per version, a single-band or single-flag change is within what repeated runs could produce,
+so this shows no large shift on this model; it does not measure the new criteria.
