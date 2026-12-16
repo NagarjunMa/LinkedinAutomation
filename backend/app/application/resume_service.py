@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.application.career_encryption import career_cipher, open_private_text
 from app.application.career_service import CareerApplicationService
 from app.application.errors import (
+    ApplicationError,
     ExternalServiceError,
     InvalidOperationError,
     OperationRejectedError,
@@ -176,6 +177,15 @@ class ResumeApplicationService:
         if role is None:
             raise InvalidOperationError("A target role is required")
         cipher = career_cipher(scope="Résumé review") if grounded_review or target else None
+        # Read before charging: a missing posting only removes context, it never fails the evaluation.
+        job_description = None
+        if target and target.job_description is not None:
+            try:
+                job_description = CareerApplicationService(self.session, user_id).read_source_content(
+                    target.job_description,
+                )
+            except ApplicationError:
+                job_description = None
         with paid_operation(self.session, user_id, amount=1, reason="evaluate"):
             # File checks first: they cost nothing, and a failure here must not follow a paid model call.
             storage = get_storage()
@@ -192,6 +202,9 @@ class ResumeApplicationService:
             try:
                 report = await evaluate_resume(
                     resume, target_role=role, user_id=user_id, runtime=self.runtime,
+                    seniority=target.seniority if target else None,
+                    location=target.location if target else None,
+                    job_description=job_description,
                 )
             except ModelOutputError as exc:
                 # Raised inside the paid block, so the credit is refunded.

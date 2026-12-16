@@ -60,7 +60,10 @@ def case(name):
     if name == "evaluator":
         return (evaluator.evaluate_resume, {"doc": doc, "target_role": "SWE"},
                 evaluator.SYSTEM_PROMPT, evaluator.USER_PROMPT_TEMPLATE,
-                evaluator.USER_PROMPT_TEMPLATE.format(target_role="SWE", resume_json=resume_json, raw_text=doc.raw_text[:12000]),
+                evaluator.USER_PROMPT_TEMPLATE.format(
+                    target_role="SWE", target_context=evaluator._LEVEL_NOT_PROVIDED,
+                    resume_json=resume_json, raw_text=doc.raw_text[:12000],
+                ),
                 EvaluationReport, response(parsed=EvaluationReport.model_validate(evaluation_content())))
     if name == "rewriter":
         return (rewriter.rewrite_bullet, {"original": original, "target_role": "SWE"},
@@ -90,7 +93,7 @@ async def test_call_configuration_and_prompt_compatibility(name, custom, caplog)
     client, call = fake_provider(result)
     manifest = DEFAULT_MANIFESTS[name]
     assert manifest.prompt_name == name
-    assert manifest.prompt_version == {"evaluator": "2", "rewriter": "3"}.get(name, "1")
+    assert manifest.prompt_version == {"evaluator": "3", "rewriter": "3"}.get(name, "1")
     assert manifest.provider == "openai"
     assert manifest.schema_version == {
         "evaluator": "EvaluationReport.v2", "rewriter": "RewriteResult.v2",
