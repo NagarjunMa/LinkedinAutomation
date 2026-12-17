@@ -7,8 +7,10 @@ import { useUploadResume } from '@/hooks/use-resume';
 import type { UploadResponse } from '@/app/lib/api';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/auth-context';
+import { LIMITS, UPLOAD_LIMITS_TEXT } from '@/lib/guide-content';
+import { markGuideStep } from '@/lib/guide-progress';
 
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = LIMITS.uploadMaxMb * 1024 * 1024;
 const ALLOWED = ['.pdf', '.docx'];
 
 export interface ResumeUploadDropzoneProps {
@@ -32,7 +34,7 @@ export function ResumeUploadDropzone({ onUploaded }: ResumeUploadDropzoneProps) 
   const validate = (f: File): string | null => {
     const ext = '.' + f.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED.includes(ext)) return 'Only PDF and DOCX files are supported';
-    if (f.size > MAX_BYTES) return 'File too large (max 10 MB)';
+    if (f.size > MAX_BYTES) return `File too large (max ${LIMITS.uploadMaxMb} MB)`;
     return null;
   };
 
@@ -54,6 +56,7 @@ export function ResumeUploadDropzone({ onUploaded }: ResumeUploadDropzoneProps) 
         title: 'Uploaded',
         description: 'Résumé parsed successfully.',
       });
+      markGuideStep(user.id, 'upload');
       onUploaded(res);
     } catch (e: any) {
       if (!mounted.current || !isCurrentUser(user.id)) return;
@@ -83,7 +86,8 @@ export function ResumeUploadDropzone({ onUploaded }: ResumeUploadDropzoneProps) 
       {!file ? (
         <>
           <Upload className="mx-auto mb-3 w-8 h-8 opacity-50" />
-          <p className="text-sm mb-3">Drag PDF or DOCX here, or</p>
+          <p className="text-sm mb-1">Drag PDF or DOCX here, or</p>
+          <p className="text-xs opacity-70 mb-3">{UPLOAD_LIMITS_TEXT}</p>
           <Button variant="outline" onClick={() => inputRef.current?.click()}>
             Choose file
           </Button>

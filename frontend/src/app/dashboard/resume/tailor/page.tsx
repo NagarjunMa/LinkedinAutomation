@@ -10,6 +10,7 @@ import { DiffView } from '@/components/jd/diff-view';
 import { PreviewPanel } from '@/components/tailor/preview-panel';
 import { ClaimDefensibility } from '@/features/claim-defensibility/claim-defensibility';
 import { useTailorWorkflow } from '@/hooks/use-tailor-workflow';
+import { CREDITS } from '@/lib/guide-content';
 
 export default function TailorPage() {
   const { analysis, acceptedChanges, applyResult, analyzing, applying, errorTitle, submit, selectChanges, applyChanges } = useTailorWorkflow();
@@ -18,7 +19,9 @@ export default function TailorPage() {
     <div className="max-w-[1400px] mx-auto p-6 space-y-6">
       <header>
         <h1 className="text-2xl font-bold">Tailor</h1>
-        <p className="text-sm opacity-70">Paste a JD; we&apos;ll suggest targeted edits.</p>
+        <p className="text-sm opacity-70">
+          {`Paste a job description and we suggest edits you accept one by one. ${CREDITS.tailor} credits per analysis, about 30 seconds. Export costs ${CREDITS.export} credit.`}
+        </p>
       </header>
 
       <Suspense fallback={null}><GroundedTailorEntry /></Suspense>

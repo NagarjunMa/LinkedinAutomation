@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { APIError, makeAPIRequest } from '@/app/lib/api/config';
 import { Button } from '@/components/ui/button';
 import { PreviewPanel } from '@/components/tailor/preview-panel';
+import { markGuideStep } from '@/lib/guide-progress';
 import { useAuth } from '@/contexts/auth-context';
 import { CareerPreparation } from '@/features/career-preparation/career-preparation';
 import type { components } from '@/generated/api/types';
@@ -66,6 +67,7 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
         if (current() && value.resume_version_id === context.resume_version_id) {
           setNeedsAnalysis(false);
           setDraft(value);
+          markGuideStep(owner, 'tailor');
         }
       } else if (draft) {
         const value = await makeAPIRequest<Schemas['ApplyTailorResponse']>('/api/v1/jd/grounded/apply', {
@@ -73,7 +75,7 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
             ...context, evaluation_id: draft.evaluation_id, selections, wording_receipt: draft.wording?.receipt,
           }),
         });
-        if (current()) setSaved(value);
+        if (current()) { setSaved(value); markGuideStep(owner, 'apply'); }
       }
     } catch (problem) {
       if (!current()) return;

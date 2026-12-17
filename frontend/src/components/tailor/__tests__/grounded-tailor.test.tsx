@@ -44,6 +44,7 @@ beforeEach(() => {
 it('previews an original upload, applies an approved choice, and refreshes the draft', async () => {
   mocks.request.mockResolvedValueOnce({ ...draft, wording }).mockResolvedValueOnce({ version_id: 'version-1' })
     .mockResolvedValueOnce({ ...draft, choices: [] });
+  localStorage.clear();
   render(<GroundedTailorEntry />);
   fireEvent.click(screen.getByLabelText('Suggest wording when available'));
   fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
@@ -59,6 +60,7 @@ it('previews an original upload, applies an approved choice, and refreshes the d
   fireEvent.change(picker, { target: { value: 'action_first' } });
   fireEvent.click(screen.getByRole('button', { name: 'Apply grounded choices' }));
   expect(await screen.findByText('Saved version-1')).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem('prism.guide:owner') ?? '{}').done).toEqual(['tailor', 'apply']);
   expect(JSON.parse(mocks.request.mock.calls[1][1].body)).toMatchObject({
     evaluation_id: 'evaluation-1', selections: { 'plan-1': 'action_first' }, wording_receipt: 'opaque-proof',
   });

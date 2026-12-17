@@ -17,6 +17,10 @@ import { useEvaluateResume, useCreateVersion } from '@/hooks/use-resume';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { resumeDocKey, resumeEditorKey } from '@/lib/resume-cache';
+import { CharCount, FieldHelp } from '@/components/guide/field-help';
+import { CheckAreas } from '@/components/guide/check-areas';
+import { LIMITS } from '@/lib/guide-content';
+import { markGuideStep, readGuideProgress } from '@/lib/guide-progress';
 import type {
   ResumeDocumentJSON, EvaluationResponse, Bullet, ChangeItem,
 } from '@/app/lib/api';
@@ -50,6 +54,8 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
 
   const evaluate = useEvaluateResume();
   const createVersion = useCreateVersion();
+  // Read once per mount so the panel does not snap shut mid-session.
+  const [checkAreasOpen] = useState(() => !readGuideProgress(userId).done.includes('check'));
   const docKey = resumeDocKey(userId, id);
   const editorKey = resumeEditorKey(userId, id);
 
@@ -106,7 +112,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
 
   const runEvaluate = async () => {
     if (operationInFlight.current || activeBullet) return;
-    if (!targetId && targetRole.trim().length < 2) {
+    if (!targetId && targetRole.trim().length < LIMITS.targetRoleMin) {
       toast({ title: 'Set a target role first', variant: 'destructive' });
       return;
     }
@@ -130,6 +136,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
       setEvaluation(res);
       setReview(report);
       setGroundedEvaluationId(report ? res.evaluation_id : undefined);
+      markGuideStep(userId, 'check');
     } catch (e: any) {
       if (e?.status === 402) {
         toast({
@@ -250,6 +257,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
             {!targetId && <>
               <Label htmlFor="role">Target role</Label>
               <Input id="role" value={targetRole} disabled={working || !!activeBullet}
+                maxLength={LIMITS.targetRoleMax} aria-describedby="role-help role-count"
                 onChange={(e) => {
                   setTargetRole(e.target.value);
                   setTarget(null);
@@ -257,6 +265,8 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
                   setEvaluation(null);
                   setGroundedEvaluationId(undefined);
                 }} />
+              <FieldHelp id="role-help">The check judges your resume against this role.</FieldHelp>
+              <CharCount id="role-count" value={targetRole.trim().length} min={LIMITS.targetRoleMin} max={LIMITS.targetRoleMax} />
             </>}
             {target && <p className="text-sm font-medium">{target.role_family}</p>}
             <ResumeReviewTargetPicker userId={userId} selected={targetId ?? ''} disabled={working || !!activeBullet}
@@ -295,6 +305,8 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
           </Button>
         </CardContent>
       </Card>
+
+      <CheckAreas defaultOpen={checkAreasOpen} />
 
       <Tabs defaultValue="resume">
         <TabsList>

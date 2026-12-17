@@ -117,6 +117,7 @@ describe("TailoredResumeLibrary", () => {
   });
 
   it("downloads a PDF rendered from the saved resume JSON", async () => {
+    localStorage.clear();
     render(<TailoredResumeLibrary />);
 
     await screen.findByText("Coinbase");
@@ -130,6 +131,7 @@ describe("TailoredResumeLibrary", () => {
     });
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:resume");
+    expect(JSON.parse(localStorage.getItem("prism.guide:owner") ?? "{}").done).toEqual(["export"]);
   });
 
   it("downloads a Word document from the saved resume JSON", async () => {

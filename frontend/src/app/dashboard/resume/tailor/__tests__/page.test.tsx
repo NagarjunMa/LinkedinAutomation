@@ -49,6 +49,8 @@ vi.mock('@/components/tailor/preview-panel', () => ({
 }));
 
 import TailorPage from '../page';
+import { readGuideProgress } from '@/lib/guide-progress';
+
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -247,4 +249,22 @@ it('offers an on-demand evidence review after analysis', async () => {
   expect(screen.queryByText('Review claim defensibility')).not.toBeInTheDocument();
   await analyzeSuccessfully();
   expect(screen.getByText('Review claim defensibility')).toBeVisible();
+});
+
+it('records the tailor and apply guide steps only after each succeeds', async () => {
+  localStorage.clear();
+  render(<TailorPage />);
+  mocks.analyze.mockRejectedValueOnce({ status: 500, message: 'down' });
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
+  expect(readGuideProgress('owner').done).toEqual([]);
+
+  mocks.analyze.mockResolvedValueOnce(analysis('jd-guide'));
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+  await waitFor(() => expect(readGuideProgress('owner').done).toEqual(['tailor']));
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Select pointer' }));
+  mocks.apply.mockResolvedValueOnce(applied('v-guide'));
+  fireEvent.click(screen.getByTestId('tailor-apply'));
+  await waitFor(() => expect(readGuideProgress('owner').done).toEqual(['tailor', 'apply']));
 });

@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
+import { markGuideStep } from "@/lib/guide-progress";
 import { useToast } from "@/components/ui/use-toast";
 
 interface TailoredResumeLibraryProps {
@@ -169,6 +170,7 @@ export function TailoredResumeLibrary({
       anchor.click();
       document.body.removeChild(anchor);
       URL.revokeObjectURL(objectUrl);
+      markGuideStep(owner, 'export');
       toast({ title: "Downloaded", description: `1 credit used for ${format === "docx" ? "Word" : "PDF"} generation.` });
     } catch (error) {
       if (!isCurrentUser(owner)) return;
