@@ -149,7 +149,7 @@ test('Turning off the workspace restores the legacy dashboard without loading co
     if (new URL(request.url()).pathname.startsWith('/api/v1/career/targets')) coverageRequests.push(request.url());
   });
   await page.goto('/dashboard');
-  await expect(page.getByText('New here? Start with Resume Polish.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Welcome back/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Career Coach' })).toHaveCount(0);
   const navigation = await openNavigation(page, isMobile);
   await expect(navigation.getByRole('link', { name: 'Target Views' })).toHaveCount(0);
@@ -170,6 +170,6 @@ test('Turning off the workspace restores the legacy dashboard without loading co
   expect(jobsRoute?.status()).toBe(404);
   await page.goto('/dashboard/targets?target=data');
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText('New here? Start with Resume Polish.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Welcome back/ })).toBeVisible();
   expect(coverageRequests).toEqual([]);
 });
