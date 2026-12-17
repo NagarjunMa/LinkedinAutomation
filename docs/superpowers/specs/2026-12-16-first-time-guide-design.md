@@ -211,6 +211,16 @@ no drift.
 - The checklist moved below the page title and refreshes across tabs.
 - Known gap, not fixed here: after sign-out the browser's resume cache is cleared and the check screen cannot reopen a resume, because `GET /api/v1/resumes/{id}` does not return the parsed document. The check step tells the user to upload again. The real fix is a backend and contract change in its own branch.
 
+## Branch 2: Career Evidence (2026-12-17, `feature/guide-career-evidence`)
+
+- `GuidePanel` (`components/guide/guide-panel.tsx`) is the one explanation panel. It starts open and stays closed once the user closes it, per user and browser (`prism.guide:<userId>:panel:<id>`). `CheckAreas` now uses it, replacing its "open until the first check" rule.
+- Career Coach: "How Career Coach works" (three steps, what each evidence decision does, limits: no credits, 8 replies per 24 hours, 3 per minute, 40 per session, 4,000 characters per reply).
+- Evidence Notebook: "What each decision does"; the edit form explains every field and its limit, with a counter on the claim.
+- Target Views: a one-line purpose and "How to read coverage" (the four states).
+- Contract-checked: coach reply, claim and scope lengths. Reply rate limits are owned by `backend/app/application/interview_turn_service.py` and kept in step by hand.
+- The Evidence Notebook claim field has no `maxLength`; over-limit text is reported and Save is blocked. The panel draws only after the saved open/closed choice is read, so a closed panel does not flash.
+- The 6,000-character note for a saved target's job description moves to branch 3: targets are created on the LinkedIn Review screen, not on Target Views.
+
 ## Rollback
 
 Revert the commit. Stored `prism.guide:*` keys become unused and harmless.

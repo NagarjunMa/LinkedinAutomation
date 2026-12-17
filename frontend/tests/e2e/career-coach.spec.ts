@@ -215,6 +215,8 @@ test('starts and resumes a Career Coach session, recovers a turn, and reviews ev
 
   await page.goto('/dashboard/career');
   await expect(page.getByRole('button', { name: 'Start session' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'How Career Coach works' })).toBeVisible();
+  await expect(page.getByText('The coach does not use credits.')).toBeVisible();
   await page.getByLabel('Career stage', { exact: true }).selectOption('early_career');
   await page.getByRole('button', { name: 'Start session' }).click();
   const oversized = '漢'.repeat(3000);

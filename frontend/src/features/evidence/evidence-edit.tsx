@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Decision, Evidence } from '@/features/career-coach/api';
+import { CharCount, FieldHelp } from '@/components/guide/field-help';
+import { EVIDENCE_FIELDS, LIMITS } from '@/lib/guide-content';
 
 export const ownershipLabels = {
   individual: 'Individual', shared: 'Shared', team: 'Team', unknown: 'Unknown',
@@ -11,6 +13,7 @@ export const ownershipLabels = {
 export function EvidenceEdit({ item, disabled, save, cancel }: {
   item: Evidence; disabled: boolean; save: (decision: Decision) => void; cancel: () => void;
 }) {
+  const help = useId();
   const [claim, setClaim] = useState(item.claim);
   const [ownership, setOwnership] = useState(item.ownership);
   const [scope, setScope] = useState(item.scope ?? '');
@@ -29,7 +32,7 @@ export function EvidenceEdit({ item, disabled, save, cancel }: {
   if (measurementChanged && (hasMeasurement || item.measurement)) {
     decision.measurement = hasMeasurement ? { method: method.trim(), scope: measurementScope.trim(), estimated } : null;
   }
-  const valid = claim.trim() && (!hasMeasurement || (method.trim() && measurementScope.trim()));
+  const valid = claim.trim() && claim.trim().length <= LIMITS.claimMax && (!hasMeasurement || (method.trim() && measurementScope.trim()));
   const changed = Object.keys(decision).length > 2;
 
   return (
@@ -42,27 +45,37 @@ export function EvidenceEdit({ item, disabled, save, cancel }: {
         <p className="text-sm text-muted-foreground">Saving new wording clears the previous measurement details. Review the measurement fields if they should accompany the edit.</p>}
       <fieldset disabled={disabled} className="min-w-0 space-y-3">
         <label className="block text-sm font-medium">Claim
-          <Textarea autoFocus className="mt-1" required value={claim} maxLength={4000} onChange={event => setClaim(event.target.value)} />
+          {/* No maxLength: the browser would cut a long paste without telling the person. */}
+          <Textarea autoFocus className="mt-1" required value={claim}
+            aria-describedby={`${help}-claim ${help}-claim-count`} onChange={event => setClaim(event.target.value)} />
         </label>
+        <FieldHelp id={`${help}-claim`}>{EVIDENCE_FIELDS.claim}</FieldHelp>
+        <CharCount id={`${help}-claim-count`} value={claim.trim().length} min={1} max={LIMITS.claimMax} />
         <label className="block text-sm font-medium">Ownership
           <select className="mt-1 block h-9 w-full rounded-md border border-input bg-background px-2" value={ownership}
+            aria-describedby={`${help}-ownership`}
             onChange={event => setOwnership(event.target.value as Evidence['ownership'])}>
             {Object.entries(ownershipLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
+        <FieldHelp id={`${help}-ownership`}>{EVIDENCE_FIELDS.ownership}</FieldHelp>
         <label className="block text-sm font-medium">Contribution scope
-          <Input className="mt-1" value={scope} maxLength={200} onChange={event => setScope(event.target.value)} />
+          <Input className="mt-1" value={scope} maxLength={LIMITS.evidenceLabelMax} aria-describedby={`${help}-scope`} onChange={event => setScope(event.target.value)} />
         </label>
+        <FieldHelp id={`${help}-scope`}>{EVIDENCE_FIELDS.scope}</FieldHelp>
         <label className="block text-sm font-medium">Measurement method
-          <Input className="mt-1" value={method} required={hasMeasurement} maxLength={200} onChange={event => setMethod(event.target.value)} />
+          <Input className="mt-1" value={method} required={hasMeasurement} maxLength={LIMITS.evidenceLabelMax} aria-describedby={`${help}-method`} onChange={event => setMethod(event.target.value)} />
         </label>
+        <FieldHelp id={`${help}-method`}>{EVIDENCE_FIELDS.method}</FieldHelp>
         <label className="block text-sm font-medium">Measurement scope
-          <Input className="mt-1" value={measurementScope} required={hasMeasurement} maxLength={200} onChange={event => setMeasurementScope(event.target.value)} />
+          <Input className="mt-1" value={measurementScope} required={hasMeasurement} maxLength={LIMITS.evidenceLabelMax} aria-describedby={`${help}-mscope`} onChange={event => setMeasurementScope(event.target.value)} />
         </label>
+        <FieldHelp id={`${help}-mscope`}>{EVIDENCE_FIELDS.measurementScope}</FieldHelp>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={estimated} disabled={!hasMeasurement} onChange={event => setEstimated(event.target.checked)} />
+          <input type="checkbox" checked={estimated} disabled={!hasMeasurement} aria-describedby={`${help}-estimated`} onChange={event => setEstimated(event.target.checked)} />
           Estimated measurement
         </label>
+        <FieldHelp id={`${help}-estimated`}>{EVIDENCE_FIELDS.estimated}</FieldHelp>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={disabled || !valid || !changed}>Save edit</Button>

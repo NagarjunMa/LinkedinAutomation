@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import openapi from '@/generated/api/openapi.json';
-import { CHECK_AREAS, CHECK_NOT_JUDGED, CREDITS, GUIDE_STEPS, LIMITS, OTHER_SECTIONS } from '@/lib/guide-content';
+import {
+  CHECK_AREAS, CHECK_NOT_JUDGED, COACH_LIMITS, COACH_STEPS, COVERAGE_STATES, CREDITS, EVIDENCE_DECISIONS, EVIDENCE_FIELDS,
+  GUIDE_STEPS, LIMITS, OTHER_SECTIONS,
+} from '@/lib/guide-content';
 
 type Schema = { minLength?: number; maxLength?: number; anyOf?: Schema[] };
 const schemas = (openapi as unknown as { components: { schemas: Record<string, { properties: Record<string, Schema> }> } }).components.schemas;
@@ -41,5 +44,19 @@ describe('guide content', () => {
 
   it('marks which other sections need the career workspace', () => {
     expect(OTHER_SECTIONS.filter((s) => s.careerWorkspace).map((s) => s.title)).toEqual(['Career Coach', 'Evidence Notebook', 'Targets']);
+  });
+
+  it('matches the Career Evidence limits in the API contract', () => {
+    expect(text(schemas.TurnInput.properties.content).maxLength).toBe(LIMITS.coachReplyMax);
+    expect(text(schemas.EvidenceDecisionInput.properties.claim).maxLength).toBe(LIMITS.claimMax);
+    expect(text(schemas.EvidenceDecisionInput.properties.scope).maxLength).toBe(LIMITS.evidenceLabelMax);
+  });
+
+  it('explains every evidence decision and coverage state the product has', () => {
+    expect(EVIDENCE_DECISIONS.map((d) => d.title)).toEqual(['Confirm', 'Edit', 'Reject', 'Mark private', 'Mark unavailable']);
+    expect(COVERAGE_STATES.map((s) => s.title)).toEqual(['Supported', 'Evidence gap', 'Knowledge gap', 'Experience gap']);
+    expect(COACH_STEPS[1].text).toContain('4,000 characters');
+    expect(COACH_LIMITS.join(' ')).toContain('8 replies in any 24 hours');
+    expect(EVIDENCE_FIELDS.scope).toContain('200 characters');
   });
 });

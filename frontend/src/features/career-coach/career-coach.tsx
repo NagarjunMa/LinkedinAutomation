@@ -1,5 +1,7 @@
 'use client';
 
+import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
+import { COACH_LIMITS, COACH_STEPS, EVIDENCE_DECISIONS } from '@/lib/guide-content';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MessageSquare, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -113,6 +115,14 @@ function CoachWorkspace({ owner, isCurrentUser }: { owner: string; isCurrentUser
           Talk through your experience one question at a time. Review the details you want to keep as career evidence.
         </p>
       </header>
+      <GuidePanel id="career-coach" title="How Career Coach works">
+        <GuideItems items={COACH_STEPS} />
+        <div>
+          <p className="font-semibold">Your choices for each proposed claim</p>
+          <GuideItems items={EVIDENCE_DECISIONS} />
+        </div>
+        <GuideNotes title="Limits" notes={COACH_LIMITS} />
+      </GuidePanel>
       <div role="status" className={status ? 'text-sm text-muted-foreground' : 'sr-only'}>
         {status}
       </div>

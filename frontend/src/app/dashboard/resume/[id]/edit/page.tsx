@@ -20,7 +20,7 @@ import { resumeDocKey, resumeEditorKey } from '@/lib/resume-cache';
 import { CharCount, FieldHelp } from '@/components/guide/field-help';
 import { CheckAreas } from '@/components/guide/check-areas';
 import { LIMITS } from '@/lib/guide-content';
-import { markGuideStep, readGuideProgress } from '@/lib/guide-progress';
+import { markGuideStep } from '@/lib/guide-progress';
 import type {
   ResumeDocumentJSON, EvaluationResponse, Bullet, ChangeItem,
 } from '@/app/lib/api';
@@ -54,8 +54,6 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
 
   const evaluate = useEvaluateResume();
   const createVersion = useCreateVersion();
-  // Read once per mount so the panel does not snap shut mid-session.
-  const [checkAreasOpen] = useState(() => !readGuideProgress(userId).done.includes('check'));
   const docKey = resumeDocKey(userId, id);
   const editorKey = resumeEditorKey(userId, id);
 
@@ -306,7 +304,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
         </CardContent>
       </Card>
 
-      <CheckAreas defaultOpen={checkAreasOpen} />
+      <CheckAreas />
 
       <Tabs defaultValue="resume">
         <TabsList>

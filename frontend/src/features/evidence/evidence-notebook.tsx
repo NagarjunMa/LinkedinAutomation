@@ -1,5 +1,7 @@
 'use client';
 
+import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
+import { EVIDENCE_DECISIONS } from '@/lib/guide-content';
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -61,6 +63,10 @@ function Notebook(session: EvidenceOwner & EvidenceCitation) {
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">Evidence Notebook</h1>
         <p className="text-sm text-muted-foreground">Review claims from your <Link href="/dashboard/career" className="text-foreground underline">Career Coach</Link> sessions and choose what PrismPro can use.</p>
       </header>
+      <GuidePanel id="evidence-notebook" title="What each decision does">
+        <GuideItems items={EVIDENCE_DECISIONS} />
+        <GuideNotes notes={['Only confirmed, non-private claims are used in anything PrismPro writes.', 'Editing a confirmed claim sends it back to review.']} />
+      </GuidePanel>
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-label="Evidence list" className="min-w-0 space-y-4">
           <div className="space-y-3">
