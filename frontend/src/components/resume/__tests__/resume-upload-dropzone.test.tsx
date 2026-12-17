@@ -38,6 +38,8 @@ vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({
 }) }));
 
 import { ResumeUploadDropzone } from '@/components/resume/resume-upload-dropzone';
+import { readGuideProgress } from '@/lib/guide-progress';
+
 
 function makeClient() {
   return new QueryClient({
@@ -66,12 +68,14 @@ describe('ResumeUploadDropzone', () => {
     mutateAsync.mockReset().mockResolvedValue({ resume_document_id: 'doc-001' });
     mutation.isPending = false;
     auth.activeId = 'owner-a';
+    localStorage.clear();
   });
 
   it('renders upload affordance with PDF / DOCX copy', () => {
     renderDropzone();
     // The drag instruction text explicitly mentions "PDF or DOCX"
-    expect(screen.getByText(/PDF or DOCX/i)).toBeInTheDocument();
+    expect(screen.getByText(/Drag PDF or DOCX/i)).toBeInTheDocument();
+    expect(screen.getByText('PDF or DOCX, up to 10 MB. PDFs up to 10 pages.')).toBeInTheDocument();
     // "Choose file" button should be visible
     expect(screen.getByRole('button', { name: /choose file/i })).toBeInTheDocument();
   });
@@ -95,6 +99,18 @@ describe('ResumeUploadDropzone', () => {
     await waitFor(() => expect(handler).toHaveBeenCalledWith({ resume_document_id: 'doc-001' }));
     expect(mutateAsync).toHaveBeenCalledExactlyOnceWith({ file, userId: 'owner-a' });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Uploaded' }));
+    expect(readGuideProgress('owner-a').done).toEqual(['upload']);
+  });
+
+  it('does not record the guide step when the upload fails', async () => {
+    mutateAsync.mockRejectedValueOnce(new Error('nope'));
+    renderDropzone();
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'resume.pdf', { type: 'application/pdf' })] },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /^upload$/i }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Upload failed' })));
+    expect(readGuideProgress('owner-a').done).toEqual([]);
   });
 
   it('ignores an upload response after the account view has unmounted', async () => {

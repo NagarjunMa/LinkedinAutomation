@@ -14,6 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { useExportPdf } from '@/hooks/use-export-pdf';
 import { APIError } from '@/app/lib/api/config';
+import { useAuth } from '@/contexts/auth-context';
+import { markGuideStep } from '@/lib/guide-progress';
 
 const TEMPLATE_OPTIONS = [
   { id: 'us-swe', label: 'USA — Software Engineer' },
@@ -56,6 +58,7 @@ export function PreviewPanel({
   const [template, setTemplate] = useState(suggestedTemplate);
   const [filename, setFilename] = useState(filenameHint);
   const exportMut = useExportPdf(downloadOwner);
+  const { user } = useAuth();
   const { toast } = useToast();
   const pageLabel = template.startsWith('in-') ? 'A4' : 'Letter';
   const pageAspect = template.startsWith('in-') ? 'aspect-[210/297]' : 'aspect-[8.5/11]';
@@ -78,6 +81,7 @@ export function PreviewPanel({
         filename,
       });
       if (downloadOwner && !downloadOwner.isCurrentUser(downloadOwner.userId)) return;
+      markGuideStep(user?.id ?? '', 'export');
       toast({ title: 'Downloaded', description: filename });
     } catch (err: unknown) {
       if (downloadOwner && !downloadOwner.isCurrentUser(downloadOwner.userId)) return;

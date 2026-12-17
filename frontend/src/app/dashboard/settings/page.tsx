@@ -10,6 +10,8 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import dynamic from 'next/dynamic'
+import { Button } from "@/components/ui/button"
+import { setGuideDismissed } from "@/lib/guide-progress"
 
 // Lazy load heavy components
 const PrivacyTab = dynamic(() => import('./components/privacy-tab'), {
@@ -24,6 +26,7 @@ export default function SettingsPage() {
   const { user } = useAuth()
   const { toast: _toast } = useToast()
   const [activeTab, setActiveTab] = useState("privacy")
+  const [guideRestored, setGuideRestored] = useState(false)
 
   // Handle URL tab parameter
   useEffect(() => {
@@ -58,6 +61,17 @@ export default function SettingsPage() {
             </h1>
             <p className="text-muted-foreground">Manage your data privacy, consent settings, and account change history.</p>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4">
+          <p className="flex-1 text-sm text-muted-foreground">
+            The getting-started guide lists each step, what it needs and what it costs.
+          </p>
+          <Button variant="outline" className="min-h-11"
+            onClick={() => { setGuideDismissed(user.id, false); setGuideRestored(true) }}>
+            Show the getting-started guide
+          </Button>
+          {guideRestored && <p role="status" className="w-full text-sm">The guide is back on your dashboard.</p>}
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">

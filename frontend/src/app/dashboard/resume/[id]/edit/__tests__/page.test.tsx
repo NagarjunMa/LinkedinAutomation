@@ -22,6 +22,8 @@ vi.mock('@/components/resume/rewrite-modal', () => ({ RewriteModal: ({ open, bul
   open ? <button onClick={() => { onAccept(bullet.id, `${bullet.text} revised`); onOpenChange(false); }}>Accept test rewrite</button> : null,
 }));
 import ResumeEditPage from '../page';
+import { readGuideProgress } from '@/lib/guide-progress';
+
 
 const evaluation: EvaluationResponse = {
   evaluation_id: 'eval-1', overall_score: 92, readiness_label: 'minor_edits',
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.userId = 'owner-a';
   sessionStorage.clear();
+  localStorage.clear();
   sessionStorage.setItem(resumeDocKey('owner-a', 'doc-1'), JSON.stringify({ contact: { name: 'Synthetic' },
     experience: [{ bullets: [{ id: 'b1', text: 'First', raw_text: 'First' }, { id: 'b2', text: 'Second', raw_text: 'Second' }] }], projects: [] }));
 });
@@ -197,4 +200,20 @@ it('does not fabricate findings for an empty evaluation and keeps the upload rec
   render(<ResumeEditPage />);
   fireEvent.click(screen.getByRole('button', { name: 'Upload one' }));
   expect(mocks.push).toHaveBeenCalledWith('/dashboard/resume');
+});
+
+it('explains the target role, shows what the check looks at and records the check step', async () => {
+  mocks.evaluate.mockResolvedValueOnce(evaluation);
+  render(<ResumeEditPage />);
+  const role = await screen.findByLabelText('Target role');
+  expect(role).toHaveAttribute('maxlength', '200');
+  expect(role).toHaveAttribute('aria-describedby', 'role-help role-count');
+  expect(screen.getByText('The check judges your resume against this role.')).toBeInTheDocument();
+  expect(screen.getByText(/scale of the work/)).toBeInTheDocument();
+  fireEvent.change(role, { target: { value: 'S' } });
+  expect(screen.getByText('1 / 200 · 1 more needed')).toBeInTheDocument();
+  fireEvent.change(role, { target: { value: 'Software Engineer' } });
+  expect(readGuideProgress('owner-a').done).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  await waitFor(() => expect(readGuideProgress('owner-a').done).toEqual(['check']));
 });

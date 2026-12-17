@@ -10,7 +10,6 @@ import {
     ArrowRight,
     BarChart3,
     Upload,
-    Zap,
 } from 'lucide-react';
 import { useDashboard } from '@/app/contexts/dashboard-context';
 import { PremiumButton } from '@/components/ui/premium-button';
@@ -19,6 +18,9 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { TargetCoverage } from '@/features/career-workspace/target-coverage';
 import { careerWorkspaceEnabled } from '@/lib/career-workspace';
+import { useAuth } from '@/contexts/auth-context';
+import { GettingStarted } from '@/components/guide/getting-started';
+import { CREDITS_SUMMARY } from '@/lib/guide-content';
 
 const LeicaBezier: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -50,7 +52,7 @@ const primaryActions = [
     {
         icon: <Coins className="w-6 h-6" />,
         title: 'View Credits',
-        description: 'Check your remaining evaluation credits and export quota. Each AI evaluation costs one credit.',
+        description: `Check your remaining monthly credits. ${CREDITS_SUMMARY}`,
         href: '/dashboard/credits',
         shortcut: 'C',
         cta: 'Manage Credits',
@@ -68,6 +70,7 @@ const primaryActions = [
 export default function DashboardPage() {
     const { userProfile, loading } = useDashboard();
     const router = useRouter();
+    const { user } = useAuth();
     const [isWarningIgnored, setIsWarningIgnored] = React.useState(false);
 
     const userName = userProfile?.full_name
@@ -158,6 +161,8 @@ export default function DashboardPage() {
                 </motion.div>
             )}
 
+            {user?.id && <GettingStarted key={user.id} userId={user.id} showCareerSections={careerWorkspaceEnabled} />}
+
             {/* Primary Action Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6 md:gap-8 mb-20">
                 {primaryActions.map((action, i) => (
@@ -200,34 +205,6 @@ export default function DashboardPage() {
                     </motion.div>
                 ))}
             </div>
-
-            {/* Quick-start hint */}
-            {!careerWorkspaceEnabled && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.8, ease: LeicaBezier, delay: 0.5 }}
-                    className="border border-app-text/5 bg-app-card/20 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center gap-6 rounded-sm"
-                >
-                    <div className="w-10 h-10 border border-app-text/10 flex items-center justify-center bg-app-bg text-app-text/40 shrink-0 rounded-sm">
-                        <Zap className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1">
-                        <p className="text-xs font-extrabold uppercase tracking-widest text-app-text mb-1">
-                            New here? Start with Resume Polish.
-                        </p>
-                        <p className="text-xs text-app-text/50 font-medium leading-relaxed">
-                            Upload your current resume, review its content and document findings, then use Tailor to compare it with a target job description.
-                        </p>
-                    </div>
-                    <Link
-                        href="/dashboard/resume"
-                        className="shrink-0 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider border border-app-text/20 px-4 py-2 hover:bg-app-text hover:text-app-bg transition-all duration-500 rounded-sm text-app-text"
-                    >
-                        Get Started <ArrowRight className="w-3 h-3" />
-                    </Link>
-                </motion.div>
-            )}
 
             <footer className="mt-32 pt-16 border-t border-app-text/10 flex flex-col sm:flex-row gap-4 justify-between items-center text-center sm:text-left">
                 <p className="text-xs font-mono text-app-text/40 tracking-[0.2em] uppercase font-medium">Prism Pro — Recruiter-Grade Resume Intelligence</p>

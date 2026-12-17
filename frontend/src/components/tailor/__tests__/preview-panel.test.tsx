@@ -27,7 +27,11 @@ vi.mock('@/components/ui/use-toast', () => ({
   useToast: () => ({ toast }),
 }));
 
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: 'owner-a' } }) }));
+
 import { PreviewPanel } from '../preview-panel';
+import { readGuideProgress } from '@/lib/guide-progress';
+
 import { APIError } from '@/app/lib/api/config';
 
 function makeClient() {
@@ -57,6 +61,7 @@ describe('PreviewPanel', () => {
     vi.clearAllMocks();
     mutateAsync.mockReset().mockResolvedValue({});
     mutation.isPending = false;
+    localStorage.clear();
   });
 
   it('renders an iframe with srcDoc when previewHtml is provided', () => {
@@ -125,6 +130,7 @@ describe('PreviewPanel', () => {
     expect(mutateAsync).toHaveBeenCalledExactlyOnceWith({
       resume_version_id: 'v-001', template_id: 'in-swe', filename: 'my-resume.pdf',
     });
+    expect(readGuideProgress('owner-a').done).toEqual(['export']);
   });
 
   it('prevents repeat downloads while generating', () => {
