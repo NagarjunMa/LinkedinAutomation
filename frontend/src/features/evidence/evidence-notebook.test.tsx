@@ -41,6 +41,8 @@ describe('Evidence Notebook', () => {
       .mockResolvedValueOnce(first).mockResolvedValueOnce(second);
     api.evidenceHistory.mockResolvedValue({ revisions: [first], decisions: [] });
     const view = mount();
+    expect(screen.getByRole('button', { name: 'What each decision does' })).toBeInTheDocument();
+    expect(screen.getByText(/It stays in your notebook and out of anything PrismPro writes/)).toBeInTheDocument();
 
     fireEvent.click(await screen.findByRole('button', { name: /Account A claim/ }));
     await waitFor(() => expect(api.evidenceDetail).toHaveBeenCalledOnce());

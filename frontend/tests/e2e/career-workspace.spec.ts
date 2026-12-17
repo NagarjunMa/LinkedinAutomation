@@ -90,7 +90,9 @@ test('Dashboard shows counts from the selected target and Target Views shows the
   await expect(page.getByRole('heading', { name: 'Target Views' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Career target', exact: true })).toHaveValue('data');
   await expect(page.getByText('SQL', { exact: true })).toBeVisible();
-  await expect(page.getByText('Knowledge gap', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Evidence coverage' }).getByText('Knowledge gap', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'How to read coverage' })).toBeVisible();
+  await expect(page.getByText('Your evidence shows study or training only, not use at work.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 
