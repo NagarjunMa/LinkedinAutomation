@@ -221,6 +221,18 @@ no drift.
 - The Evidence Notebook claim field has no `maxLength`; over-limit text is reported and Save is blocked. The panel draws only after the saved open/closed choice is read, so a closed panel does not flash.
 - The 6,000-character note for a saved target's job description moves to branch 3: targets are created on the LinkedIn Review screen, not on Target Views.
 
+## Branch 3: LinkedIn Review, Library, Credits (2026-12-18, `feature/guide-remaining-sections`)
+
+- LinkedIn Review: "How LinkedIn Review works" (export, upload limits, target, reading the review; no credits) and help under the three target fields. Priorities are the focus areas Target Views checks; seniority is the level the resume check judges against.
+- `tests/e2e/first-time-guide.spec.ts` now runs in GitHub CI; before this branch it ran only by hand.
+- Library: "How the Library works" (what is saved, each download costs 1 credit, why keep versions).
+- Credits: "What uses credits" replaces the hard-coded line: the three paid steps, the free ones, the monthly allowance, refunds on failure.
+- Contract-checked: target role length and the 20-priority limit. The monthly allowance is owned by `backend/app/core/config.py`.
+- Left out on purpose, pending owner decisions:
+  - Profile and onboarding. Their existing text says the name, title and profile details personalise evaluation and rewrites. The evaluator and rewriter do not read the profile; only the career-source import does. No new claims were added until the owner decides what those screens should say.
+  - Applications. The page is a read-only record and no screen creates an application, so there is nothing to guide yet.
+  - The note about the 6,000-character read limit for a saved target's job description. No screen lets a user attach a job description to a target.
+
 ## Rollback
 
 Revert the commit. Stored `prism.guide:*` keys become unused and harmless.

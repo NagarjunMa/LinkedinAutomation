@@ -1,6 +1,8 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCreditsBalance } from '@/hooks/use-credits';
+import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
+import { CREDIT_COSTS, CREDIT_NOTES } from '@/lib/guide-content';
 
 export default function CreditsPage() {
   const { data, isLoading, error } = useCreditsBalance();
@@ -18,14 +20,12 @@ export default function CreditsPage() {
           {data && (
             <p className="text-4xl font-bold" data-testid="credits-balance">{data.balance}</p>
           )}
-          <p className="text-xs opacity-60 mt-2">
-            90 free credits refresh every month. Evaluate: 1 credit · Tailor: 2 credits · Apply: 0 credits · Export: 1 credit
-          </p>
         </CardContent>
       </Card>
-      <p className="text-xs opacity-60">
-        Credits refresh monthly during the freemium launch.
-      </p>
+      <GuidePanel id="credits" title="What uses credits">
+        <GuideItems items={CREDIT_COSTS} />
+        <GuideNotes notes={CREDIT_NOTES} />
+      </GuidePanel>
     </div>
   );
 }

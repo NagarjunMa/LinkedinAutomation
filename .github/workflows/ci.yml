@@ -333,7 +333,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: test
         run: |
           npm run test:e2e
-          npx playwright test tests/e2e/career-coach.spec.ts tests/e2e/evidence-notebook.spec.ts tests/e2e/linkedin-review.spec.ts tests/e2e/jd-tailor.spec.ts tests/e2e/resume-polish.spec.ts --project=chromium --project="Mobile Chrome"
+          npx playwright test tests/e2e/career-coach.spec.ts tests/e2e/evidence-notebook.spec.ts tests/e2e/linkedin-review.spec.ts tests/e2e/jd-tailor.spec.ts tests/e2e/resume-polish.spec.ts tests/e2e/first-time-guide.spec.ts --project=chromium --project="Mobile Chrome"
           npx playwright test tests/e2e/career-workspace.spec.ts --project=chromium --project="Mobile Chrome"
 
       - name: Run Career Evidence workspace smoke
