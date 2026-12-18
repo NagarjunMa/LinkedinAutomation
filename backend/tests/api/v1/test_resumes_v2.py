@@ -754,3 +754,66 @@ def test_apply_changes_updates_project_bullets():
     assert any(b.text == new_text for b in project_bullets), (
         f"Expected project bullet text '{new_text}'; got {[b.text for b in project_bullets]}"
     )
+
+
+# GET /api/v1/resumes/{id}/document: reopen a résumé without the browser's upload cache
+
+def test_owner_can_reload_the_parsed_resume(client: TestClient, auth_headers, uploaded_resume_doc):
+    response = client.get(f"/api/v1/resumes/{uploaded_resume_doc.id}/document", headers=auth_headers)
+
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["resume_document_id"] == uploaded_resume_doc.id
+    assert body["experience"] == uploaded_resume_doc.parsed_json["experience"]
+    assert body["contact"] == uploaded_resume_doc.parsed_json["contact"]
+    assert body["version_id"] is None
+
+
+def test_reload_returns_the_newest_editor_version_and_skips_tailored_ones(
+    client: TestClient, auth_headers, db_session, uploaded_resume_doc,
+):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.jd_evaluation import JDEvaluation
+    from app.models.resume_document import ResumeVersion
+
+    def edited(text: str) -> dict:
+        content = {**uploaded_resume_doc.parsed_json}
+        content["summary"] = text
+        return content
+
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    db_session.add(JDEvaluation(
+        id="jd-1", user_id=uploaded_resume_doc.user_id, resume_document_id=uploaded_resume_doc.id, jd_text="x" * 60,
+        extracted_requirements={}, diff_plan={}, match_score=50,
+    ))
+    db_session.add_all([
+        ResumeVersion(id="edit-old", resume_document_id=uploaded_resume_doc.id, change_set=[],
+                      parsed_json=edited("older edit"), created_at=start),
+        ResumeVersion(id="edit-new", resume_document_id=uploaded_resume_doc.id, change_set=[],
+                      parsed_json=edited("newer edit"), created_at=start + timedelta(minutes=1)),
+        ResumeVersion(id="tailored", resume_document_id=uploaded_resume_doc.id, change_set=[],
+                      parsed_json=edited("tailored for a job"), jd_evaluation_id="jd-1",
+                      created_at=start + timedelta(minutes=2)),
+    ])
+    db_session.commit()
+
+    body = client.get(f"/api/v1/resumes/{uploaded_resume_doc.id}/document", headers=auth_headers).json()
+
+    assert body["version_id"] == "edit-new"
+    assert body["summary"] == "newer edit"
+
+
+def test_parsed_resume_of_another_account_is_not_found(client: TestClient, auth_headers, db_session, uploaded_resume_doc):
+    uploaded_resume_doc.user_id = "other-user"
+    db_session.commit()
+
+    response = client.get(f"/api/v1/resumes/{uploaded_resume_doc.id}/document", headers=auth_headers)
+
+    assert response.status_code == 404, response.text
+    assert "experience" not in response.text
+
+
+def test_parsed_resume_that_does_not_exist_is_not_found(client: TestClient, auth_headers):
+    assert client.get("/api/v1/resumes/missing-doc/document", headers=auth_headers).status_code == 404

@@ -56,8 +56,13 @@ export const resumeV2Api = {
       body: JSON.stringify(body),
     }, resumeResponseParser.version),
 
-  list: (): Promise<ResumeListResponse> =>
-    makeAPIRequest('/api/v1/resumes/list', {}, resumeResponseParser.list),
+  list: (expectedUserId?: string): Promise<ResumeListResponse> =>
+    makeAPIRequest('/api/v1/resumes/list', { expectedUserId }, resumeResponseParser.list),
+
+  /** The resume as the editor should reopen it with no browser cache: the newest editor version, else the upload. */
+  document: (resumeId: string, expectedUserId: string): Promise<UploadResponse & { version_id: string | null }> =>
+    makeAPIRequest(`/api/v1/resumes/${encodeURIComponent(resumeId)}/document`,
+      { expectedUserId, cache: 'no-store' }, resumeResponseParser.document),
 
   get: (resumeId: string, expectedUserId?: string, evaluationId?: string): Promise<ResumeDetailResponse> => {
     const query = evaluationId ? `?grounded_evaluation_id=${encodeURIComponent(evaluationId)}` : '';

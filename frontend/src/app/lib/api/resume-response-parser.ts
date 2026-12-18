@@ -140,6 +140,7 @@ function parse<T>(schema: z.ZodType<T>, status: number) {
 
 export const resumeResponseParser = {
   upload: parse<UploadResponse>(upload, 201),
+  document: parse<UploadResponse & { version_id: string | null }>(upload.extend({ version_id: id.nullable() }), 200),
   evaluate: parse<EvaluationResponse>(evaluation, 200),
   list: parse<ResumeListResponse>(list, 200),
   get: parse<ResumeDetailResponse>(detail, 200),
