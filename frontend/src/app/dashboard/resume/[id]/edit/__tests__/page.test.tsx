@@ -4,9 +4,9 @@ import type { EvaluationResponse, VersionResponse } from '@/app/lib/api';
 import { resumeDocKey } from '@/lib/resume-cache';
 
 const mocks = vi.hoisted(() => ({
-  evaluate: vi.fn(), get: vi.fn(), save: vi.fn(), push: vi.fn(), toast: vi.fn(), userId: 'owner-a',
+  evaluate: vi.fn(), get: vi.fn(), document: vi.fn(), save: vi.fn(), push: vi.fn(), toast: vi.fn(), userId: 'owner-a',
 }));
-vi.mock('@/app/lib/api/resume-v2', () => ({ resumeV2Api: { get: mocks.get } }));
+vi.mock('@/app/lib/api/resume-v2', () => ({ resumeV2Api: { get: mocks.get, document: mocks.document } }));
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'doc-1' }), useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock('@/hooks/use-resume', () => ({
@@ -37,6 +37,7 @@ const evaluation: EvaluationResponse = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.userId = 'owner-a';
+  mocks.document.mockRejectedValue({ status: 404 });
   sessionStorage.clear();
   localStorage.clear();
   sessionStorage.setItem(resumeDocKey('owner-a', 'doc-1'), JSON.stringify({ contact: { name: 'Synthetic' },
@@ -58,7 +59,8 @@ it('hides the edited resume and ignores ownerless cache entries after an account
 
   mocks.userId = 'owner-b';
   view.rerender(<ResumeEditPage />);
-  expect(screen.getByText('No resume loaded.')).toBeInTheDocument();
+  expect(await screen.findByText('No resume loaded.')).toBeInTheDocument();
+  expect(mocks.document).toHaveBeenCalledWith('doc-1', 'owner-b');
   expect(screen.queryByText('First revised')).not.toBeInTheDocument();
   expect(screen.queryByText('Legacy source')).not.toBeInTheDocument();
 });
@@ -198,7 +200,7 @@ it('does not fabricate findings for an empty evaluation and keeps the upload rec
   view.unmount();
   sessionStorage.clear();
   render(<ResumeEditPage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Upload one' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Upload one' }));
   expect(mocks.push).toHaveBeenCalledWith('/dashboard/resume');
 });
 
@@ -216,4 +218,40 @@ it('explains the target role, shows what the check looks at and records the chec
   expect(readGuideProgress('owner-a').done).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
   await waitFor(() => expect(readGuideProgress('owner-a').done).toEqual(['check']));
+});
+
+it('reopens a resume from the server when the browser has no copy, and ignores a mismatched reply', async () => {
+  sessionStorage.clear();
+  mocks.document.mockResolvedValueOnce({ resume_document_id: 'doc-1', version_id: 'v-saved', contact: { name: 'Synthetic' },
+    experience: [{ bullets: [{ id: 'b1', text: 'Saved on server', raw_text: 'Saved on server' }] }], projects: [] });
+  const view = render(<ResumeEditPage />);
+  expect(screen.getByRole('status')).toHaveTextContent('Loading resume…');
+  expect(screen.queryByText('No resume loaded.')).not.toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Saved on server' })).toBeInTheDocument();
+  expect(mocks.document).toHaveBeenCalledExactlyOnceWith('doc-1', 'owner-a');
+  // The next save builds on the version the server returned.
+  mocks.save.mockResolvedValueOnce({ version_id: 'v-next' });
+  await acceptBullet('Saved on server');
+  fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0][0].body.parent_version_id).toBe('v-saved');
+  view.unmount();
+
+  sessionStorage.clear();
+  mocks.document.mockResolvedValueOnce({ resume_document_id: 'other-doc', contact: { name: 'Other' },
+    experience: [{ bullets: [{ id: 'x', text: 'Wrong resume', raw_text: 'Wrong resume' }] }], projects: [] });
+  render(<ResumeEditPage />);
+  expect(await screen.findByText('No resume loaded.')).toBeInTheDocument();
+  expect(screen.queryByText('Wrong resume')).not.toBeInTheDocument();
+});
+
+it('offers a retry, not a new upload, when loading the saved resume fails', async () => {
+  sessionStorage.clear();
+  mocks.document.mockRejectedValueOnce({ status: 503 }).mockResolvedValueOnce({ resume_document_id: 'doc-1', version_id: null,
+    contact: { name: 'Synthetic' }, experience: [{ bullets: [{ id: 'b1', text: 'Back again', raw_text: 'Back again' }] }], projects: [] });
+  render(<ResumeEditPage />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your resume could not be loaded. It is still saved.');
+  expect(screen.queryByRole('button', { name: 'Upload one' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('button', { name: 'Back again' })).toBeInTheDocument();
 });

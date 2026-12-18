@@ -5611,6 +5611,83 @@
         "title": "ResumeDocumentJSON",
         "type": "object"
       },
+      "ResumeDocumentResponse": {
+        "description": "The résumé as the editor should reopen it: the newest editor version, or the upload.",
+        "properties": {
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationEntry"
+            },
+            "title": "Education",
+            "type": "array"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntry"
+            },
+            "title": "Experience",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectEntry"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "raw_text": {
+            "title": "Raw Text",
+            "type": "string"
+          },
+          "resume_document_id": {
+            "title": "Resume Document Id",
+            "type": "string"
+          },
+          "skills": {
+            "$ref": "#/components/schemas/Skills"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "contact",
+          "raw_text",
+          "resume_document_id",
+          "version_id"
+        ],
+        "title": "ResumeDocumentResponse",
+        "type": "object"
+      },
       "ResumeEvaluationResponse": {
         "properties": {
           "ats_parseability": {
@@ -14419,6 +14496,98 @@
           }
         ],
         "summary": "Get Resume",
+        "tags": [
+          "resumes-v2",
+          "resumes-v2"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resume_document_id}/document": {
+      "get": {
+        "operationId": "get_resume_document_api_v1_resumes__resume_document_id__document_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_document_id",
+            "required": true,
+            "schema": {
+              "title": "Resume Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeDocumentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Client Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIErrorEnvelope"
+                }
+              }
+            },
+            "description": "Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Resume Document",
         "tags": [
           "resumes-v2",
           "resumes-v2"

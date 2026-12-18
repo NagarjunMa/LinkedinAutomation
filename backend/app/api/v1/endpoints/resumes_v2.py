@@ -18,6 +18,7 @@ from app.schemas.resume_responses import (
     ResumeDetailResponse,
     ResumeEvaluationResponse,
     ResumeListResponse,
+    ResumeDocumentResponse,
     ResumeUploadResponse,
     ResumeVersionResponse,
 )
@@ -106,6 +107,20 @@ def get_resume(
     try:
         response.headers["Cache-Control"] = "no-store"
         return service.get(resume_document_id, current_user_id, grounded_evaluation_id=grounded_evaluation_id)
+    except ApplicationError as exc:
+        raise to_http_exception(exc) from exc
+
+
+@router.get("/{resume_document_id}/document", response_model=ResumeDocumentResponse)
+def get_resume_document(
+    resume_document_id: str,
+    response: Response,
+    service: ResumeApplicationService = Depends(get_resume_application_service),
+    current_user_id: str = Depends(get_current_user_id),
+):
+    try:
+        response.headers["Cache-Control"] = "no-store"
+        return service.document(resume_document_id, current_user_id)
     except ApplicationError as exc:
         raise to_http_exception(exc) from exc
 

@@ -209,7 +209,7 @@ no drift.
 - Library downloads and the saved-target tailoring flow now mark their steps.
 - The job description field no longer has `maxLength`; over-limit text is reported and blocked, and the text is sent trimmed so the counter and the server count the same thing.
 - The checklist moved below the page title and refreshes across tabs.
-- Known gap, not fixed here: after sign-out the browser's resume cache is cleared and the check screen cannot reopen a resume, because `GET /api/v1/resumes/{id}` does not return the parsed document. The check step tells the user to upload again. The real fix is a backend and contract change in its own branch.
+- Reopening a resume after sign-out was a known gap here. Fixed on 2026-12-18 in `fix/reopen-resume-after-signout`: `GET /api/v1/resumes/{id}/document` returns the newest editor version (or the upload) to its owner, the check screen loads it when the browser has no copy, and the Resume page lists resumes from the server.
 
 ## Branch 2: Career Evidence (2026-12-17, `feature/guide-career-evidence`)
 

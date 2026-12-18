@@ -117,6 +117,13 @@ class ResumeApplicationService:
             payload["grounded_evaluation_id"] = grounded.id
         return payload
 
+    def document(self, resume_document_id: str, user_id: str) -> dict:
+        """The résumé the editor should reopen without a browser cache: the newest editor version, else the upload."""
+        row = self._owned_ready(resume_document_id, user_id)
+        version = self.resumes.latest_editor_version(row.id)
+        content = ResumeDocumentJSON.model_validate((version or row).parsed_json)
+        return {"resume_document_id": row.id, "version_id": version.id if version else None, **content.model_dump()}
+
     def get_grounded_review(self, document_id: str, evaluation_id: str, user_id: str) -> GroundedResumeReview:
         self._owned_ready(document_id, user_id)
         evaluation = self.resumes.latest_evaluation(

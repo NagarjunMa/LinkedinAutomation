@@ -824,6 +824,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resumes/{resume_document_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Resume Document */
+        get: operations["get_resume_document_api_v1_resumes__resume_document_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resumes/{resume_document_id}/evaluate": {
         parameters: {
             query?: never;
@@ -2708,6 +2725,30 @@ export interface components {
             skills?: components["schemas"]["Skills"];
             /** Summary */
             summary?: string | null;
+        };
+        /**
+         * ResumeDocumentResponse
+         * @description The résumé as the editor should reopen it: the newest editor version, or the upload.
+         */
+        ResumeDocumentResponse: {
+            /** Certifications */
+            certifications?: string[];
+            contact: components["schemas"]["Contact"];
+            /** Education */
+            education?: components["schemas"]["EducationEntry"][];
+            /** Experience */
+            experience?: components["schemas"]["ExperienceEntry"][];
+            /** Projects */
+            projects?: components["schemas"]["ProjectEntry"][];
+            /** Raw Text */
+            raw_text: string;
+            /** Resume Document Id */
+            resume_document_id: string;
+            skills?: components["schemas"]["Skills"];
+            /** Summary */
+            summary?: string | null;
+            /** Version Id */
+            version_id: string | null;
         };
         /** ResumeEvaluationResponse */
         ResumeEvaluationResponse: {
@@ -6351,6 +6392,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_resume_document_api_v1_resumes__resume_document_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIErrorEnvelope"];
+                };
+            };
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeDocumentResponse"];
+                };
             };
             /** @description Unprocessable Entity */
             422: {

@@ -60,7 +60,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     title: 'Check your resume',
     what: 'Reviews it against one target role in four areas.',
     why: 'Shows what a recruiter and a hiring manager would question.',
-    needs: `A target role, ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute. Open your resume from Recent; after signing out, upload it again.`,
+    needs: `A target role, ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute. Open it from Your resumes on the Resume page.`,
     href: '/dashboard/resume',
     cta: 'Open resume',
   },

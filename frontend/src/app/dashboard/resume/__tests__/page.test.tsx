@@ -59,3 +59,43 @@ it('isolates recent files and rejects an offline upload after the account change
     localStorage.removeItem(recentResumesKey('owner-a'));
   }
 });
+
+it('lists resumes saved on the server for the signed-in account only', async () => {
+  const asked = vi.fn();
+  server.use(http.get('http://localhost:8000/api/v1/resumes/list', ({ request }) => {
+    asked(request.headers.get('authorization'));
+    return HttpResponse.json({ resumes: [{
+      id: 'doc-9', resume_document_id: 'doc-9', filename: 'server.pdf', original_filename: 'server.pdf', file_size: 1,
+      file_type: 'pdf', uploaded_at: '2026-12-01T00:00:00Z', evaluation_status: 'pending', is_primary: true,
+      evaluation_result: null,
+    }], total_count: 1, totalCount: 1 });
+  }));
+  localStorage.clear();
+  const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <ResumeLibraryPage /></QueryClientProvider>);
+  try {
+    const link = await screen.findByRole('link', { name: /server\.pdf/ });
+    expect(link).toHaveAttribute('href', '/dashboard/resume/doc-9/edit');
+    expect(screen.getByText('Your resumes')).toBeInTheDocument();
+    expect(asked).toHaveBeenCalledWith('Bearer token-owner-a');
+  } finally {
+    view.unmount();
+  }
+});
+
+it('shows no stale browser entries once the server says there are no resumes', async () => {
+  server.use(http.get('http://localhost:8000/api/v1/resumes/list', () =>
+    HttpResponse.json({ resumes: [], total_count: 0, totalCount: 0 })));
+  localStorage.setItem(recentResumesKey('owner-a'), JSON.stringify([
+    { id: 'gone', name: 'Deleted resume', uploaded_at: '2026-11-07T00:00:00Z' },
+  ]));
+  const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <ResumeLibraryPage /></QueryClientProvider>);
+  try {
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Deleted resume/ })).not.toBeInTheDocument());
+    expect(screen.queryByText('Your resumes')).not.toBeInTheDocument();
+  } finally {
+    view.unmount();
+    localStorage.removeItem(recentResumesKey('owner-a'));
+  }
+});

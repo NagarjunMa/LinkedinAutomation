@@ -74,6 +74,15 @@ class ResumeRepository:
     def get_version(self, version_id: str) -> ResumeVersion | None:
         return self.session.get(ResumeVersion, version_id)
 
+    def latest_editor_version(self, resume_document_id: str) -> ResumeVersion | None:
+        """Newest version saved from the editor; tailored versions belong to a job and are excluded."""
+        return (
+            self.session.query(ResumeVersion)
+            .filter(ResumeVersion.resume_document_id == resume_document_id, ResumeVersion.jd_evaluation_id.is_(None))
+            .order_by(ResumeVersion.created_at.desc(), ResumeVersion.id.desc())
+            .first()
+        )
+
     def get_owned_version(
         self,
         version_id: str,

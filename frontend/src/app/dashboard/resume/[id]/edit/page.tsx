@@ -35,6 +35,8 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [doc, setDoc] = useState<ResumeDocumentJSON | null>(null);
+  // 'checking' until the browser copy and the server have both been tried.
+  const [docLoad, setDocLoad] = useState<{ state: 'checking' | 'missing' | 'failed'; attempt: number }>({ state: 'checking', attempt: 0 });
   const [evaluation, setEvaluation] = useState<EvaluationResponse | null>(null);
   const [review, setReview] = useState<EvaluationResponse['grounded_review']>();
   const [groundedEvaluationId, setGroundedEvaluationId] = useState<string>();
@@ -81,8 +83,20 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
       }
     }
     const raw = sessionStorage.getItem(docKey);
-    if (raw) setDoc(JSON.parse(raw));
-  }, [docKey, editorKey]);
+    if (raw) { setDoc(JSON.parse(raw)); return; }
+    // No browser copy (new device, or sign-out cleared it): load the saved resume from the server.
+    let current = true;
+    resumeV2Api.document(id, userId)
+      .then(({ version_id, ...saved }) => {
+        if (!current) return;
+        if (saved.resume_document_id !== id) { setDocLoad(load => ({ ...load, state: 'missing' })); return; }
+        setVersionId(version_id ?? undefined);
+        setDoc(saved);
+      })
+      // Only "not found" means there is nothing to reopen; anything else may work on a retry.
+      .catch(error => { if (current) setDocLoad(load => ({ ...load, state: error?.status === 404 ? 'missing' : 'failed' })); });
+    return () => { current = false; };
+  }, [docKey, editorKey, id, userId, docLoad.attempt]);
 
   useEffect(() => {
     if (doc) {
@@ -238,6 +252,15 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
     }
   };
 
+  if (!doc && docLoad.state === 'checking') return <p role="status" className="max-w-3xl mx-auto p-6 text-sm opacity-70">Loading resume…</p>;
+  if (!doc && docLoad.state === 'failed') {
+    return (
+      <div className="max-w-3xl mx-auto p-6">
+        <p role="alert" className="text-sm mb-3">Your resume could not be loaded. It is still saved.</p>
+        <Button onClick={() => setDocLoad(load => ({ state: 'checking', attempt: load.attempt + 1 }))}>Try again</Button>
+      </div>
+    );
+  }
   if (!doc) {
     return (
       <div className="max-w-3xl mx-auto p-6">

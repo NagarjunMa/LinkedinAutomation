@@ -22,6 +22,12 @@ class ResumeUploadResponse(ResumeDocumentJSON):
     resume_document_id: str
 
 
+class ResumeDocumentResponse(ResumeUploadResponse):
+    """The résumé as the editor should reopen it: the newest editor version, or the upload."""
+
+    version_id: str | None
+
+
 class ResumeEvaluationFields(BaseModel):
     """Fields shared by the immediate result and persisted evaluation views."""
 
