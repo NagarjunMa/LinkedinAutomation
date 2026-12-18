@@ -171,6 +171,9 @@ test('reviews cited findings and leaves the clipboard unchanged when copy is rev
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/dashboard/linkedin-review');
   await page.getByLabel('Saved PDF version').selectOption('profile-export:1');
+  await expect(page.getByRole('button', { name: 'How LinkedIn Review works' })).toBeVisible();
+  await expect(page.getByText('LinkedIn Review does not use credits.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Seniority' })).toHaveAccessibleDescription(/The resume check judges your resume against this level/);
   await page.getByRole('textbox', { name: 'Target role' }).fill('Platform Engineer');
   await page.getByLabel('Seniority').fill('Senior');
   await page.getByLabel('Target priorities').fill('Task scheduling');

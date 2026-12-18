@@ -5,6 +5,8 @@ test.describe('first-time guide', () => {
   test.beforeEach(async ({ context, page }) => {
     await seedResumeSession(context);
     await page.route('**/api/v1/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    // The Library expects a list.
+    await page.route('**/api/v1/tailored-resumes', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   });
 
   test('checklist shows on first visit, hides for good, and returns from Settings', async ({ page }) => {
@@ -30,5 +32,16 @@ test.describe('first-time guide', () => {
     await expect(page.getByText('0 / 20,000')).toBeVisible();
     await page.getByLabel('Job description').fill('x'.repeat(38));
     await expect(page.getByText('38 / 20,000 · 12 more needed')).toBeVisible();
+  });
+
+  test('Credits and Library explain themselves', async ({ page }) => {
+    await page.goto('/dashboard/credits');
+    await expect(page.getByRole('button', { name: 'What uses credits' })).toBeVisible();
+    await expect(page.getByText('2 credits per analysis. Repeating the same resume and job description is not charged again.')).toBeVisible();
+    await expect(page.getByText('If a paid step fails, the credits for it are returned.')).toBeVisible();
+
+    await page.goto('/dashboard/library');
+    await expect(page.getByRole('button', { name: 'How the Library works' })).toBeVisible();
+    await expect(page.getByText(/Each download costs 1 credit/)).toBeVisible();
   });
 });

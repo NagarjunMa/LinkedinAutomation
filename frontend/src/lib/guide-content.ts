@@ -5,7 +5,8 @@
 //   uploadMaxMb, uploadMaxPages  backend/app/core/config.py (MAX_UPLOAD_SIZE, MAX_PDF_PAGES)
 //   resumeCharsRead              backend/app/services/resume/evaluator.py (raw_text cut)
 //   targetJdCharsRead            backend/app/services/resume/evaluator.py (MAX_EVALUATOR_JD_CHARS)
-//   CREDITS                      backend/app/application/{resume,jd,export}_service.py
+//   CREDITS                      backend/app/application/{resume,jd,export,tailored_resume}_service.py
+//   targetPrioritiesMax          frontend/src/features/linkedin-review/linkedin-review.tsx (createTarget) and the API contract
 //   coachRepliesPer*             backend/app/application/interview_turn_service.py (DAILY_LIMIT, SHORT_LIMIT, SESSION_TURNS)
 // coachReplyMax, claimMax and evidenceLabelMax are checked against the API contract.
 export const LIMITS = {
@@ -24,9 +25,12 @@ export const LIMITS = {
   coachRepliesPerSession: 40,
   claimMax: 4_000,
   evidenceLabelMax: 200,
+  targetPrioritiesMax: 20,
 } as const;
 
 export const CREDITS = { check: 1, tailor: 2, export: 1 } as const;
+// backend/app/core/config.py (FREEMIUM_MONTHLY_CREDITS)
+export const MONTHLY_CREDITS = 90;
 
 export const GUIDE_STEP_IDS = ['upload', 'check', 'tailor', 'apply', 'export'] as const;
 export type GuideStepId = (typeof GUIDE_STEP_IDS)[number];
@@ -162,4 +166,44 @@ export const COVERAGE_STATES: readonly { title: string; text: string }[] = [
 export const COVERAGE_NOTES: readonly string[] = [
   'Only confirmed, non-private evidence counts.',
   'Coverage compares your evidence with the target. It does not predict a hiring outcome.',
+];
+
+// LinkedIn Review, Library and Credits.
+export const LINKEDIN_STEPS: readonly { title: string; text: string }[] = [
+  { title: '1. Save your LinkedIn profile as a PDF', text: 'On your LinkedIn profile, open Resources (or More) and choose Save to PDF. PrismPro never signs in to LinkedIn or reads your live profile.' },
+  { title: '2. Upload the PDF', text: `PDF only, up to ${LIMITS.uploadMaxMb} MB and ${LIMITS.uploadMaxPages} pages. Upload a new version after you change your profile to compare the two.` },
+  { title: '3. Choose or create a target role', text: 'The review compares your profile with one target. Create one here if you have none.' },
+  { title: '4. Read the review', text: 'It shows where your profile and your confirmed evidence agree, and what is missing. Copy any suggestion and paste it into LinkedIn yourself.' },
+];
+
+export const LINKEDIN_NOTES: readonly string[] = [
+  'LinkedIn Review does not use credits.',
+  'It reads only the PDF. Activity, endorsements and other live details are not in the export.',
+  'Suggestions use only evidence you confirmed in the Evidence Notebook.',
+];
+
+export const TARGET_FIELDS = {
+  role: `The role you are aiming for, for example "Backend Engineer". Up to ${LIMITS.evidenceLabelMax} characters.`,
+  seniority: `Your level, for example Senior. The resume check judges your resume against this level. Up to ${LIMITS.evidenceLabelMax} characters.`,
+  priorities: `The kinds of work you want, one per line, for example "distributed systems". Target Views checks your evidence against each one. Up to ${LIMITS.targetPrioritiesMax} lines of ${LIMITS.evidenceLabelMax} characters.`,
+} as const;
+
+export const LIBRARY_ITEMS: readonly { title: string; text: string }[] = [
+  { title: 'What is saved here', text: 'Each tailored resume you created by applying changes on the Tailor page, with its company, role, job description and the changes you accepted.' },
+  { title: 'Downloads', text: `PDF or Word. Each download costs ${CREDITS.export} credit, including a repeat download of the same resume.` },
+  { title: 'Why keep them', text: 'Before an interview you can see exactly which version you sent and which claims it made.' },
+];
+
+export const CREDIT_COSTS: readonly { title: string; text: string }[] = [
+  { title: 'Resume check', text: `${CREDITS.check} credit each time you evaluate or re-evaluate.` },
+  { title: 'Tailor to a job', text: `${CREDITS.tailor} credits per analysis. Repeating the same resume and job description is not charged again.` },
+  { title: 'Export', text: `${CREDITS.export} credit per PDF or Word download.` },
+];
+
+export const CREDIT_NOTES: readonly string[] = [
+  `${MONTHLY_CREDITS} free credits are added every month. Unused credits stay.`,
+  'Free: uploading, applying tailoring changes, rewriting a bullet, Career Coach, Evidence Notebook, Target Views and LinkedIn Review.',
+  'Bullet rewrites are free but limited in how many you can run in a short time.',
+  'If a paid step fails, the credits for it are returned.',
+  'When the balance is too low for a step, the step does not start and nothing is charged.',
 ];

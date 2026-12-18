@@ -14,6 +14,9 @@ import { useAuth } from '@/contexts/auth-context';
 import { linkedInApi, pageSize, sourceKey, type ReviewOwner, type Source, type Target, type UploadSummary } from './api';
 import { PdfVersion } from './pdf-version';
 import { ReviewResults } from './review-results';
+import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
+import { FieldHelp } from '@/components/guide/field-help';
+import { LIMITS, LINKEDIN_NOTES, LINKEDIN_STEPS, TARGET_FIELDS } from '@/lib/guide-content';
 
 const stateLabels = { ready: 'Available', pending: 'Upload incomplete', deleting: 'Deletion pending', canceling: 'Cleanup pending' };
 const selectStyle = 'mt-1 block h-9 w-full rounded-md border border-input bg-background px-2';
@@ -139,7 +142,7 @@ function ReviewDashboard(session: ReviewOwner) {
     const role_family = String(fields.get('role')).trim();
     const seniority = String(fields.get('seniority')).trim();
     const desired_work = String(fields.get('priorities')).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    if (!role_family || !seniority || desired_work.length > 20 || desired_work.some(line => line.length > 200)) {
+    if (!role_family || !seniority || desired_work.length > LIMITS.targetPrioritiesMax || desired_work.some(line => line.length > LIMITS.evidenceLabelMax)) {
       setNotice('');
       setError('Enter a role and seniority, with up to 20 priorities of 200 characters each.');
       return;
@@ -175,6 +178,10 @@ function ReviewDashboard(session: ReviewOwner) {
           Activity, endorsements, and other live profile details may be missing. You can copy suggestions to use yourself.
         </p>
       </header>
+      <GuidePanel id="linkedin-review" title="How LinkedIn Review works">
+        <GuideItems items={LINKEDIN_STEPS} />
+        <GuideNotes notes={LINKEDIN_NOTES} />
+      </GuidePanel>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <section aria-labelledby="linkedin-pdfs" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">
           <h2 id="linkedin-pdfs" className="font-semibold">Profile PDFs</h2>
@@ -250,12 +257,19 @@ function ReviewDashboard(session: ReviewOwner) {
           </div>}
           <form onSubmit={createTarget} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm font-medium">Target role<Input className="mt-1" name="role" required maxLength={200} disabled={!!busy} /></label>
-              <label className="block text-sm font-medium">Seniority<Input className="mt-1" name="seniority" required maxLength={200} disabled={!!busy} /></label>
+              <div>
+                <label className="block text-sm font-medium">Target role<Input className="mt-1" name="role" required maxLength={LIMITS.evidenceLabelMax} aria-describedby="target-role-help" disabled={!!busy} /></label>
+                <FieldHelp id="target-role-help">{TARGET_FIELDS.role}</FieldHelp>
+              </div>
+              <div>
+                <label className="block text-sm font-medium">Seniority<Input className="mt-1" name="seniority" required maxLength={LIMITS.evidenceLabelMax} aria-describedby="target-seniority-help" disabled={!!busy} /></label>
+                <FieldHelp id="target-seniority-help">{TARGET_FIELDS.seniority}</FieldHelp>
+              </div>
             </div>
             <label className="block text-sm font-medium">Target priorities
-              <Textarea className="mt-1" name="priorities" placeholder="Optional, one per line" maxLength={4020} disabled={!!busy} />
+              <Textarea className="mt-1" name="priorities" placeholder="Optional, one per line" maxLength={4020} aria-describedby="target-priorities-help" disabled={!!busy} />
             </label>
+            <FieldHelp id="target-priorities-help">{TARGET_FIELDS.priorities}</FieldHelp>
             <Button type="submit" variant="outline" size="sm" disabled={!!busy}>Create target</Button>
           </form>
         </section>

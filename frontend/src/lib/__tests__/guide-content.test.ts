@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import openapi from '@/generated/api/openapi.json';
 import {
   CHECK_AREAS, CHECK_NOT_JUDGED, COACH_LIMITS, COACH_STEPS, COVERAGE_STATES, CREDITS, EVIDENCE_DECISIONS, EVIDENCE_FIELDS,
-  GUIDE_STEPS, LIMITS, OTHER_SECTIONS,
+  CREDIT_COSTS, CREDIT_NOTES, GUIDE_STEPS, LIBRARY_ITEMS, LIMITS, LINKEDIN_STEPS, OTHER_SECTIONS, TARGET_FIELDS,
 } from '@/lib/guide-content';
 
 type Schema = { minLength?: number; maxLength?: number; anyOf?: Schema[] };
@@ -58,5 +58,20 @@ describe('guide content', () => {
     expect(COACH_STEPS[1].text).toContain('4,000 characters');
     expect(COACH_LIMITS.join(' ')).toContain('8 replies in any 24 hours');
     expect(EVIDENCE_FIELDS.scope).toContain('200 characters');
+  });
+
+  it('matches the target limits in the API contract', () => {
+    const target = schemas.CareerTargetInput;
+    expect(text(target.properties.role_family).maxLength).toBe(LIMITS.evidenceLabelMax);
+    expect((target.properties.desired_work as { maxItems?: number }).maxItems).toBe(LIMITS.targetPrioritiesMax);
+  });
+
+  it('states credit costs and limits for LinkedIn Review, Library and Credits from the shared numbers', () => {
+    expect(CREDIT_COSTS.map((c) => c.text).join(' ')).toMatch(/^1 credit each.*2 credits per analysis.*1 credit per PDF or Word download\.$/);
+    expect(CREDIT_NOTES[0]).toBe('90 free credits are added every month. Unused credits stay.');
+    expect(TARGET_FIELDS.seniority).toContain('The resume check judges your resume against this level.');
+    expect(LINKEDIN_STEPS[1].text).toContain('up to 10 MB and 10 pages');
+    expect(TARGET_FIELDS.priorities).toContain('Up to 20 lines of 200 characters');
+    expect(LIBRARY_ITEMS[1].text).toContain('Each download costs 1 credit');
   });
 });
