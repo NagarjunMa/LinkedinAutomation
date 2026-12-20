@@ -46,7 +46,6 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
     ['Tailor', '/dashboard/resume/tailor'],
     ['LinkedIn Review', '/dashboard/linkedin-review'],
     ['Library', '/dashboard/library'],
-    ['Applications', '/dashboard/applications'],
     ['Profile', '/dashboard/profile'],
     ['Settings', '/dashboard/settings'],
     ['Credits', '/dashboard/credits'],
@@ -58,12 +57,14 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
     await expect(page.getByRole('dialog', { name: 'Workspace navigation' })).toHaveCount(0);
     if (!isMobile) await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
   }
-  // Job search is not part of PrismPro; the Applications tracker stays as a read-only history.
+  // Job search is not part of PrismPro. The read-only Applications history is not linked until
+  // there is a way to record an application, but its page still opens by address.
   const nav = await openNavigation(page, isMobile);
   await expect(nav.getByRole('link', { name: 'Jobs', exact: true })).toHaveCount(0);
   await expect(nav.getByText('Job search', { exact: true })).toHaveCount(0);
-  await nav.getByRole('link', { name: 'Applications', exact: true }).click();
-  await expect(page).toHaveURL(url => url.pathname === '/dashboard/applications');
+  await expect(nav.getByRole('link', { name: 'Applications', exact: true })).toHaveCount(0);
+  await page.goto('/dashboard/applications');
+  await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible();
   await expect(page.getByRole('button', { name: /extract job url/i })).toHaveCount(0);
 });
 
@@ -157,10 +158,11 @@ test('Turning off the workspace restores the legacy dashboard without loading co
   await expect(navigation.getByRole('link', { name: 'Target Views' })).toHaveCount(0);
   for (const [name, href] of [
     ['Tailor', '/dashboard/resume/tailor'], ['Library', '/dashboard/library'],
-    ['Applications', '/dashboard/applications'], ['Credits', '/dashboard/credits'], ['Settings', '/dashboard/settings'],
+    ['Credits', '/dashboard/credits'], ['Settings', '/dashboard/settings'],
   ]) {
     await expect(navigation.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
   }
+  await expect(navigation.getByRole('link', { name: 'Applications', exact: true })).toHaveCount(0);
   await navigation.getByRole('link', { name: 'Resume', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/resume$/);
   // Job search is not part of PrismPro: no navigation entry and no route.

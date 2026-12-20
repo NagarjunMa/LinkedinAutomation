@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import {
     Wand2,
     Coins,
-    Briefcase,
     LibraryBig,
     ArrowRight,
     BarChart3,
@@ -56,14 +55,6 @@ const primaryActions = [
         href: '/dashboard/credits',
         shortcut: 'C',
         cta: 'Manage Credits',
-    },
-    {
-        icon: <Briefcase className="w-6 h-6" />,
-        title: 'Applications',
-        description: 'Track the roles you have applied to. Link each application to the resume version you submitted.',
-        href: '/dashboard/applications',
-        shortcut: 'A',
-        cta: 'View Pipeline',
     },
 ];
 
@@ -164,7 +155,7 @@ export default function DashboardPage() {
             {user?.id && <GettingStarted key={user.id} userId={user.id} showCareerSections={careerWorkspaceEnabled} />}
 
             {/* Primary Action Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6 md:gap-8 mb-20">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 md:gap-8 mb-20">
                 {primaryActions.map((action, i) => (
                     <motion.div
                         key={action.href}

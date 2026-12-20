@@ -253,3 +253,7 @@ timeout and error exit code, deeper downgrade-fidelity checks, an architecture c
 
 The first revision ID was 33 characters, longer than the 32 that `alembic_version` allows. The
 tests caught it before production and it was shortened.
+
+## Update 2026-12-19: Applications is no longer linked
+
+The read-only Applications page had no way to record an application, so a first-time user always saw it empty. It is removed from the menu, the dashboard cards and the getting-started guide until recording exists. The page still opens at `/dashboard/applications`; no code or data was deleted.
