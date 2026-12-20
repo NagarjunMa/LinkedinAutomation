@@ -9,12 +9,11 @@ import { AnimatePresence } from 'framer-motion';
 
 interface SophisticatedLayoutProps {
     children: React.ReactNode
-    notificationCount?: number
     showHeader?: boolean
 }
 
 // Inner component to consume the context
-const LayoutContent = ({ children, notificationCount, showHeader }: SophisticatedLayoutProps) => {
+const LayoutContent = ({ children, showHeader }: SophisticatedLayoutProps) => {
     const { isCollapsed } = useSidebar();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const desktopNavigation = useRef<HTMLDivElement>(null);
@@ -43,7 +42,6 @@ const LayoutContent = ({ children, notificationCount, showHeader }: Sophisticate
                 {showHeader && (
                     <DialogPrimitive.Root open={sidebarOpen} onOpenChange={setSidebarOpen}>
                         <SophisticatedHeader
-                            notificationCount={notificationCount}
                             navigationControl={
                                 <DialogPrimitive.Trigger asChild>
                                     <button type="button" aria-label="Open navigation" className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden">

@@ -100,3 +100,13 @@ describe('BulletHighlight', () => {
     expect(screen.getByTestId('bullet-b1')).toHaveAttribute('data-severity', 'critical');
   });
 });
+
+it('shows the reason for a flag in the page, without hovering', () => {
+  render(
+    <TooltipProvider>
+      <BulletHighlight bullet={{ id: 'b9', text: 'Led migration' } as never}
+        flags={[{ bullet_id: 'b9', severity: 'warning', reason: 'No measurable result.' } as never]} onClick={() => {}} />
+    </TooltipProvider>,
+  );
+  expect(screen.getByText(/No measurable result\./)).toBeVisible();
+});

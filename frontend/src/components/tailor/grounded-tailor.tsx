@@ -94,10 +94,10 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
   return <section aria-label="Tailor from confirmed evidence" className="space-y-4 rounded-lg border p-4">
     <div className="space-y-2">
       <h2 className="font-semibold">Tailor from confirmed evidence</h2>
-      <p className="text-sm text-muted-foreground">Use the saved résumé review and job analysis to choose which contributions to add.</p>
+      <p className="text-sm text-muted-foreground">Uses your saved resume check and job analysis. You choose which confirmed contributions to add; nothing is added without your choice.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={!!pending} onClick={() => void run('preview')}>
-          {draft ? 'Refresh grounded draft' : 'Build grounded draft'}
+          {draft ? 'Refresh draft' : 'Build draft from evidence'}
         </Button>
         {needsAnalysis && <Button disabled={!!pending} onClick={() => void run('analyze')}>
           Analyze saved target (2 credits)
@@ -146,7 +146,7 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
                 </select>
               </label>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {choice.requirements.map(ref => <span key={ref.revision}>JD {ref.requirement_id}</span>)}
+                {choice.requirements.map(ref => <span key={ref.revision}>Job requirement {ref.requirement_id}</span>)}
                 {choice.evidence.map(ref => <Link key={ref.evidence_id} className="underline" prefetch={false}
                   href={`/dashboard/evidence?evidence=${encodeURIComponent(ref.evidence_id)}&revision=${ref.revision}`}>
                   Evidence revision {ref.revision}
@@ -156,7 +156,7 @@ function GroundedTailor({ owner, isCurrentUser, context }: {
           })}
         </ul>
         <Button disabled={!!pending || Object.keys(selections).length === 0} onClick={() => void run('apply')}>
-          Apply grounded choices
+          Apply chosen wording
         </Button>
       </div>
       {saved && <PreviewPanel key={saved.version_id} versionId={saved.version_id} previewHtml={saved.preview_html}

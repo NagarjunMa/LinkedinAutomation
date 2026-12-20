@@ -6,13 +6,24 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { GUIDE_STEPS, OTHER_SECTIONS } from '@/lib/guide-content';
 import { GUIDE_PROGRESS_EVENT, readGuideProgress, setGuideDismissed, type GuideProgress } from '@/lib/guide-progress';
+import { recentResumesKey } from '@/lib/resume-cache';
+
+// The check runs inside a resume, so its button opens the last one uploaded in this browser when there is one.
+function lastResumeHref(userId: string) {
+  try {
+    const [last] = JSON.parse(localStorage.getItem(recentResumesKey(userId)) ?? '[]');
+    if (typeof last?.id === 'string' && last.id) return `/dashboard/resume/${encodeURIComponent(last.id)}/edit`;
+  } catch {}
+  return undefined;
+}
 
 export function GettingStarted({ userId, showCareerSections }: { userId: string; showCareerSections: boolean }) {
   // Storage is read after mount so server and first client render match.
   const [progress, setProgress] = useState<GuideProgress | null>(null);
+  const [checkHref, setCheckHref] = useState<string>();
 
   useEffect(() => {
-    const sync = () => setProgress(readGuideProgress(userId));
+    const sync = () => { setProgress(readGuideProgress(userId)); setCheckHref(lastResumeHref(userId)); };
     sync();
     // `storage` fires in other tabs, the custom event in this one.
     const events = [GUIDE_PROGRESS_EVENT, 'storage'];
@@ -53,7 +64,7 @@ export function GettingStarted({ userId, showCareerSections }: { userId: string;
                 <p className="text-xs text-app-text/70">{step.needs}</p>
               </div>
               <Button asChild variant={isDone ? 'outline' : 'default'} className="min-h-11">
-                <Link href={step.href}>{step.cta}</Link>
+                <Link href={(step.id === 'check' && checkHref) || step.href}>{step.cta}</Link>
               </Button>
             </li>
           );

@@ -4,6 +4,7 @@ import { useTailorApply } from './use-tailor-apply';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { markGuideStep } from '@/lib/guide-progress';
+import { NO_CREDITS } from '@/lib/guide-content';
 import type { ApplyTailorResponse, ChangeItem, JDAnalyzeResponse } from '@/app/lib/api';
 
 type Analysis = { generation: number; resumeId: string; result: JDAnalyzeResponse };
@@ -48,7 +49,7 @@ export function useTailorWorkflow() {
       if (generation.current !== current) return;
       const err = error as { status?: number; message?: string } | null;
       const failure = err?.status === 402
-        ? { title: 'Out of credits', description: 'Tailoring costs 2 credits.' }
+        ? NO_CREDITS
         : err?.status === 422
           ? { title: 'Tailor rejected', description: 'None of the AI suggestions could be checked against your resume, so nothing was saved. Try again or use a different job description.' }
           : { title: 'Analyze failed', description: err?.message };

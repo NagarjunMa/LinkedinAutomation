@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { APIError } from '@/app/lib/api/config';
 import {
@@ -9,14 +9,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/auth-context';
 import { linkedInApi, pageSize, sourceKey, type ReviewOwner, type Source, type Target, type UploadSummary } from './api';
 import { PdfVersion } from './pdf-version';
 import { ReviewResults } from './review-results';
 import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
-import { FieldHelp } from '@/components/guide/field-help';
-import { LIMITS, LINKEDIN_NOTES, LINKEDIN_STEPS, TARGET_FIELDS } from '@/lib/guide-content';
+import { TargetForm } from '@/features/career-workspace/target-form';
+import { LINKEDIN_NOTES, LINKEDIN_STEPS } from '@/lib/guide-content';
 
 const stateLabels = { ready: 'Available', pending: 'Upload incomplete', deleting: 'Deletion pending', canceling: 'Cleanup pending' };
 const selectStyle = 'mt-1 block h-9 w-full rounded-md border border-input bg-background px-2';
@@ -135,29 +134,6 @@ function ReviewDashboard(session: ReviewOwner) {
     }, uploadError);
   }
 
-  function createTarget(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const role_family = String(fields.get('role')).trim();
-    const seniority = String(fields.get('seniority')).trim();
-    const desired_work = String(fields.get('priorities')).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    if (!role_family || !seniority || desired_work.length > LIMITS.targetPrioritiesMax || desired_work.some(line => line.length > LIMITS.evidenceLabelMax)) {
-      setNotice('');
-      setError('Enter a role and seniority, with up to 20 priorities of 200 characters each.');
-      return;
-    }
-    void mutate('Creating target…', targetsKey,
-      signal => linkedInApi(session, signal).createTarget({ role_family, seniority, desired_work }),
-      result => {
-        form.reset();
-        setNewTarget(result);
-        setTarget(result.target_id);
-        setNotice('Target created.');
-      },
-      () => 'The target could not be verified. Check the target list before trying again.');
-  }
-
   function deleteHistory(id: string) {
     void mutate('Deleting PDF history…', uploadsKey, signal => linkedInApi(session, signal).deleteHistory(id), () => {
       client.setQueryData<InfiniteData<UploadSummary[], number>>(uploadsKey, data => data && ({
@@ -255,23 +231,13 @@ function ReviewDashboard(session: ReviewOwner) {
             {targets.hasNextPage && <Button variant="outline" size="sm" disabled={!!busy || targets.isFetching}
               onClick={() => void targets.fetchNextPage()}>Load more targets</Button>}
           </div>}
-          <form onSubmit={createTarget} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium">Target role<Input className="mt-1" name="role" required maxLength={LIMITS.evidenceLabelMax} aria-describedby="target-role-help" disabled={!!busy} /></label>
-                <FieldHelp id="target-role-help">{TARGET_FIELDS.role}</FieldHelp>
-              </div>
-              <div>
-                <label className="block text-sm font-medium">Seniority<Input className="mt-1" name="seniority" required maxLength={LIMITS.evidenceLabelMax} aria-describedby="target-seniority-help" disabled={!!busy} /></label>
-                <FieldHelp id="target-seniority-help">{TARGET_FIELDS.seniority}</FieldHelp>
-              </div>
-            </div>
-            <label className="block text-sm font-medium">Target priorities
-              <Textarea className="mt-1" name="priorities" placeholder="Optional, one per line" maxLength={4020} aria-describedby="target-priorities-help" disabled={!!busy} />
-            </label>
-            <FieldHelp id="target-priorities-help">{TARGET_FIELDS.priorities}</FieldHelp>
-            <Button type="submit" variant="outline" size="sm" disabled={!!busy}>Create target</Button>
-          </form>
+          <TargetForm session={session} disabled={!!busy} onCreated={created => {
+            setError('');
+            setNewTarget(created);
+            setTarget(created.target_id);
+            setNotice('Target created.');
+            void client.invalidateQueries({ queryKey: targetsKey, exact: true });
+          }} />
         </section>
       </div>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">{busy || notice}</p>

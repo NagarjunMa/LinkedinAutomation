@@ -292,7 +292,7 @@ describe('DiffView', () => {
     const handler = vi.fn();
     renderDiffView({ onAcceptedChangesChange: handler });
 
-    fireEvent.change(screen.getAllByLabelText('Pointer option')[0], {
+    fireEvent.change(screen.getAllByLabelText('Wording option')[0], {
       target: { value: 'impact' },
     });
     let lastCall = handler.mock.calls[handler.mock.calls.length - 1][0] as Array<{ bullet_id?: string; new_text?: string }>;
@@ -333,7 +333,7 @@ describe('DiffView', () => {
     const handler = vi.fn();
     renderDiffView({ onAcceptedChangesChange: handler });
 
-    fireEvent.change(screen.getAllByLabelText('Pointer option')[0], {
+    fireEvent.change(screen.getAllByLabelText('Wording option')[0], {
       target: { value: 'impact' },
     });
     fireEvent.change(screen.getByDisplayValue('Shipped Python services with measurable impact'), {
@@ -390,7 +390,7 @@ describe('DiffView', () => {
     );
     renderDiffView({ jdEvaluationId: 'jd-1' });
 
-    fireEvent.click(screen.getAllByRole('button', { name: /regenerate pointer/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /suggest new wording/i })[0]);
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Regenerated Python pointer')).toBeInTheDocument();
@@ -406,7 +406,7 @@ describe('DiffView', () => {
     );
     renderDiffView({ jdEvaluationId: 'jd-1' });
 
-    fireEvent.click(screen.getAllByRole('button', { name: /regenerate pointer/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /suggest new wording/i })[0]);
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Shipped Python services')).toBeInTheDocument();

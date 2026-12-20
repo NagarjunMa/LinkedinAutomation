@@ -19,7 +19,7 @@ export function GroundedFindings({ review, document = false }: { review: Review;
     {!document && review.mode === 'document_only' && (
       <p><strong>Limited confidence.</strong> This review uses the résumé as its only source.</p>
     )}
-    {!document && review.needs_refresh && <p>Some cited evidence is no longer eligible. Re-evaluate for updated findings.</p>}
+    {!document && review.needs_refresh && <p>Some cited evidence is no longer eligible. Check again for updated findings.</p>}
     {findings.length === 0 ? <p>{document ? 'No document issues were flagged.' : 'No candidate evidence findings are available.'}</p> : (
       <ul className="space-y-3">
         {findings.map(row => <li key={row.finding_id}>
@@ -76,7 +76,7 @@ function Targets({ userId, selected, onSelect, disabled }: PickerProps) {
       Career target
       <select className="block w-full rounded border bg-background px-2 py-1" value={selected}
         disabled={disabled} onChange={event => onSelect(options.find(option => option.target_id === event.target.value))}>
-        <option value="">Document-only review</option>
+        <option value="">No target: check the resume on its own</option>
         {selected && !options.some(option => option.target_id === selected) && <option value={selected}>Selected target</option>}
         {options.map(option => <option key={option.target_id} value={option.target_id}>
           {option.role_family} ({option.seniority})

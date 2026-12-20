@@ -14,7 +14,7 @@ export function JdAnalysisPanel({ extraction, plan }: JdAnalysisPanelProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>JD analysis</CardTitle>
+        <CardTitle>Job description analysis</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm">

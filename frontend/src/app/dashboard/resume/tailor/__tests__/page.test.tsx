@@ -206,7 +206,7 @@ it.each([
 });
 
 it.each([
-  [{ status: 402, message: 'Insufficient credits' }, 'Out of credits'],
+  [{ status: 402, message: 'Insufficient credits' }, 'Not enough credits'],
   [{ status: 422, message: 'Rejected' }, 'Tailor rejected'],
   [null, 'Analyze failed'],
 ])('preserves existing analysis error handling and manual recovery: %s', async (error, title) => {

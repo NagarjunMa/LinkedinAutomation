@@ -25,6 +25,16 @@ describe('GettingStarted', () => {
     expect(screen.getAllByText('Done')).toHaveLength(2);
   });
 
+  it('opens the last uploaded resume for the check step, or the resume list when there is none', () => {
+    const { unmount } = render(<GettingStarted userId="u1" showCareerSections={false} />);
+    expect(screen.getByRole('link', { name: 'Open resume' })).toHaveAttribute('href', '/dashboard/resume');
+    unmount();
+    localStorage.setItem('prism.resume:u1:recent', JSON.stringify([{ id: 'doc-9', name: 'cv.pdf' }]));
+    render(<GettingStarted userId="u1" showCareerSections={false} />);
+    expect(screen.getByRole('link', { name: 'Open resume' })).toHaveAttribute('href', '/dashboard/resume/doc-9/edit');
+    expect(screen.getByRole('link', { name: 'Open Tailor' })).toHaveAttribute('href', '/dashboard/resume/tailor');
+  });
+
   it('hides for good when dismissed', () => {
     const { unmount } = render(<GettingStarted userId="u1" showCareerSections={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Hide guide' }));

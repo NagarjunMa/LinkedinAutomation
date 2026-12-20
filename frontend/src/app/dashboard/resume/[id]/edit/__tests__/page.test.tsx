@@ -5,10 +5,11 @@ import { resumeDocKey } from '@/lib/resume-cache';
 
 const mocks = vi.hoisted(() => ({
   evaluate: vi.fn(), get: vi.fn(), document: vi.fn(), save: vi.fn(), push: vi.fn(), toast: vi.fn(), userId: 'owner-a',
+  answers: {} as Record<string, unknown>,
 }));
 vi.mock('@/app/lib/api/resume-v2', () => ({ resumeV2Api: { get: mocks.get, document: mocks.document } }));
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'doc-1' }), useRouter: () => ({ push: mocks.push }) }));
-vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: mocks.userId, user_metadata: mocks.answers } }) }));
 vi.mock('@/hooks/use-resume', () => ({
   useEvaluateResume: () => ({ mutateAsync: mocks.evaluate, isPending: false }),
   useCreateVersion: () => ({ mutateAsync: mocks.save, isPending: false }),
@@ -37,6 +38,7 @@ const evaluation: EvaluationResponse = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.userId = 'owner-a';
+  mocks.answers = {};
   mocks.document.mockRejectedValue({ status: 404 });
   sessionStorage.clear();
   localStorage.clear();
@@ -69,15 +71,15 @@ it('chains subsequent saves to the previous saved version and restores the edito
   mocks.save.mockResolvedValueOnce({ version_id: 'v1' }).mockResolvedValueOnce({ version_id: 'v2' });
   const view = render(<ResumeEditPage />);
   await acceptBullet('First');
-  fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save version (0)' })).toBeInTheDocument());
+  fireEvent.click(screen.getByRole('button', { name: 'Save edits (1)' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Save edits/ })).not.toBeInTheDocument());
   await acceptBullet('Second');
-  fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save edits (1)' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
   expect(mocks.save.mock.calls[1][0].body).toEqual({ parent_version_id: 'v1', source: 'editor', change_set: [
     { type: 'bullet_update', bullet_id: 'b2', new_text: 'Second revised' },
   ] });
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save version (0)' })).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Save edits/ })).not.toBeInTheDocument());
   view.unmount();
   render(<ResumeEditPage />);
   expect(await screen.findByRole('button', { name: 'First revised' })).toBeInTheDocument();
@@ -89,7 +91,7 @@ it('saves pending changes before evaluating the current version', async () => {
   mocks.evaluate.mockResolvedValue(evaluation);
   render(<ResumeEditPage />);
   await acceptBullet('First');
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   await waitFor(() => expect(mocks.evaluate).toHaveBeenCalledWith({
     resumeId: 'doc-1', targetRole: 'Software Engineer', versionId: 'v1', review: { userId: 'owner-a' },
   }));
@@ -101,7 +103,7 @@ it('does not start evaluation when a save completes after an account switch', as
   mocks.save.mockReturnValue(new Promise<VersionResponse>(resolve => { finishSave = resolve; }));
   const view = render(<ResumeEditPage />);
   await acceptBullet('First');
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   expect(mocks.save).toHaveBeenCalledTimes(1);
   mocks.userId = 'owner-b';
   view.rerender(<ResumeEditPage />);
@@ -115,19 +117,19 @@ it('waits for an in-flight save before opening another rewrite', async () => {
   mocks.save.mockReturnValue(new Promise<VersionResponse>((resolve) => { finishSave = resolve; }));
   render(<ResumeEditPage />);
   await acceptBullet('First');
-  fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save edits (1)' }));
   fireEvent.click(screen.getByRole('button', { name: 'Second' }));
   expect(screen.queryByRole('button', { name: 'Accept test rewrite' })).not.toBeInTheDocument();
   expect(mocks.save).toHaveBeenCalledTimes(1);
   await act(async () => finishSave({ version_id: 'v1' }));
   await acceptBullet('Second');
-  expect(screen.getByRole('button', { name: 'Save version (1)' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Save edits (1)' })).toBeEnabled();
 });
 
 it('evaluates into separate findings without an overall score or source-text disclosure', async () => {
   mocks.evaluate.mockResolvedValue(evaluation);
   render(<ResumeEditPage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   expect(await screen.findByText('Clarify personal contribution.')).toBeInTheDocument();
   expect(screen.getByText('Describe the component you built.')).toBeInTheDocument();
   expect(screen.getByText('Review ownership claims.')).toBeInTheDocument();
@@ -136,7 +138,7 @@ it('evaluates into separate findings without an overall score or source-text dis
   expect(mocks.evaluate).toHaveBeenCalledWith({
     resumeId: 'doc-1', targetRole: 'Software Engineer', review: { userId: 'owner-a' },
   });
-  expect(screen.getByRole('button', { name: 'Re-evaluate' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Check again (1 credit)' })).toBeEnabled();
   expect(screen.getByRole('tab', { name: 'Document checks' })).toBeEnabled();
 });
 
@@ -157,7 +159,7 @@ it('shows a limited-confidence document-only review and keeps parseability out o
     },
   });
   render(<ResumeEditPage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   expect(await screen.findByText(/Limited confidence/)).toBeInTheDocument();
   expect(screen.queryByText('Clarify personal contribution.')).not.toBeInTheDocument();
   expect(screen.queryByText('The uploaded file has no extractable text.')).not.toBeInTheDocument();
@@ -178,24 +180,24 @@ it('keeps the manual role across reload and only opens matching saved findings',
   });
   const view = render(<ResumeEditPage />);
   fireEvent.change(screen.getByRole('textbox', { name: 'Target role' }), { target: { value: 'Platform Engineer' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
-  expect(await screen.findByText('Evaluated role Platform Engineer')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
+  expect(await screen.findByText('Checked against Platform Engineer')).toBeInTheDocument();
   view.unmount();
   render(<ResumeEditPage />);
   expect(await screen.findByDisplayValue('Platform Engineer')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Load saved findings' }));
-  expect(await screen.findByText('Evaluated role Platform Engineer')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show last check' }));
+  expect(await screen.findByText('Checked against Platform Engineer')).toBeInTheDocument();
   expect(mocks.get).toHaveBeenLastCalledWith('doc-1', 'owner-a', 'eval-1');
   fireEvent.change(screen.getByRole('textbox', { name: 'Target role' }), { target: { value: 'Backend Engineer' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Load saved findings' }));
-  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ title: 'No saved findings for this résumé version and role' }));
-  expect(screen.queryByText('Evaluated role Platform Engineer')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show last check' }));
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ title: 'No saved check for this resume version and role' }));
+  expect(screen.queryByText('Checked against Platform Engineer')).not.toBeInTheDocument();
 });
 
 it('does not fabricate findings for an empty evaluation and keeps the upload recovery route', async () => {
   mocks.evaluate.mockResolvedValue({ ...evaluation, score_explanation: [], top_actions_before_applying: [], summary_critique: null });
   const view = render(<ResumeEditPage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   expect(await screen.findByText('No content findings returned. This is not a hiring assessment.')).toBeInTheDocument();
   view.unmount();
   sessionStorage.clear();
@@ -216,7 +218,7 @@ it('explains the target role, shows what the check looks at and records the chec
   expect(screen.getByText('1 / 200 · 1 more needed')).toBeInTheDocument();
   fireEvent.change(role, { target: { value: 'Software Engineer' } });
   expect(readGuideProgress('owner-a').done).toEqual([]);
-  fireEvent.click(screen.getByRole('button', { name: 'Evaluate (1 credit)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check resume (1 credit)' }));
   await waitFor(() => expect(readGuideProgress('owner-a').done).toEqual(['check']));
 });
 
@@ -232,7 +234,7 @@ it('reopens a resume from the server when the browser has no copy, and ignores a
   // The next save builds on the version the server returned.
   mocks.save.mockResolvedValueOnce({ version_id: 'v-next' });
   await acceptBullet('Saved on server');
-  fireEvent.click(screen.getByRole('button', { name: 'Save version (1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save edits (1)' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   expect(mocks.save.mock.calls[0][0].body.parent_version_id).toBe('v-saved');
   view.unmount();
@@ -254,4 +256,20 @@ it('offers a retry, not a new upload, when loading the saved resume fails', asyn
   expect(screen.queryByRole('button', { name: 'Upload one' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByRole('button', { name: 'Back again' })).toBeInTheDocument();
+});
+
+it('starts from the sign-up answers and explains how to rewrite a bullet', async () => {
+  mocks.answers = { target_role: ' Product Manager ', target_country: 'India' };
+  render(<ResumeEditPage />);
+  expect(await screen.findByLabelText('Target role')).toHaveValue('Product Manager');
+  expect(screen.getByLabelText('Resume style')).toHaveValue('IN');
+  expect(screen.getByText(/Select any bullet to rewrite it/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Save edits/ })).not.toBeInTheDocument();
+});
+
+it('falls back to a general role when sign-up gave none', async () => {
+  mocks.answers = { target_role: 'x' };
+  render(<ResumeEditPage />);
+  expect(await screen.findByLabelText('Target role')).toHaveValue('Software Engineer');
+  expect(screen.getByLabelText('Resume style')).toHaveValue('US');
 });

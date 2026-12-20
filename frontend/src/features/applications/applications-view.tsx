@@ -59,7 +59,7 @@ export function ApplicationsView(props: ApplicationsViewProps) {
     <div className="min-h-screen space-y-8 bg-background px-4 py-8 font-sans text-foreground sm:px-6 lg:px-8">
       <header className="flex flex-col justify-between gap-6 border-b border-foreground/5 pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-foreground/40">Workspace</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-foreground/70">Workspace</p>
           <h1 className="font-serif-italic text-3xl tracking-tight text-foreground">Applications</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Your application history: roles, status, and the resume version you sent.
@@ -114,9 +114,9 @@ function StatsGrid({ stats }: { stats: ApplicationStats }) {
     <div className="grid grid-cols-2 border border-foreground/5 md:grid-cols-4">
       {entries.map(([label, value, caption]) => (
         <div key={label} className="border-b border-r border-foreground/5 bg-card/40 p-5 last:border-r-0 md:border-b-0">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-foreground/40">{label}</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-foreground/70">{label}</p>
           <p className="mt-3 font-mono text-3xl font-bold text-foreground">{value}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-foreground/50">{caption}</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-widest text-foreground/70">{caption}</p>
         </div>
       ))}
     </div>
@@ -132,7 +132,7 @@ function ApplicationFilters({ searchTerm, statusFilter, onSearchChange, onStatus
   return (
     <div className="flex flex-col gap-4 border border-foreground/10 bg-card p-5 sm:flex-row sm:gap-6">
       <div className="flex-1">
-        <Label htmlFor="application-search" className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-foreground/50">
+        <Label htmlFor="application-search" className="mb-2 block text-xs font-bold uppercase tracking-widest text-foreground/70">
           Search applications
         </Label>
         <div className="relative">
@@ -147,7 +147,7 @@ function ApplicationFilters({ searchTerm, statusFilter, onSearchChange, onStatus
         </div>
       </div>
       <div className="sm:w-64">
-        <Label htmlFor="application-status" className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-foreground/50">
+        <Label htmlFor="application-status" className="mb-2 block text-xs font-bold uppercase tracking-widest text-foreground/70">
           Filter by status
         </Label>
         <select

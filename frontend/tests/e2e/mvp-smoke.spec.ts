@@ -267,7 +267,7 @@ test('shared dashboard header keeps its controls in view on mobile', async ({ pa
     expect(await button.boundingBox()).toMatchObject({ width: 44, height: 44 });
   }
   await account.press('Enter');
-  await expect(page.getByRole('menuitem', { name: /^log out$/i })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('menuitem', { name: /^sign out$/i })).toBeInViewport({ ratio: 1 });
 
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
@@ -310,7 +310,7 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/dashboard\/settings$/);
 
     await account.press('Enter');
-    for (const name of ['Profile', 'Settings', 'Log Out']) {
+    for (const name of ['Profile', 'Settings', 'Sign Out']) {
       await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}$`, 'i') })).toBeInViewport({ ratio: 1 });
     }
     await page.keyboard.press('Escape');
@@ -402,7 +402,7 @@ test('tailor MVP flow uploads, edits pointer, applies, and exposes download cont
   await expect(page.getByTestId('change-bullet-b1')).toBeVisible();
   await expect(page.getByTestId('match-score')).toHaveCount(0);
   await expect(page.getByText(/Only add a skill.*actual experience/)).toBeVisible();
-  await page.getByLabel('Generated pointer text').fill('Edited Python services pointer for Acme.');
+  await page.getByLabel('Suggested bullet text').fill('Edited Python services pointer for Acme.');
 
   await page.getByTestId('tailor-apply').click();
   await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
@@ -458,7 +458,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Upload', exact: true }).click();
     await expect(page).toHaveURL(/\/doc-2\/edit$/);
     await expect(page.getByRole('tab', { name: 'Document checks' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Evaluate (1 credit)' }).click();
+    await page.getByRole('button', { name: 'Check resume (1 credit)' }).click();
     await expect(page.getByText('Clarify your personal contribution.')).toBeVisible();
     await expect(page.getByText('Review ownership claims.')).toBeVisible();
     await expect(page.getByText(/Overall:|Potential Score/)).toHaveCount(0);
@@ -481,15 +481,15 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(page.getByRole('button', { name: 'Accept', exact: true })).toBeDisabled();
     await page.getByRole('textbox', { name: 'user count' }).fill('3 users');
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
-    await page.getByRole('button', { name: 'Save version (1)' }).click();
-    await expect(page.getByRole('button', { name: 'Save version (0)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save edits (1)' }).click();
+    await expect(page.getByRole('button', { name: /Save edits/ })).toBeHidden();
     expect(saved[0]).toEqual({ source: 'editor', change_set: [{ type: 'bullet_update', bullet_id: 'b1', new_text: 'Built backend services for 3 users.' }] });
     expect(rewritten[0].findings).toHaveLength(2);
     await page.getByTestId('bullet-b1').getByRole('button').click();
     await expect(page.getByRole('dialog').getByText('Built backend services for 3 users.', { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'user count' }).fill('4 users');
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
-    await page.getByRole('button', { name: 'Re-evaluate' }).click();
+    await page.getByRole('button', { name: 'Check again (1 credit)' }).click();
     await expect(page.getByText('Clarify your personal contribution.')).toBeVisible();
     await expect.poll(() => evaluated.length).toBe(2);
     expect(saved[1].parent_version_id).toBe('version-1');
@@ -548,11 +548,11 @@ test('grounded résumé findings use the selected target and refresh revoked cit
   await page.getByLabel('Target role', { exact: true }).fill('');
   await page.getByText('Use a saved career target').click();
   await page.getByRole('combobox', { name: 'Career target' }).selectOption('platform');
-  await page.getByRole('button', { name: 'Evaluate (1 credit)' }).click();
+  await page.getByRole('button', { name: 'Check resume (1 credit)' }).click();
   const citation = page.getByRole('link', { name: 'View evidence revision 2' });
   await expect(citation).toHaveAttribute('href', '/dashboard/evidence?evidence=synthetic-proof&revision=2');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Refresh saved findings' }).click();
+  await page.getByRole('button', { name: 'Refresh last check' }).click();
   await expect(page.getByText(/Some cited evidence is no longer eligible/)).toBeVisible();
   await expect(citation).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

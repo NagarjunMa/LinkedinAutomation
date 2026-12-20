@@ -19,7 +19,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { resumeDocKey, resumeEditorKey } from '@/lib/resume-cache';
 import { CharCount, FieldHelp } from '@/components/guide/field-help';
 import { CheckAreas } from '@/components/guide/check-areas';
-import { LIMITS } from '@/lib/guide-content';
+import { LIMITS, NO_CREDITS } from '@/lib/guide-content';
 import { markGuideStep } from '@/lib/guide-progress';
 import type {
   ResumeDocumentJSON, EvaluationResponse, Bullet, ChangeItem,
@@ -28,10 +28,18 @@ import type {
 export default function ResumeEditPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  return user?.id ? <ResumeEditor key={resumeDocKey(user.id, id)} id={id} userId={user.id} /> : null;
+  if (!user?.id) return null;
+  // Start from the sign-up answers; the person can still change both.
+  const answers = user.user_metadata ?? {};
+  const role = typeof answers.target_role === 'string' ? answers.target_role.trim() : '';
+  return <ResumeEditor key={resumeDocKey(user.id, id)} id={id} userId={user.id}
+    initialRole={role.length >= LIMITS.targetRoleMin && role.length <= LIMITS.targetRoleMax ? role : 'Software Engineer'}
+    initialCountry={answers.target_country === 'India' ? 'IN' : 'US'} />;
 }
 
-function ResumeEditor({ id, userId }: { id: string; userId: string }) {
+function ResumeEditor({ id, userId, initialRole, initialCountry }: {
+  id: string; userId: string; initialRole: string; initialCountry: string;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [doc, setDoc] = useState<ResumeDocumentJSON | null>(null);
@@ -40,10 +48,10 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
   const [evaluation, setEvaluation] = useState<EvaluationResponse | null>(null);
   const [review, setReview] = useState<EvaluationResponse['grounded_review']>();
   const [groundedEvaluationId, setGroundedEvaluationId] = useState<string>();
-  const [targetRole, setTargetRole] = useState('Software Engineer');
+  const [targetRole, setTargetRole] = useState(initialRole);
   const [target, setTarget] = useState<{ target_id: string; role_family: string } | null>();
   const targetId = target?.target_id;
-  const [country, setCountry] = useState('US');
+  const [country, setCountry] = useState(initialCountry);
   const [activeBullet, setActiveBullet] = useState<Bullet | null>(null);
   const [pendingChanges, setPendingChanges] = useState<ChangeItem[]>([]);
   const [versionId, setVersionId] = useState<string>();
@@ -142,7 +150,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
         || (!targetId && report.target_role !== targetRole.trim()))) {
         setEvaluation(null);
         setReview(null);
-        toast({ title: 'Saved findings did not match this selection', variant: 'destructive' });
+        toast({ title: 'The saved check did not match this selection', variant: 'destructive' });
         return;
       }
       setEvaluation(res);
@@ -151,13 +159,9 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
       markGuideStep(userId, 'check');
     } catch (e: any) {
       if (e?.status === 402) {
-        toast({
-          title: 'Out of credits',
-          description: 'Top up to continue.',
-          variant: 'destructive',
-        });
+        toast({ ...NO_CREDITS, variant: 'destructive' });
       } else {
-        toast({ title: 'Evaluation failed', description: e?.message, variant: 'destructive' });
+        toast({ title: 'Check failed', description: e?.message, variant: 'destructive' });
       }
     } finally {
       operationInFlight.current = false;
@@ -179,7 +183,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
         || (target === null && saved.target_role !== targetRole.trim())) {
         setReview(null);
         setEvaluation(null);
-        toast({ title: 'No saved findings for this résumé version and role' });
+        toast({ title: 'No saved check for this resume version and role' });
         return;
       }
       setReview(saved);
@@ -189,7 +193,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
       if (mounted.current) {
         setReview(null);
         setEvaluation(null);
-        toast({ title: 'Saved findings could not be loaded', variant: 'destructive' });
+        toast({ title: 'The last check could not be loaded', variant: 'destructive' });
       }
     } finally {
       operationInFlight.current = false;
@@ -299,31 +303,30 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
               }} />
           </div>
           <div>
-            <Label htmlFor="country">Country</Label>
+            <Label htmlFor="country">Resume style</Label>
             <select
               id="country"
               className="border rounded px-2 py-1 block"
               value={country}
               disabled={working || !!activeBullet}
+              aria-describedby="country-help"
               onChange={(e) => setCountry(e.target.value)}
             >
-              <option value="US">US</option>
-              <option value="IN">IN</option>
+              <option value="US">United States</option>
+              <option value="IN">India</option>
             </select>
+            <FieldHelp id="country-help">Bullet rewrites follow this country’s resume conventions.</FieldHelp>
           </div>
           <Button onClick={runEvaluate} disabled={working || !!activeBullet}>
-            {evaluate.isPending ? 'Evaluating…' : evaluation || review ? 'Re-evaluate' : 'Evaluate (1 credit)'}
+            {evaluate.isPending ? 'Checking…' : evaluation || review ? 'Check again (1 credit)' : 'Check resume (1 credit)'}
           </Button>
           <Button variant="outline" onClick={loadSavedFindings} disabled={working || !!activeBullet || pendingChanges.length > 0}>
-            {review ? 'Refresh saved findings' : 'Load saved findings'}
+            {review ? 'Refresh last check' : 'Show last check'}
           </Button>
-          <Button
-            variant="outline"
-            onClick={onSaveVersion}
-            disabled={pendingChanges.length === 0 || working || !!activeBullet}
-          >
-            Save version ({pendingChanges.length})
-          </Button>
+          {/* Nothing to save until a rewrite is accepted, so the button stays out of the way. */}
+          {pendingChanges.length > 0 && <Button variant="outline" onClick={onSaveVersion} disabled={working || !!activeBullet}>
+            Save edits ({pendingChanges.length})
+          </Button>}
         </CardContent>
       </Card>
 
@@ -336,10 +339,10 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
         </TabsList>
         <TabsContent value="resume">
           {review ? (
-            <section aria-label="Grounded findings" className="text-sm mb-6 space-y-3">
-              <h2 className="font-semibold">Grounded findings</h2>
-              {review.target_role && <p className="break-words">Evaluated role {review.target_role}</p>}
-              <p>These findings describe the evaluated version. Re-evaluate after editing.</p>
+            <section aria-label="Check findings" className="text-sm mb-6 space-y-3">
+              <h2 className="font-semibold">Check findings</h2>
+              {review.target_role && <p className="break-words">Checked against {review.target_role}</p>}
+              <p>These findings describe the version that was checked. Check again after editing.</p>
               <GroundedFindings review={review} />
               {groundedEvaluationId && review.target_id && review.resume_version_id === (versionId ?? null)
                 && pendingChanges.length === 0 && <Link className="underline" prefetch={false}
@@ -353,7 +356,7 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
             <section aria-label="Content findings" className="text-sm mb-6 space-y-3">
               <h2 className="font-semibold">Content findings</h2>
               <p>Model-assisted feedback, not a hiring assessment. Verify suggestions against your actual experience; document checks are separate.</p>
-              <p>Findings describe the last evaluation. Re-evaluate after editing. Document checks describe the uploaded file.</p>
+              <p>Findings describe the last check. Check again after editing. Document checks describe the uploaded file.</p>
               {evaluation.summary_critique && (
                 <p>{evaluation.summary_critique}</p>
               )}
@@ -381,6 +384,9 @@ function ResumeEditor({ id, userId }: { id: string; userId: string }) {
               )}
             </section>
           )}
+          <p className="mb-2 text-sm opacity-80">
+            Select any bullet to rewrite it. Rewrites are free. After a check, a coloured dot marks a bullet with an issue and the reason is shown under it.
+          </p>
           <ResumeRenderer
             doc={doc}
             flags={evaluation?.bullet_flags ?? []}

@@ -114,6 +114,11 @@ describe("TailoredResumeLibrary", () => {
     expect(screen.getAllByText(/Backend engineer focused/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Build backend systems for crypto products/i)).toBeInTheDocument();
     expect(tailoredResumesApi.get).toHaveBeenCalledWith("ver-1");
+    // Saved changes read as sentences; raw records are never printed.
+    expect(screen.getByText("Bullet rewritten")).toBeInTheDocument();
+    expect(screen.getByText(": Built RAG systems.")).toBeInTheDocument();
+    expect(screen.queryByText("Resume JSON")).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('"bullet_id"');
   });
 
   it("downloads a PDF rendered from the saved resume JSON", async () => {

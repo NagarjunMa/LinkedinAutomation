@@ -262,7 +262,7 @@ function AccountProfile({ userId }: { userId: string }) {
           transition={{ duration: 0.8, ease: LeicaBezier }}
           className="flex justify-between items-center mb-16 border-b border-foreground/5 pb-4"
         >
-          <div className="flex items-center gap-2 text-[10px] tracking-[0.2em] uppercase font-bold text-foreground/40">
+          <div className="flex items-center gap-2 text-xs tracking-[0.2em] uppercase font-bold text-foreground/70">
             <span>Prism Pro</span>
             <ChevronRight size={10} strokeWidth={3} />
             <span className="text-foreground">Profile_v2.5</span>
@@ -281,7 +281,7 @@ function AccountProfile({ userId }: { userId: string }) {
           transition={{ duration: 1, ease: LeicaBezier, delay: 0.1 }}
           className="mb-20"
         >
-          <h2 className="text-[10px] tracking-[0.4em] uppercase font-bold mb-3 text-foreground/60">Profile</h2>
+          <h2 className="text-xs tracking-[0.4em] uppercase font-bold mb-3 text-foreground/60">Profile</h2>
           <h1 className="text-6xl md:text-8xl font-serif-italic text-foreground tracking-tight">
             {data.user.name}
           </h1>
@@ -332,7 +332,7 @@ function AccountProfile({ userId }: { userId: string }) {
                     setEditedPrefs(data.preferences);
                     setIsEditingPrefs(true);
                   }}
-                  className="text-foreground/40 hover:text-foreground transition-colors"
+                  className="text-foreground/70 hover:text-foreground transition-colors"
                 >
                   <Edit3 size={14} />
                 </button>
@@ -374,7 +374,7 @@ function AccountProfile({ userId }: { userId: string }) {
                 >
                   <div className="space-y-6">
                     <div>
-                      <label htmlFor="profile-roles" className="text-[9px] uppercase tracking-widest font-bold text-foreground/40 mb-2 block">Roles (comma separated)</label>
+                      <label htmlFor="profile-roles" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Roles (comma separated)</label>
                       <input
                         id="profile-roles"
                         disabled={savingPrefs}
@@ -384,7 +384,7 @@ function AccountProfile({ userId }: { userId: string }) {
                       />
                     </div>
                     <div>
-                      <label htmlFor="profile-locations" className="text-[9px] uppercase tracking-widest font-bold text-foreground/40 mb-2 block">Locations (comma separated)</label>
+                      <label htmlFor="profile-locations" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Locations (comma separated)</label>
                       <input
                         id="profile-locations"
                         disabled={savingPrefs}
@@ -394,7 +394,7 @@ function AccountProfile({ userId }: { userId: string }) {
                       />
                     </div>
                     <div>
-                      <label htmlFor="profile-salary" className="text-[9px] uppercase tracking-widest font-bold text-foreground/40 mb-2 block">Salary Range (e.g. 100k - 120k)</label>
+                      <label htmlFor="profile-salary" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Salary Range (e.g. 100k - 120k)</label>
                       <input
                         id="profile-salary"
                         disabled={savingPrefs}
@@ -407,7 +407,7 @@ function AccountProfile({ userId }: { userId: string }) {
                       <button
                         onClick={handleSavePrefs}
                         disabled={savingPrefs}
-                        className="bg-foreground text-background px-4 py-2 text-[10px] uppercase tracking-widest font-bold hover:bg-foreground/90 transition-colors"
+                        className="bg-foreground text-background px-4 py-2 text-xs uppercase tracking-widest font-bold hover:bg-foreground/90 transition-colors"
                       >
                         Commit Changes
                       </button>
@@ -417,7 +417,7 @@ function AccountProfile({ userId }: { userId: string }) {
                           setIsEditingPrefs(false);
                         }}
                         disabled={savingPrefs}
-                        className="text-foreground/40 hover:text-foreground px-4 py-2 text-[10px] uppercase tracking-widest font-bold transition-colors"
+                        className="text-foreground/70 hover:text-foreground px-4 py-2 text-xs uppercase tracking-widest font-bold transition-colors"
                       >
                         Abort
                       </button>
@@ -442,7 +442,7 @@ function AccountProfile({ userId }: { userId: string }) {
           className="mb-32"
         >
           <TailoredResumeLibrary
-            title="Tailored Resume Library"
+            title="Library"
             description="Company-specific versions saved from JD tailoring. Review the exact resume, source JD, and accepted changes before interviews."
           />
         </motion.section>
@@ -464,7 +464,7 @@ function AccountProfile({ userId }: { userId: string }) {
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 id="resume-upload"
               />
-              <button className="flex items-center gap-2 text-[10px] tracking-widest uppercase font-bold text-foreground/60 hover:text-foreground transition-colors">
+              <button className="flex items-center gap-2 text-xs tracking-widest uppercase font-bold text-foreground/60 hover:text-foreground transition-colors">
                 <Plus size={12} /> Upload Revision
               </button>
             </div>
@@ -474,17 +474,17 @@ function AccountProfile({ userId }: { userId: string }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-foreground/5 bg-foreground/[0.02]">
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Version ID</th>
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Asset Name</th>
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40">Timestamp</th>
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40 text-right">Status</th>
-                  <th className="py-4 px-6 text-[9px] uppercase tracking-widest font-bold text-foreground/40 w-12"></th>
+                  <th className="py-4 px-6 text-xs uppercase tracking-widest font-bold text-foreground/70">Version ID</th>
+                  <th className="py-4 px-6 text-xs uppercase tracking-widest font-bold text-foreground/70">Asset Name</th>
+                  <th className="py-4 px-6 text-xs uppercase tracking-widest font-bold text-foreground/70">Timestamp</th>
+                  <th className="py-4 px-6 text-xs uppercase tracking-widest font-bold text-foreground/70 text-right">Status</th>
+                  <th className="py-4 px-6 text-xs uppercase tracking-widest font-bold text-foreground/70 w-12"></th>
                 </tr>
               </thead>
               <tbody>
                 {data.resumes.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-[10px] uppercase tracking-widest text-foreground/40">No resumes found</td>
+                    <td colSpan={5} className="py-8 text-center text-xs uppercase tracking-widest text-foreground/70">No resumes found</td>
                   </tr>
                 ) : (
                   data.resumes.map((resume) => (
@@ -497,14 +497,14 @@ function AccountProfile({ userId }: { userId: string }) {
                         {resume.fileName}
                         <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" />
                       </td>
-                      <td className="py-5 px-6 font-mono text-xs text-foreground/40">{resume.uploadDate}</td>
+                      <td className="py-5 px-6 font-mono text-xs text-foreground/70">{resume.uploadDate}</td>
                       <td className="py-5 px-6 text-right">
                         {resume.isActive ? (
-                          <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-widest font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-sm">
+                          <span className="inline-flex items-center gap-1 text-xs uppercase tracking-widest font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-sm">
                             <CheckCircle2 size={10} /> Active
                           </span>
                         ) : (
-                          <span className="text-[9px] uppercase tracking-widest font-bold text-foreground/30">
+                          <span className="text-xs uppercase tracking-widest font-bold text-foreground/70">
                             Archived
                           </span>
                         )}
@@ -528,10 +528,10 @@ function AccountProfile({ userId }: { userId: string }) {
         {/* Footer Branding */}
         <footer className="mt-32 pt-12 border-t border-foreground/5 flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="flex items-center gap-4">
-            <div className="w-8 h-8 rounded-full border border-foreground flex items-center justify-center font-bold text-[10px]">PP</div>
-            <p className="text-[10px] tracking-widest text-foreground/40 uppercase">Prism Pro — Recruiter-Grade Resume Intelligence</p>
+            <div className="w-8 h-8 rounded-full border border-foreground flex items-center justify-center font-bold text-xs">PP</div>
+            <p className="text-xs tracking-widest text-foreground/70 uppercase">Prism Pro — Recruiter-Grade Resume Intelligence</p>
           </div>
-          <p className="text-[10px] tracking-widest text-foreground/30 uppercase">© 2026 Prism Pro</p>
+          <p className="text-xs tracking-widest text-foreground/70 uppercase">© 2026 Prism Pro</p>
         </footer>
       </div>
 
@@ -576,7 +576,7 @@ const StatItem: React.FC<{ label: string, value: number }> = ({ label, value }) 
     <div className="font-mono text-5xl font-medium tracking-tighter text-foreground">
       {value.toString().padStart(2, '0')}
     </div>
-    <div className="text-[9px] tracking-[0.3em] uppercase font-bold text-foreground/50">
+    <div className="text-xs tracking-[0.3em] uppercase font-bold text-foreground/70">
       {label}
     </div>
   </div>
@@ -585,13 +585,13 @@ const StatItem: React.FC<{ label: string, value: number }> = ({ label, value }) 
 const SectionLabel: React.FC<{ icon: React.ReactNode, label: string, noBorder?: boolean }> = ({ icon, label, noBorder }) => (
   <div className={`flex items-center gap-3 text-foreground/60 ${!noBorder ? 'border-b border-foreground/5 pb-4' : ''}`}>
     {icon}
-    <span className="text-[10px] tracking-[0.3em] uppercase font-bold">{label}</span>
+    <span className="text-xs tracking-[0.3em] uppercase font-bold">{label}</span>
   </div>
 );
 
 const InfoRow: React.FC<{ label: string, value: string, icon: React.ReactNode }> = ({ label, value, icon }) => (
   <div className="group">
-    <div className="text-[9px] tracking-widest uppercase font-bold text-foreground/30 mb-1 flex items-center gap-2">
+    <div className="text-xs tracking-widest uppercase font-bold text-foreground/70 mb-1 flex items-center gap-2">
       {icon}
       {label}
     </div>
