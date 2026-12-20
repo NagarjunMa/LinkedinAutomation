@@ -4,7 +4,6 @@ import React, { useState, createContext, useContext } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-    Briefcase,
     PanelLeft,
     LayoutGrid,
     Settings,
@@ -37,7 +36,6 @@ const destinations = {
     tailor: ['/dashboard/resume/tailor', 'Tailor', Wand2],
     linkedin: ['/dashboard/linkedin-review', 'LinkedIn Review', FileSearch],
     library: ['/dashboard/library', 'Library', LibraryBig],
-    applications: ['/dashboard/applications', 'Applications', Briefcase],
     credits: ['/dashboard/credits', 'Credits', Coins],
     settings: ['/dashboard/settings', 'Settings', Settings],
     profile: ['/dashboard/profile', 'Profile', FileText],
@@ -46,11 +44,12 @@ const destinations = {
 const careerGroups: NavigationGroup[] = [
     { label: 'Workspace', items: ['dashboard'] },
     { label: 'Career Evidence', items: ['coach', 'evidence', 'targets'] },
-    { label: 'Resume and LinkedIn', items: ['resume', 'tailor', 'linkedin', 'library', 'applications'] },
+    { label: 'Resume and LinkedIn', items: ['resume', 'tailor', 'linkedin', 'library'] },
 ];
 const legacyGroup: NavigationGroup = {
     label: 'Workspace',
-    items: ['dashboard', 'resume', 'tailor', 'library', 'coach', 'evidence', 'linkedin', 'applications'],
+    // Applications is not linked until there is a way to record one; the page stays at /dashboard/applications.
+    items: ['dashboard', 'resume', 'tailor', 'library', 'coach', 'evidence', 'linkedin'],
 };
 const groups: NavigationGroup[] = [
     ...(careerWorkspaceEnabled ? careerGroups : [legacyGroup]),

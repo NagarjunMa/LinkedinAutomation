@@ -103,7 +103,6 @@ export const OTHER_SECTIONS: readonly { title: string; what: string; href: strin
   { title: 'Targets', what: 'Save a target role and see which confirmed evidence supports it.', href: '/dashboard/targets', careerWorkspace: true },
   { title: 'LinkedIn review', what: 'Upload your LinkedIn profile PDF for suggestions.', href: '/dashboard/linkedin-review' },
   { title: 'Library', what: 'Saved tailored resumes with their job descriptions.', href: '/dashboard/library' },
-  { title: 'Applications', what: 'A record of roles you applied to and the version you sent.', href: '/dashboard/applications' },
   { title: 'Credits', what: 'Your remaining monthly credits.', href: '/dashboard/credits' },
 ];
 
