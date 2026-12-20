@@ -43,7 +43,7 @@ describe('guide content', () => {
   });
 
   it('marks which other sections need the career workspace', () => {
-    expect(OTHER_SECTIONS.filter((s) => s.careerWorkspace).map((s) => s.title)).toEqual(['Career Coach', 'Evidence Notebook', 'Targets']);
+    expect(OTHER_SECTIONS.filter((s) => s.careerWorkspace).map((s) => s.title)).toEqual(['Career Coach', 'Evidence Notebook', 'Target Views']);
   });
 
   it('matches the Career Evidence limits in the API contract', () => {

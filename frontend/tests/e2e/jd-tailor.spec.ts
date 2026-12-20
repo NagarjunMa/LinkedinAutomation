@@ -82,7 +82,7 @@ test('JD tailor flow', async ({ page, context }) => {
   await page.getByRole('button', { name: /Analyze \(2 credits\)/ }).click();
 
   await expect(page.getByTestId('change-bullet-b1')).toBeVisible();
-  await page.getByLabel('Generated pointer text').fill('Built Python services.');
+  await page.getByLabel('Suggested bullet text').fill('Built Python services.');
 
   await page.getByTestId('tailor-apply').click();
   await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
@@ -113,12 +113,12 @@ test('grounded Tailor saves a selected wording and downloads its PDF', async ({ 
   await page.route('**/api/v1/tailored-resumes/ver-2/download', route =>
     route.fulfill({ contentType: 'application/pdf', path: 'tests/fixtures/sample-resume.pdf' }));
   await page.goto('/dashboard/resume/tailor?resumeDocument=doc-2&careerTarget=target-1&resumeVersion=ver-1&groundedReview=review-1');
-  await page.getByRole('button', { name: 'Build grounded draft' }).click();
+  await page.getByRole('button', { name: 'Build draft from evidence' }).click();
   await expect(page.getByRole('link', { name: 'Evidence revision 2' })).toHaveAttribute(
     'href', '/dashboard/evidence?evidence=evidence-1&revision=2',
   );
   await page.getByLabel('Choose wording').selectOption('safe');
-  await page.getByRole('button', { name: 'Apply grounded choices' }).click();
+  await page.getByRole('button', { name: 'Apply chosen wording' }).click();
   await expect(page.frameLocator('iframe[title="Resume preview"]').getByText(text)).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click(),
@@ -164,7 +164,7 @@ test('career preparation saves, reopens, and reviews a version', async ({ page, 
   });
 
   await page.goto('/dashboard/resume/tailor?resumeDocument=doc-2&careerTarget=target-1&resumeVersion=ver-1&groundedReview=review-1');
-  await page.getByRole('button', { name: 'Build grounded draft' }).click();
+  await page.getByRole('button', { name: 'Build draft from evidence' }).click();
   await page.getByText('Prepare for this target', { exact: true }).click();
   await page.getByRole('button', { name: 'Generate preparation' }).click();
   await expect(page.getByText('Practice Terraform in a small exercise.')).toBeVisible();

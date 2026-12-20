@@ -47,7 +47,7 @@ it('previews an original upload, applies an approved choice, and refreshes the d
   localStorage.clear();
   render(<GroundedTailorEntry />);
   fireEvent.click(screen.getByLabelText('Suggest wording when available'));
-  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Build draft from evidence' }));
   expect(screen.getByRole('status')).toHaveTextContent('Checking confirmed evidence');
   const picker = await screen.findByLabelText('Choose wording');
   expect(screen.getByRole('link', { name: 'Evidence revision 3' })).toHaveAttribute(
@@ -58,7 +58,7 @@ it('previews an original upload, applies an approved choice, and refreshes the d
     resume_version_id: null, suggest_wording: true,
   });
   fireEvent.change(picker, { target: { value: 'action_first' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply grounded choices' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Apply chosen wording' }));
   expect(await screen.findByText('Saved version-1')).toBeInTheDocument();
   expect(JSON.parse(localStorage.getItem('prism.guide:owner') ?? '{}').done).toEqual(['tailor', 'apply']);
   expect(JSON.parse(mocks.request.mock.calls[1][1].body)).toMatchObject({
@@ -66,8 +66,8 @@ it('previews an original upload, applies an approved choice, and refreshes the d
   });
   fireEvent.change(picker, { target: { value: '' } });
   expect(screen.queryByText('Saved version-1')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Apply grounded choices' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh grounded draft' }));
+  expect(screen.getByRole('button', { name: 'Apply chosen wording' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh draft' }));
   expect(await screen.findByText(/No confirmed contribution/)).toBeInTheDocument();
 });
 
@@ -76,19 +76,19 @@ it('shows the safe fallback and a recoverable conflict when apply becomes stale'
     ...draft, wording: { ...wording, validation: { accepted: false, used_fallback: true } },
   }).mockRejectedValueOnce(new APIError('Evidence changed.', 409));
   render(<GroundedTailorEntry />);
-  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Build draft from evidence' }));
   expect(await screen.findByText('Safe wording is ready to use.')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Choose wording'), { target: { value: 'safe' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply grounded choices' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Apply chosen wording' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Evidence changed.');
-  expect(screen.getByRole('button', { name: 'Refresh grounded draft' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Refresh draft' })).toBeEnabled();
 });
 
 it('aborts canceled requests and ignores data returned after an account switch', async () => {
   let finish: (value: unknown) => void = () => undefined;
   mocks.request.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const { rerender } = render(<GroundedTailorEntry />);
-  const build = screen.getByRole('button', { name: 'Build grounded draft' });
+  const build = screen.getByRole('button', { name: 'Build draft from evidence' });
   fireEvent.click(build);
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(mocks.request.mock.calls[0][1].signal.aborted).toBe(true);
@@ -105,7 +105,7 @@ it('offers analysis for the reviewed document and retries the free preview after
   mocks.request.mockRejectedValueOnce(new APIError('Missing analysis.', 412))
     .mockResolvedValueOnce({ evaluation_id: 'evaluation-1' }).mockResolvedValueOnce(draft);
   render(<GroundedTailorEntry />);
-  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Build draft from evidence' }));
   const analyze = await screen.findByRole('button', { name: 'Analyze saved target (2 credits)' });
   expect(mocks.request).toHaveBeenCalledTimes(1);
   fireEvent.click(analyze);
@@ -122,11 +122,11 @@ it('offers a free preview retry after the paid analysis already succeeded', asyn
     .mockResolvedValueOnce({ evaluation_id: 'evaluation-1' })
     .mockRejectedValueOnce(new APIError('Preview unavailable.', 503)).mockResolvedValueOnce(draft);
   render(<GroundedTailorEntry />);
-  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Build draft from evidence' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Analyze saved target (2 credits)' }));
   expect(await screen.findByText('Preview unavailable.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /2 credits/ })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Build grounded draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Build draft from evidence' }));
   expect(await screen.findByLabelText('Choose wording')).toBeInTheDocument();
   expect(mocks.request.mock.calls.filter(([path]) => path === '/api/v1/jd/analyze/saved-target')).toHaveLength(1);
 });

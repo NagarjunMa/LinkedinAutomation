@@ -143,8 +143,8 @@ describe('PreviewPanel', () => {
   });
 
   it.each([
-    [new APIError('Payment required', 402), 'Need more credits', 'Credits refresh monthly during the freemium launch.'],
-    [new Error('Insufficient CREDITS'), 'Need more credits', 'Credits refresh monthly during the freemium launch.'],
+    [new APIError('Payment required', 402), 'Not enough credits', '90 free credits are added every month. The Credits page lists what each step costs.'],
+    [new Error('Insufficient CREDITS'), 'Not enough credits', '90 free credits are added every month. The Credits page lists what each step costs.'],
     [new APIError('Preview unavailable', 503), 'Export failed', 'Preview unavailable'],
     [new Error('Network unavailable'), 'Export failed', 'Network unavailable'],
     [null, 'Export failed', 'Export failed'],
@@ -157,5 +157,11 @@ describe('PreviewPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Downloaded', description: 'john-doe-acme.pdf' }));
     expect(mutateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the template and filename fields for assistive technology', () => {
+    renderPanel();
+    expect(screen.getByLabelText('Filename')).toHaveAttribute('placeholder', 'firstname-lastname-company.pdf');
+    expect(screen.getByRole('combobox', { name: 'Template' })).toBeInTheDocument();
   });
 });

@@ -2,13 +2,13 @@
 
 import React, { useState, createContext, useContext } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
     PanelLeft,
     LayoutGrid,
     Settings,
     LogOut,
-    ChevronDown,
+    CircleHelp,
     FileText,
     LibraryBig,
     Wand2,
@@ -23,6 +23,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from "@/contexts/auth-context";
 import { careerWorkspaceEnabled } from '@/lib/career-workspace';
 import { PrismMark } from '@/components/brand/prism-mark';
+import { setGuideDismissed } from '@/lib/guide-progress';
 
 type Destination = [path: string, label: string, icon: LucideIcon];
 type NavigationGroup = { label: string; items: (keyof typeof destinations)[] };
@@ -132,6 +133,8 @@ const NavItem: React.FC<{
 export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
     const { isCollapsed: desktopCollapsed, toggle } = useSidebar();
     const { user, signOutUser } = useAuth();
+    const router = useRouter();
+    const accountButton = 'mx-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-4 rounded-md px-4 py-3 text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2';
     const isCollapsed = !onClose && desktopCollapsed;
     const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
@@ -163,7 +166,7 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                         type="button"
                         aria-label="Collapse sidebar"
                         onClick={toggle}
-                        className="text-app-text opacity-40 hover:opacity-100 transition-colors p-2 hover:bg-app-text/5 rounded-full"
+                        className="text-app-text opacity-70 hover:opacity-100 transition-colors p-2 hover:bg-app-text/5 rounded-full"
                     >
                         <PanelLeft className="w-5 h-5" />
                     </button>
@@ -175,7 +178,7 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                 {groups.map(({ label, items }) => (
                     <div key={label} role="group" aria-label={label}>
                         {!isCollapsed && (
-                            <p className="px-6 mb-4 text-[10px] font-extrabold tracking-[0.2em] uppercase text-app-text/70">{label}</p>
+                            <p className="px-6 mb-4 text-xs font-extrabold tracking-[0.2em] uppercase text-app-text/70">{label}</p>
                         )}
                         <div className="space-y-1">
                             {items.map(item => {
@@ -183,6 +186,22 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                                 return <NavItem key={to} to={to} label={name} icon={<Icon aria-hidden="true" className="size-5" />}
                                     isCollapsed={isCollapsed} onNavigate={onClose} />;
                             })}
+                            {/* The getting-started guide is the in-app help; this brings it back after "Hide guide". */}
+                            {label === 'Account' && user?.id && (
+                                <button
+                                    type="button"
+                                    aria-label="Help"
+                                    onClick={() => {
+                                        onClose?.();
+                                        setGuideDismissed(user.id, false);
+                                        router.push('/dashboard');
+                                    }}
+                                    className={accountButton}
+                                >
+                                    <CircleHelp aria-hidden="true" className="size-5 shrink-0" />
+                                    {!isCollapsed && <span className="truncate text-xs font-bold uppercase tracking-wider">Help</span>}
+                                </button>
+                            )}
                             {label === 'Account' && (
                                 <button
                                     type="button"
@@ -191,7 +210,7 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                                         onClose?.();
                                         void signOutUser().catch(error => console.error('Error signing out:', error));
                                     }}
-                                    className="mx-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-4 rounded-md px-4 py-3 text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    className={accountButton}
                                 >
                                     <LogOut aria-hidden="true" className="size-5 shrink-0" />
                                     {!isCollapsed && <span className="truncate text-xs font-bold uppercase tracking-wider">Sign Out</span>}
@@ -214,13 +233,7 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                             className="flex-1 overflow-hidden"
                         >
                             <p className="text-xs font-extrabold uppercase tracking-tight truncate text-app-text">{userName}</p>
-                            <p className="text-[10px] text-app-text opacity-50 italic truncate font-medium">Professional Account</p>
                         </motion.div>
-                    )}
-                    {!onClose && !isCollapsed && (
-                        <button type="button" aria-label="Collapse sidebar" onClick={toggle} className="text-app-text opacity-30 hover:opacity-100 transition-opacity">
-                            <ChevronDown className="w-4 h-4" />
-                        </button>
                     )}
                 </div>
                 {isCollapsed && (
@@ -228,7 +241,7 @@ export function SophisticatedSidebar({ onClose }: { onClose?: () => void }) {
                         type="button"
                         aria-label="Expand sidebar"
                         onClick={toggle}
-                        className="mt-6 w-full flex justify-center text-app-text opacity-30 hover:opacity-100 transition-opacity"
+                        className="mt-6 w-full flex justify-center text-app-text opacity-70 hover:opacity-100 transition-opacity"
                     >
                         <PanelLeft className="w-5 h-5" />
                     </button>

@@ -76,7 +76,7 @@ test('resume polish happy path', async ({ page, context }) => {
 
   await expect(page).toHaveURL(/\/dashboard\/resume\/doc-1\/edit$/);
 
-  await page.getByRole('button', { name: /Evaluate \(1 credit\)/ }).click();
+  await page.getByRole('button', { name: /Check resume \(1 credit\)/ }).click();
   await expect(page.getByTestId('bullet-b1')).toHaveAttribute('data-severity', 'critical');
 
   await page.getByTestId('bullet-b1').click();
@@ -84,6 +84,6 @@ test('resume polish happy path', async ({ page, context }) => {
   await page.getByTestId('placeholder-[N users]').fill('1000');
   await page.getByRole('button', { name: 'Accept' }).click();
 
-  await page.getByRole('button', { name: /Save version \(1\)/ }).click();
-  await expect(page.getByRole('button', { name: /Save version \(0\)/ })).toBeVisible();
+  await page.getByRole('button', { name: /Save edits \(1\)/ }).click();
+  await expect(page.getByRole('button', { name: /Save edits/ })).toBeHidden();
 });

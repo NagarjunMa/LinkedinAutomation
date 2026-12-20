@@ -16,6 +16,7 @@ import { useExportPdf } from '@/hooks/use-export-pdf';
 import { APIError } from '@/app/lib/api/config';
 import { useAuth } from '@/contexts/auth-context';
 import { markGuideStep } from '@/lib/guide-progress';
+import { NO_CREDITS } from '@/lib/guide-content';
 
 const TEMPLATE_OPTIONS = [
   { id: 'us-swe', label: 'USA — Software Engineer' },
@@ -90,11 +91,7 @@ export function PreviewPanel({
       const message = err instanceof Error ? err.message : 'Export failed';
 
       if (status === 402 || message.toLowerCase().includes('credit')) {
-        toast({
-          title: 'Need more credits',
-          description: 'Credits refresh monthly during the freemium launch.',
-          variant: 'destructive',
-        });
+        toast({ ...NO_CREDITS, variant: 'destructive' });
       } else {
         toast({ title: 'Export failed', description: message, variant: 'destructive' });
       }
@@ -136,11 +133,11 @@ export function PreviewPanel({
 
       <div className="space-y-3">
         <div>
-          <label className="text-xs uppercase tracking-wider text-muted-foreground">
+          <label htmlFor="export-template" className="text-xs uppercase tracking-wider text-muted-foreground">
             Template
           </label>
           <Select value={template} onValueChange={setTemplate}>
-            <SelectTrigger className="w-full mt-1">
+            <SelectTrigger id="export-template" className="w-full mt-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -154,10 +151,11 @@ export function PreviewPanel({
         </div>
 
         <div>
-          <label className="text-xs uppercase tracking-wider text-muted-foreground">
+          <label htmlFor="export-filename" className="text-xs uppercase tracking-wider text-muted-foreground">
             Filename
           </label>
           <Input
+            id="export-filename"
             value={filename}
             onChange={(e) => setFilename(e.target.value)}
             placeholder="firstname-lastname-company.pdf"

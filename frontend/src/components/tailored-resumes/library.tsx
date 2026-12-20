@@ -48,6 +48,29 @@ function buildFilename(item: TailoredResumeListItem, ext: "pdf" | "docx" = "pdf"
   return `${company}-${role}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + `.${ext}`;
 }
 
+const CHANGE_LABELS: Record<string, string> = {
+  bullet_update: "Bullet rewritten", summary_update: "Summary rewritten", skills_reorder: "Skills reordered",
+};
+
+/** Saved changes are loosely typed records; show the readable part of each, never the raw record. */
+function AcceptedChanges({ changes }: { changes: Record<string, unknown>[] }) {
+  if (changes.length === 0) return <p className="text-xs text-foreground/70">No changes were recorded.</p>;
+  return (
+    <ul className="max-h-56 space-y-2 overflow-auto rounded-sm border border-foreground/10 bg-foreground/[0.02] p-4 text-xs leading-relaxed">
+      {changes.map((change, index) => {
+        const order = Array.isArray(change.new_skills_order) ? change.new_skills_order.join(", ") : "";
+        const text = [change.new_text, change.new_summary, order].find(value => typeof value === "string" && value);
+        return (
+          <li key={index}>
+            <span className="font-semibold">{CHANGE_LABELS[String(change.type)] ?? "Change"}</span>
+            {typeof text === "string" && <span>{`: ${text}`}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function ResumeSnapshot({ detail }: { detail: TailoredResumeDetail }) {
   const resume = detail.resume_json;
   const experience = resume.experience.slice(0, 4);
@@ -55,29 +78,29 @@ function ResumeSnapshot({ detail }: { detail: TailoredResumeDetail }) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-foreground/40">Candidate</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-foreground/70">Candidate</p>
         <h3 className="mt-1 text-xl font-semibold text-foreground">{resume.contact.name}</h3>
-        <p className="text-xs text-foreground/50">{[resume.contact.email, resume.contact.phone].filter(Boolean).join(" · ")}</p>
+        <p className="text-xs text-foreground/70">{[resume.contact.email, resume.contact.phone].filter(Boolean).join(" · ")}</p>
       </div>
 
       {resume.summary && (
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-foreground/40">Summary</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-foreground/70">Summary</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/75">{resume.summary}</p>
         </div>
       )}
 
       <div>
-        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-foreground/40">Experience Snapshot</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-foreground/70">Experience Snapshot</p>
         <div className="mt-3 space-y-4">
           {experience.map((entry: ExperienceEntry) => (
             <div key={`${entry.company}-${entry.role}`} className="border border-foreground/10 p-4">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-sm font-bold text-foreground">{entry.role}</p>
-                  <p className="text-xs text-foreground/55">{entry.company}</p>
+                  <p className="text-xs text-foreground/70">{entry.company}</p>
                 </div>
-                <p className="text-xs font-mono text-foreground/45">{entry.dates || "--"}</p>
+                <p className="text-xs font-mono text-foreground/70">{entry.dates || "--"}</p>
               </div>
               <ul className="mt-3 space-y-2">
                 {entry.bullets.slice(0, 3).map((bullet) => (
@@ -95,8 +118,8 @@ function ResumeSnapshot({ detail }: { detail: TailoredResumeDetail }) {
 }
 
 export function TailoredResumeLibrary({
-  title = "Tailored Resume Library",
-  description = "Review every company-specific resume saved from the JD tailoring workflow.",
+  title = "Library",
+  description = "Review every tailored resume you saved from the Tailor page.",
   mode = "embedded",
 }: TailoredResumeLibraryProps) {
   const { toast } = useToast();
@@ -190,7 +213,7 @@ export function TailoredResumeLibrary({
     <section className={containerClass}>
       <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.2em] text-app-text/40">
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-app-text/70">
             Prism Pro Saved Work
           </p>
           <h1 className={mode === "page" ? "text-4xl md:text-5xl font-serif-italic text-app-text" : "text-2xl font-semibold text-foreground"}>
@@ -203,7 +226,7 @@ export function TailoredResumeLibrary({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:w-80">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text/30" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text/70" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -213,7 +236,7 @@ export function TailoredResumeLibrary({
           </div>
           <Link
             href="/dashboard/resume/tailor"
-            className="inline-flex items-center justify-center gap-2 border border-app-text/20 px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-app-text transition-colors hover:bg-app-text hover:text-app-bg"
+            className="inline-flex items-center justify-center gap-2 border border-app-text/20 px-4 py-3 text-xs font-bold uppercase tracking-widest text-app-text transition-colors hover:bg-app-text hover:text-app-bg"
           >
             Tailor New <ArrowRight size={13} />
           </Link>
@@ -226,7 +249,7 @@ export function TailoredResumeLibrary({
             <FileText size={18} />
           </div>
           <p className="text-3xl font-mono font-bold">{items.length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-app-text/40">Saved tailored resumes</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-widest text-app-text/70">Saved tailored resumes</p>
         </div>
         <div className="border border-app-text/10 bg-app-card/30 p-5">
           <div className="mb-4 flex h-10 w-10 items-center justify-center border border-app-text/10 bg-app-bg">
@@ -235,7 +258,7 @@ export function TailoredResumeLibrary({
           <p className="text-3xl font-mono font-bold">
             {new Set(items.map((item) => item.company_name).filter(Boolean)).size}
           </p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-app-text/40">Companies prepared</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-widest text-app-text/70">Companies prepared</p>
         </div>
         <div className="border border-app-text/10 bg-app-card/30 p-5">
           <div className="mb-4 flex h-10 w-10 items-center justify-center border border-app-text/10 bg-app-bg">
@@ -244,7 +267,7 @@ export function TailoredResumeLibrary({
           <p className="text-3xl font-mono font-bold">
             {items.reduce((sum, item) => sum + item.accepted_change_count, 0)}
           </p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-app-text/40">Accepted JD changes</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-widest text-app-text/70">Accepted changes</p>
         </div>
       </div>
 
@@ -252,18 +275,18 @@ export function TailoredResumeLibrary({
         <table className="w-full min-w-[860px] border-collapse text-left">
           <thead>
             <tr className="border-b border-app-text/10 bg-app-text/[0.02]">
-              <th className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-app-text/40">Company</th>
-              <th className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-app-text/40">Role</th>
-              <th className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-app-text/40">Match</th>
-              <th className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-app-text/40">Changes</th>
-              <th className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-app-text/40">Saved</th>
-              <th className="px-6 py-4 text-right text-[9px] font-bold uppercase tracking-widest text-app-text/40">Actions</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-app-text/70">Company</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-app-text/70">Role</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-app-text/70">Match</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-app-text/70">Changes</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-app-text/70">Saved</th>
+              <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-widest text-app-text/70">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-[10px] font-bold uppercase tracking-widest text-app-text/40">
+                <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold uppercase tracking-widest text-app-text/70">
                   Loading tailored resumes
                 </td>
               </tr>
@@ -273,12 +296,12 @@ export function TailoredResumeLibrary({
                   <div className="mx-auto max-w-md">
                     <FileText className="mx-auto mb-4 h-10 w-10 text-app-text/25" />
                     <p className="text-sm font-bold text-app-text">No tailored resumes saved</p>
-                    <p className="mt-2 text-xs leading-relaxed text-app-text/50">
-                      Tailor a resume to a job description and apply selected pointers to save a company-specific version here.
+                    <p className="mt-2 text-xs leading-relaxed text-app-text/70">
+                      Tailor a resume to a job description and apply the changes you accept to save a company-specific version here.
                     </p>
                     <Link
                       href="/dashboard/resume/tailor"
-                      className="mt-5 inline-flex items-center gap-2 border border-app-text/20 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-app-text hover:bg-app-text hover:text-app-bg"
+                      className="mt-5 inline-flex items-center gap-2 border border-app-text/20 px-4 py-2 text-xs font-bold uppercase tracking-widest text-app-text hover:bg-app-text hover:text-app-bg"
                     >
                       Start Tailoring <ArrowRight size={12} />
                     </Link>
@@ -290,18 +313,18 @@ export function TailoredResumeLibrary({
                 <tr key={item.version_id} className="border-b border-app-text/5 transition-colors hover:bg-app-card/40">
                   <td className="px-6 py-5">
                     <p className="text-sm font-semibold text-app-text">{item.company_name || "Unknown company"}</p>
-                    <p className="mt-1 text-[10px] uppercase tracking-widest text-app-text/35">{item.source_filename}</p>
+                    <p className="mt-1 text-xs uppercase tracking-widest text-app-text/35">{item.source_filename}</p>
                   </td>
                   <td className="px-6 py-5">
                     <p className="text-sm text-app-text">{item.target_role_title || item.role_category || "Target role"}</p>
-                    <p className="mt-1 text-[10px] uppercase tracking-widest text-app-text/35">
+                    <p className="mt-1 text-xs uppercase tracking-widest text-app-text/35">
                       {[item.seniority, item.country_hint, item.template_id].filter(Boolean).join(" · ") || "Template pending"}
                     </p>
                   </td>
                   <td className="px-6 py-5 font-mono text-sm font-bold text-app-text">{item.match_score ?? "--"}</td>
                   <td className="px-6 py-5 font-mono text-xs text-app-text/60">{item.accepted_change_count}</td>
                   <td className="px-6 py-5">
-                    <div className="flex items-center gap-2 text-xs font-mono text-app-text/45">
+                    <div className="flex items-center gap-2 text-xs font-mono text-app-text/70">
                       <Calendar size={13} />
                       {formatDate(item.accepted_at || item.created_at)}
                     </div>
@@ -361,19 +384,19 @@ export function TailoredResumeLibrary({
               <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-3 text-xs md:grid-cols-4">
                   <div className="border border-foreground/10 p-3">
-                    <p className="mb-1 uppercase tracking-widest text-foreground/40">Match</p>
+                    <p className="mb-1 uppercase tracking-widest text-foreground/70">Match</p>
                     <p className="font-mono font-bold">{selected.match_score ?? "--"}</p>
                   </div>
                   <div className="border border-foreground/10 p-3">
-                    <p className="mb-1 uppercase tracking-widest text-foreground/40">Changes</p>
+                    <p className="mb-1 uppercase tracking-widest text-foreground/70">Changes</p>
                     <p className="font-mono font-bold">{selected.accepted_change_count}</p>
                   </div>
                   <div className="border border-foreground/10 p-3">
-                    <p className="mb-1 uppercase tracking-widest text-foreground/40">Seniority</p>
+                    <p className="mb-1 uppercase tracking-widest text-foreground/70">Seniority</p>
                     <p className="font-mono font-bold">{selected.seniority || "--"}</p>
                   </div>
                   <div className="border border-foreground/10 p-3">
-                    <p className="mb-1 uppercase tracking-widest text-foreground/40">Template</p>
+                    <p className="mb-1 uppercase tracking-widest text-foreground/70">Template</p>
                     <p className="font-mono font-bold">{selected.template_id || "--"}</p>
                   </div>
                 </div>
@@ -382,33 +405,25 @@ export function TailoredResumeLibrary({
 
               <div className="space-y-5">
                 <div>
-                  <h3 className="mb-3 text-[10px] font-bold uppercase tracking-widest text-foreground/50">
-                    {selected.grounded_claims ? "Evidence for selected contributions" : "Accepted Changes"}
+                  <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-foreground/70">
+                    {selected.grounded_claims ? "Evidence for selected contributions" : "Changes you accepted"}
                   </h3>
                   {selected.grounded_claims ? <ul className="space-y-2 text-xs">
                     {selected.grounded_claims.map(claim => <li key={claim.claim_id} className="flex flex-wrap gap-2">
                       {selected.grounded_requirements?.[claim.claim_id]?.map(ref =>
-                        <span key={ref.revision}>JD {ref.requirement_id}</span>)}
+                        <span key={ref.revision}>Job requirement {ref.requirement_id}</span>)}
                       {claim.evidence_revisions.map(ref => <Link key={ref.evidence_id} prefetch={false} className="underline"
                         href={`/dashboard/evidence?evidence=${encodeURIComponent(ref.evidence_id)}&revision=${ref.revision}`}>
                         Evidence revision {ref.revision}
                       </Link>)}
                     </li>)}
-                  </ul> : <pre className="max-h-56 overflow-auto rounded-sm border border-foreground/10 bg-foreground/[0.02] p-4 text-xs">
-                    {JSON.stringify(selected.accepted_changes, null, 2)}
-                  </pre>}
+                  </ul> : <AcceptedChanges changes={selected.accepted_changes} />}
                 </div>
                 <div>
-                  <h3 className="mb-3 text-[10px] font-bold uppercase tracking-widest text-foreground/50">Source JD</h3>
+                  <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-foreground/70">Job description</h3>
                   <p className="max-h-56 overflow-auto whitespace-pre-wrap rounded-sm border border-foreground/10 bg-foreground/[0.02] p-4 text-xs leading-relaxed">
-                    {selected.source_jd_text || "No source JD stored."}
+                    {selected.source_jd_text || "No job description was saved."}
                   </p>
-                </div>
-                <div>
-                  <h3 className="mb-3 text-[10px] font-bold uppercase tracking-widest text-foreground/50">Resume JSON</h3>
-                  <pre className="max-h-64 overflow-auto rounded-sm border border-foreground/10 bg-foreground/[0.02] p-4 text-xs">
-                    {JSON.stringify(selected.resume_json, null, 2)}
-                  </pre>
                 </div>
               </div>
             </div>

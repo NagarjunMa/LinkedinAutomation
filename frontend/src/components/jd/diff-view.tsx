@@ -239,7 +239,7 @@ export function DiffView({ resumeId, jdEvaluationId, plan, onApplied, onAccepted
           text: options[0].text,
         },
       }));
-      toast({ title: 'Pointer regenerated', description: 'Three new options are ready.' });
+      toast({ title: 'New wording ready', description: 'Three new options are ready.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Regenerate failed';
       toast({ title: 'Regenerate failed', description: message, variant: 'destructive' });

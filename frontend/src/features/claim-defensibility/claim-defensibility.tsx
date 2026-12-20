@@ -9,12 +9,16 @@ import { useAuth } from '@/contexts/auth-context';
 import { CareerPreparation } from '@/features/career-preparation/career-preparation';
 import { supportLevels, type EvidenceOwner } from '@/features/evidence/evidence-model';
 import type { components } from '@/generated/api/types';
+import { careerWorkspaceEnabled } from '@/lib/career-workspace';
 
 type Target = components['schemas']['CareerTarget'];
 type Report = components['schemas']['TargetDefensibility'];
 type Requirement = Report['requirements'][number];
 
 const targetsPath = '/api/v1/career/targets';
+const targetHome = careerWorkspaceEnabled
+  ? { href: '/dashboard/targets', label: 'Target Views' }
+  : { href: '/dashboard/linkedin-review#linkedin-target', label: 'LinkedIn Review' };
 const pageSize = 50;
 const stateLabels = {
   supported: 'Supported',
@@ -152,8 +156,8 @@ function TargetReview({ owner, isCurrentUser, evaluationId }: EvidenceOwner & { 
           onClick={() => void (targets.isFetchNextPageError ? targets.fetchNextPage() : targets.refetch())}>Retry targets</Button>
       </div>}
       {targets.isSuccess && available.length === 0 && <p>
-        Add a career target in <Link href="/dashboard/linkedin-review" className="underline" prefetch={false}
-          target="_blank" rel="noopener noreferrer">LinkedIn Review<span className="sr-only"> (opens in a new tab)</span></Link> to compare it here.
+        Add a career target in <Link href={targetHome.href} className="underline" prefetch={false}
+          target="_blank" rel="noopener noreferrer">{targetHome.label}<span className="sr-only"> (opens in a new tab)</span></Link> to compare it here.
       </p>}
       {available.length > 0 && <label className="block text-sm font-medium">
         Career target

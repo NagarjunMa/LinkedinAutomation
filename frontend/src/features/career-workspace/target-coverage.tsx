@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { makeAPIRequest } from '@/app/lib/api/config';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
 import type { components } from '@/generated/api/types';
+import { TargetForm } from './target-form';
 
 type Target = components['schemas']['CareerTarget'];
 type Coverage = components['schemas']['TargetRoleCoverage'];
@@ -31,8 +32,14 @@ function CoveragePanel({ owner, isCurrentUser, showDetails, initialTarget }: Cov
   owner: string; isCurrentUser: (id: string) => boolean;
 }) {
   const [selectedId, setSelectedId] = useState(initialTarget);
+  const client = useQueryClient();
+  const targetsKey = ['career-workspace-targets', owner];
+  const form = <TargetForm session={{ owner, isCurrentUser }} onCreated={created => {
+    setSelectedId(created.target_id);
+    void client.invalidateQueries({ queryKey: targetsKey, exact: true });
+  }} />;
   const targets = useInfiniteQuery({
-    queryKey: ['career-workspace-targets', owner],
+    queryKey: targetsKey,
     queryFn: async ({ pageParam, signal }) => {
       const page = await makeAPIRequest<Target[]>(`${targetsPath}?limit=${pageSize}&offset=${pageParam}`,
         { signal, expectedUserId: owner, cache: 'no-store' });
@@ -77,10 +84,16 @@ function CoveragePanel({ owner, isCurrentUser, showDetails, initialTarget }: Cov
           <p role="alert">Career targets could not be loaded.</p>
           <Button type="button" variant="outline" onClick={() => void targets.refetch()} disabled={targets.isFetching}>Retry targets</Button>
         </div>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 ? (showDetails ? (
+        <div className="space-y-3">
+          <p className="text-sm">You have no career target yet. Create one to see which focus areas your evidence supports.</p>
+          {form}
+        </div>
+      ) : (
         <p className="text-sm">Choose what you want to work toward.{' '}
-          <Link className="underline underline-offset-4" href="/dashboard/linkedin-review#linkedin-target">Set a career target in LinkedIn Review</Link>.
+          <Link className="underline underline-offset-4" href="/dashboard/targets">Set a career target</Link>.
         </p>
+      )
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
@@ -127,6 +140,10 @@ function CoveragePanel({ owner, isCurrentUser, showDetails, initialTarget }: Cov
                 )}
               </>
             )}
+          {showDetails && <details className="text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">Add another target</summary>
+            <div className="pt-2">{form}</div>
+          </details>}
           {!showDetails && selected && (
             <Link className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
               href={`/dashboard/targets?target=${encodeURIComponent(selected.target_id)}`}>View target coverage</Link>

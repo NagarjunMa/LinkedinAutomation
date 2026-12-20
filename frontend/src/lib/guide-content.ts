@@ -64,7 +64,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     title: 'Check your resume',
     what: 'Reviews it against one target role in four areas.',
     why: 'Shows what a recruiter and a hiring manager would question.',
-    needs: `A target role, ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute. Open it from Your resumes on the Resume page.`,
+    needs: `A target role, ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute.`,
     href: '/dashboard/resume',
     cta: 'Open resume',
   },
@@ -82,9 +82,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     title: 'Review the changes',
     what: 'You accept or skip each proposed edit.',
     why: 'Only you know which changes your experience supports.',
-    needs: 'At least one accepted change. Free.',
+    needs: 'Done on the Tailor page, after the analysis. At least one accepted change. Free.',
     href: '/dashboard/resume/tailor',
-    cta: 'Review',
+    cta: 'Open Tailor',
   },
   {
     id: 'export',
@@ -100,8 +100,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
 export const OTHER_SECTIONS: readonly { title: string; what: string; href: string; careerWorkspace?: true }[] = [
   { title: 'Career Coach', what: 'Answer one question at a time about your work; it proposes facts for you to confirm.', href: '/dashboard/career', careerWorkspace: true },
   { title: 'Evidence Notebook', what: 'Confirm, edit, reject or mark private each proposed fact.', href: '/dashboard/evidence', careerWorkspace: true },
-  { title: 'Targets', what: 'Save a target role and see which confirmed evidence supports it.', href: '/dashboard/targets', careerWorkspace: true },
-  { title: 'LinkedIn review', what: 'Upload your LinkedIn profile PDF for suggestions.', href: '/dashboard/linkedin-review' },
+  { title: 'Target Views', what: 'Save a target role and see which confirmed evidence supports it.', href: '/dashboard/targets', careerWorkspace: true },
+  { title: 'LinkedIn Review', what: 'Upload your LinkedIn profile PDF for suggestions.', href: '/dashboard/linkedin-review' },
   { title: 'Library', what: 'Saved tailored resumes with their job descriptions.', href: '/dashboard/library' },
   { title: 'Credits', what: 'Your remaining monthly credits.', href: '/dashboard/credits' },
 ];
@@ -121,8 +121,6 @@ export const CHECK_NOT_JUDGED: readonly string[] = [
 ];
 
 export const RESUME_LENGTH_NOTE = `Very long resumes: only the first ${n(LIMITS.resumeCharsRead)} characters are read.`;
-export const CREDITS_SUMMARY =
-  `A resume check costs ${CREDITS.check} credit, tailoring ${CREDITS.tailor} and an export ${CREDITS.export}.`;
 
 // Career Evidence: Career Coach, Evidence Notebook and Target Views.
 export const COACH_STEPS: readonly { title: string; text: string }[] = [
@@ -198,6 +196,12 @@ export const CREDIT_COSTS: readonly { title: string; text: string }[] = [
   { title: 'Tailor to a job', text: `${CREDITS.tailor} credits per analysis. Repeating the same resume and job description is not charged again.` },
   { title: 'Export', text: `${CREDITS.export} credit per PDF or Word download.` },
 ];
+
+// One message for every paid step that is refused for lack of credits. There is no way to buy credits.
+export const NO_CREDITS = {
+  title: 'Not enough credits',
+  description: `${MONTHLY_CREDITS} free credits are added every month. The Credits page lists what each step costs.`,
+} as const;
 
 export const CREDIT_NOTES: readonly string[] = [
   `${MONTHLY_CREDITS} free credits are added every month. Unused credits stay.`,

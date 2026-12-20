@@ -60,7 +60,7 @@ export function ChangeCard(props: ChangeCardProps) {
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs uppercase opacity-70">{props.title}</p>
             {props.fitSignal && (
-              <span className={`rounded-sm border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${fitTone}`}>
+              <span className={`rounded-sm border px-2 py-1 text-xs font-semibold uppercase tracking-wide ${fitTone}`}>
                 {props.fitSignal.recommendation.replace('_', ' ')} · {props.fitSignal.relevance_score}
               </span>
             )}
@@ -72,7 +72,7 @@ export function ChangeCard(props: ChangeCardProps) {
                   className="h-8 rounded border border-input bg-background px-2 text-xs"
                   value={props.selectedOptionId}
                   onChange={(event) => props.onOptionChange?.(event.target.value)}
-                  aria-label="Pointer option"
+                  aria-label="Wording option"
                 >
                   {props.options.map((option) => (
                     <option key={option.option_id} value={option.option_id}>
@@ -87,7 +87,7 @@ export function ChangeCard(props: ChangeCardProps) {
                   size="icon"
                   variant="ghost"
                   onClick={props.onReset}
-                  aria-label="Reset pointer"
+                  aria-label="Reset wording"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>
@@ -99,7 +99,7 @@ export function ChangeCard(props: ChangeCardProps) {
                   variant="ghost"
                   onClick={props.onRegenerate}
                   disabled={props.regenerating}
-                  aria-label="Regenerate pointer"
+                  aria-label="Suggest new wording"
                 >
                   <RefreshCw className={props.regenerating ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
                 </Button>
@@ -117,7 +117,7 @@ export function ChangeCard(props: ChangeCardProps) {
             value={props.editedText}
             onChange={(event) => props.onTextChange?.(event.target.value)}
             className="min-h-[88px] bg-emerald-500/10"
-            aria-label="Generated pointer text"
+            aria-label="Suggested bullet text"
           />
         ) : (
           <p className="text-sm bg-emerald-500/10 p-2 rounded">{props.after}</p>
@@ -174,7 +174,7 @@ export function ChangeCard(props: ChangeCardProps) {
               </div>
               {props.fitSignal.matched_jd_phrases && props.fitSignal.matched_jd_phrases.length > 0 && (
                 <div>
-                  <p className="font-semibold uppercase tracking-wide text-muted-foreground">JD evidence</p>
+                  <p className="font-semibold uppercase tracking-wide text-muted-foreground">Job description evidence</p>
                   <ul className="mt-1 list-disc space-y-1 pl-4 text-muted-foreground">
                     {props.fitSignal.matched_jd_phrases.slice(0, 2).map((phrase, index) => (
                       <li key={`${phrase}-${index}`}>{phrase}</li>

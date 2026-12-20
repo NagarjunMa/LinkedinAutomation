@@ -27,7 +27,7 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
   test.skip(!enabled, 'Runs with the Career workspace enabled');
   test.setTimeout(90_000);
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: 'Set a career target in LinkedIn Review' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Set a career target' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.getByRole('link', { name: 'Open Career Coach' }).click();
   await expect(page).toHaveURL(/\/dashboard\/career$/);
@@ -64,7 +64,7 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
   await expect(nav.getByText('Job search', { exact: true })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Applications', exact: true })).toHaveCount(0);
   await page.goto('/dashboard/applications');
-  await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Applications', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /extract job url/i })).toHaveCount(0);
 });
 

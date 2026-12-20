@@ -17,7 +17,11 @@ describe('guide entry points', () => {
   it('shows the checklist and correct credit costs on the dashboard', () => {
     render(<DashboardPage />);
     expect(screen.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument();
-    expect(screen.getByText(/A resume check costs 1 credit, tailoring 2 and an export 1\./)).toBeInTheDocument();
+    // Each step states its own cost; the dashboard carries no second list of actions.
+    expect(screen.getByText(/2-200 characters\. 1 credit\./)).toBeInTheDocument();
+    expect(screen.getByText(/50-20,000 characters\. 2 credits\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Profile Incomplete/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Polish a Resume')).not.toBeInTheDocument();
     expect(screen.queryByText(/New here\?/)).not.toBeInTheDocument();
   });
 

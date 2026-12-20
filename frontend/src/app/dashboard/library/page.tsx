@@ -14,8 +14,8 @@ export default function LibraryPage() {
       </div>
       <TailoredResumeLibrary
         mode="page"
-        title="Company Resume Library"
-        description="Every accepted JD-tailored resume lives here with the company, role, source JD, accepted changes, and JSON-backed resume content for interview review."
+        title="Library"
+        description="Every tailored resume you saved, with its company, role, job description and the changes you accepted."
       />
     </div>
   );

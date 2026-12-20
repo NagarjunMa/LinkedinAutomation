@@ -18,7 +18,7 @@ const TOPICS = [
   },
   {
     title: 'Resume and job tailoring',
-    body: 'Upload a PDF or DOCX, paste a job description, approve proposed resume changes one by one and export a PDF.',
+    body: 'Upload a PDF or DOCX, paste a job description, approve proposed resume changes one by one and export a PDF or Word file.',
   },
   {
     title: 'LinkedIn PDF review',

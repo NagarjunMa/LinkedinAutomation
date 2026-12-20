@@ -11,7 +11,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-    Bell,
     Settings,
     User,
     ChevronDown,
@@ -25,16 +24,12 @@ import { CreditsBalanceBadge } from '@/components/credits/credits-balance-badge'
 import { PrismMark } from '@/components/brand/prism-mark';
 
 interface SophisticatedHeaderProps {
-    notificationCount?: number
     navigationControl?: ReactNode
 }
 
 const iconControl = "inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-app-text/70 hover:bg-app-text/5 hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2"
 
-export function SophisticatedHeader({
-    notificationCount = 2,
-    navigationControl
-}: SophisticatedHeaderProps) {
+export function SophisticatedHeader({ navigationControl }: SophisticatedHeaderProps) {
     const { user, loading, signOutUser } = useAuth()
     const { isDark, toggleTheme } = useTheme()
     const router = useRouter()
@@ -67,16 +62,6 @@ export function SophisticatedHeader({
             <div className="flex shrink-0 items-center gap-1 @min-[540px]:gap-2">
                 <div className="flex items-center gap-1 @min-[540px]:gap-2">
                     <CreditsBalanceBadge />
-                    {/* Notifications */}
-                    <div className="relative hidden @min-[540px]:block" aria-label={`${notificationCount} notifications`}>
-                        <Bell className="w-5 h-5 text-app-text opacity-40 group-hover:opacity-100 transition-opacity" />
-                        {notificationCount > 0 && (
-                            <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-app-text text-app-bg text-[8px] flex items-center justify-center font-bold rounded-sm shadow-sm">
-                                {notificationCount}
-                            </span>
-                        )}
-                    </div>
-
                     <Link
                         href="/dashboard/settings"
                         aria-label="Settings"
@@ -105,7 +90,6 @@ export function SophisticatedHeader({
                                 <span className="block truncate text-xs font-extrabold uppercase tracking-tighter text-app-text">
                                     {loading ? 'Loading...' : userName}
                                 </span>
-                                <span className="block text-[10px] text-app-text opacity-50 italic font-medium">Professional Account</span>
                             </span>
                             <span className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-app-text/10 bg-app-card text-xs font-bold text-app-text shadow-sm transition-colors group-hover:bg-app-text group-hover:text-app-bg">
                                 {user?.email?.[0].toUpperCase() || 'U'}
@@ -117,7 +101,7 @@ export function SophisticatedHeader({
                     <DropdownMenuContent align="end" className="w-56 bg-card text-card-foreground backdrop-blur-xl border border-border shadow-xl rounded-sm p-0">
                         <div className="p-4 border-b border-border bg-muted">
                             <p className="text-xs font-bold text-foreground uppercase tracking-wider [overflow-wrap:anywhere]">{userName}</p>
-                            <p className="mt-1 text-[10px] text-muted-foreground [overflow-wrap:anywhere]">{userEmail}</p>
+                            <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{userEmail}</p>
                         </div>
                         <div className="p-2">
                             <DropdownMenuItem
@@ -146,7 +130,7 @@ export function SophisticatedHeader({
                                 className="text-xs font-bold tracking-wide text-destructive/85 hover:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 cursor-pointer py-3 rounded-sm uppercase"
                             >
                                 <LogOut className="mr-3 h-4 w-4" />
-                                <span>LOG OUT</span>
+                                <span>SIGN OUT</span>
                             </DropdownMenuItem>
                         </div>
                     </DropdownMenuContent>
