@@ -85,6 +85,9 @@ class UserProfile(Base):
     salary_range_max = Column(Integer)
     job_types = Column(JSON)
     company_size_preference = Column(JSON)
+    # Target the resume check, rewriter and tailoring read. Role is desired_roles[0].
+    target_market = Column(String(8))
+    target_job_description = Column(Text)
 
     # AI-Generated Insights
     ai_profile_summary = Column(Text)

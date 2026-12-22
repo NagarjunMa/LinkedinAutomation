@@ -1,6 +1,6 @@
 from datetime import datetime, date
-from typing import Annotated, List, Optional, Dict
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from typing import Annotated, List, Literal, Optional, Dict
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 
 class WorkExperience(BaseModel):
@@ -88,11 +88,17 @@ class UserProfileUpdate(BaseModel):
     graduation_years: Optional[List[str]] = None
 
 
+MAX_TARGET_JD_CHARS = 6000  # what the evaluator reads; reject longer text instead of cutting it
+TargetMarket = Literal["US", "IN"]
+
+
 class JobPreferencesResponse(BaseModel):
     desired_roles: Optional[List[str]] = None
     preferred_locations: Optional[List[str]] = None
     salary_range_min: Optional[int] = None
     salary_range_max: Optional[int] = None
+    target_market: Optional[str] = None  # reads must not fail on a stored value outside TargetMarket
+    target_job_description: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -105,8 +111,17 @@ class JobPreferencesUpdate(JobPreferencesResponse):
 
     salary_range_min: SalaryAmount | None = None
     salary_range_max: SalaryAmount | None = None
+    target_market: TargetMarket | None = None
+    target_job_description: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=MAX_TARGET_JD_CHARS)
+    ] | None = None
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("target_job_description")
+    @classmethod
+    def empty_job_description_clears(cls, value: str | None) -> str | None:
+        return value or None
 
     @model_validator(mode="after")
     def validate_salary_range(self) -> "JobPreferencesUpdate":
@@ -131,6 +146,10 @@ class UserProfileResponse(UserProfileBase):
     total_applications: int = 0
     total_resumes: int = 0
     profile_completion: int = 0
+
+    # Resume-tool target saved with preferences
+    target_market: Optional[str] = None  # reads must not fail on a stored value outside TargetMarket
+    target_job_description: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -29,6 +29,9 @@ import type { components } from '@/generated/api/types';
 import { TailoredResumeLibrary } from '@/components/tailored-resumes/library';
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { CharCount, FieldHelp } from '@/components/guide/field-help';
+import { LIMITS, PROFILE_TARGET } from '@/lib/guide-content';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +51,8 @@ function profilePreferences(profile: components['schemas']['JobPreferencesRespon
     salaryRange: profile.salary_range_min != null && profile.salary_range_max != null
       ? `$${profile.salary_range_min / 1000}k - $${profile.salary_range_max / 1000}k`
       : 'Not set',
+    market: profile.target_market === 'US' || profile.target_market === 'IN' ? profile.target_market : '',
+    jobDescription: profile.target_job_description ?? '',
   };
 }
 
@@ -160,6 +165,12 @@ function AccountProfile({ userId }: { userId: string }) {
       }
       patch.salary_range_min = min;
       patch.salary_range_max = max;
+    }
+    if (editedPrefs.market !== data.preferences.market) {
+      patch.target_market = editedPrefs.market || null;
+    }
+    if (editedPrefs.jobDescription.trim() !== data.preferences.jobDescription.trim()) {
+      patch.target_job_description = editedPrefs.jobDescription.trim() || null;
     }
     if (!Object.keys(patch).length) {
       setIsEditingPrefs(false);
@@ -363,6 +374,18 @@ function AccountProfile({ userId }: { userId: string }) {
                     value={data.preferences.salaryRange}
                     icon={<DollarSign size={14} />}
                   />
+                  <InfoRow
+                    label="Target Market"
+                    value={data.preferences.market === 'US' ? 'US' : data.preferences.market === 'IN' ? 'India' : 'Not set'}
+                    icon={<MapPin size={14} />}
+                  />
+                  <InfoRow
+                    label="Target Posting"
+                    value={data.preferences.jobDescription.trim()
+                      ? `Job description: ${data.preferences.jobDescription.trim().length.toLocaleString('en-US')} characters`
+                      : 'Job description: Not set'}
+                    icon={<FileText size={14} />}
+                  />
                 </motion.div>
               ) : (
                 <motion.div
@@ -380,8 +403,10 @@ function AccountProfile({ userId }: { userId: string }) {
                         disabled={savingPrefs}
                         className="w-full bg-transparent border-b border-foreground/10 py-2 focus:border-foreground outline-hidden text-sm font-mono text-foreground"
                         value={editedPrefs.roles.join(', ')}
+                        aria-describedby="profile-roles-help"
                         onChange={(e) => setEditedPrefs({ ...editedPrefs, roles: e.target.value.split(',').map(s => s.trim()) })}
                       />
+                      <FieldHelp id="profile-roles-help">{PROFILE_TARGET.role}</FieldHelp>
                     </div>
                     <div>
                       <label htmlFor="profile-locations" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Locations (comma separated)</label>
@@ -403,10 +428,40 @@ function AccountProfile({ userId }: { userId: string }) {
                         onChange={(e) => setEditedPrefs({ ...editedPrefs, salaryRange: e.target.value })}
                       />
                     </div>
+                    <div>
+                      <label htmlFor="profile-market" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Target market</label>
+                      <select
+                        id="profile-market"
+                        disabled={savingPrefs}
+                        className="w-full bg-transparent border-b border-foreground/10 py-2 focus:border-foreground outline-hidden text-sm font-mono text-foreground"
+                        value={editedPrefs.market}
+                        aria-describedby="profile-market-help"
+                        onChange={(e) => setEditedPrefs({ ...editedPrefs, market: e.target.value as JobPreferences['market'] })}
+                      >
+                        <option value="">Not set</option>
+                        <option value="US">US</option>
+                        <option value="IN">India</option>
+                      </select>
+                      <FieldHelp id="profile-market-help">{PROFILE_TARGET.market}</FieldHelp>
+                    </div>
+                    <div>
+                      <label htmlFor="profile-target-jd" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Job description</label>
+                      <Textarea
+                        id="profile-target-jd"
+                        disabled={savingPrefs}
+                        rows={6}
+                        className="font-mono"
+                        value={editedPrefs.jobDescription}
+                        aria-describedby="profile-target-jd-help profile-target-jd-count"
+                        onChange={(e) => setEditedPrefs({ ...editedPrefs, jobDescription: e.target.value })}
+                      />
+                      <FieldHelp id="profile-target-jd-help">{PROFILE_TARGET.jobDescription}</FieldHelp>
+                      <CharCount id="profile-target-jd-count" value={editedPrefs.jobDescription.trim().length} max={LIMITS.targetJdMax} />
+                    </div>
                     <div className="flex gap-4 pt-4">
                       <button
                         onClick={handleSavePrefs}
-                        disabled={savingPrefs}
+                        disabled={savingPrefs || editedPrefs.jobDescription.trim().length > LIMITS.targetJdMax}
                         className="bg-foreground text-background px-4 py-2 text-xs uppercase tracking-widest font-bold hover:bg-foreground/90 transition-colors"
                       >
                         Commit Changes

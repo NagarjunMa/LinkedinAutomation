@@ -1678,11 +1678,15 @@ export interface components {
         };
         /** EvalRequest */
         EvalRequest: {
+            /** Country */
+            country?: ("US" | "IN") | null;
             /**
              * Grounded Review
              * @default false
              */
             grounded_review?: boolean;
+            /** Job Description */
+            job_description?: string | null;
             /** Target Id */
             target_id?: string | null;
             /** Target Role */
@@ -2270,6 +2274,10 @@ export interface components {
             salary_range_max?: number | null;
             /** Salary Range Min */
             salary_range_min?: number | null;
+            /** Target Job Description */
+            target_job_description?: string | null;
+            /** Target Market */
+            target_market?: string | null;
         };
         /**
          * JobPreferencesUpdate
@@ -2284,6 +2292,10 @@ export interface components {
             salary_range_max?: number | null;
             /** Salary Range Min */
             salary_range_min?: number | null;
+            /** Target Job Description */
+            target_job_description?: string | null;
+            /** Target Market */
+            target_market?: ("US" | "IN") | null;
         };
         /** LearningStep */
         LearningStep: {
@@ -3626,6 +3638,10 @@ export interface components {
             salary_range_max?: number | null;
             /** Salary Range Min */
             salary_range_min?: number | null;
+            /** Target Job Description */
+            target_job_description?: string | null;
+            /** Target Market */
+            target_market?: string | null;
             /** Tools Platforms */
             tools_platforms?: string[] | null;
             /**

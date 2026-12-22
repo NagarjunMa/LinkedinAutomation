@@ -26,6 +26,7 @@ from app.core.config import settings
 from app.core.openai_client import ModelRuntime, get_model_runtime
 from app.models.credit_ledger import CreditLedger
 from app.models.jd_evaluation import JDEvaluation
+from app.models.job import UserProfile
 from app.models.resume_document import ResumeDocument, ResumeVersion
 from app.models.user import User
 from app.repositories.career_repository import CareerRepository
@@ -347,6 +348,8 @@ class JDTailoringApplicationService:
                     for bullet, _ in selected],
         ), artifact_id=version_id)
         requirements = evaluation.extracted_requirements
+        # No cheap test fixture reaches this path: covered by _page_country's tests and review only.
+        country_hint = self._page_country(requirements.get("country_hint"), user_id)
         version = ResumeVersion(
             id=version_id, resume_document_id=document.id, parent_version_id=resume_version_id,
             change_set={"grounded": {
@@ -360,9 +363,9 @@ class JDTailoringApplicationService:
                 "wording_validation": validation.model_dump(mode="json") if validation else None,
             }},
             parsed_json=tailored.model_dump(), jd_evaluation_id=evaluation_id, accepted_at=datetime.now(timezone.utc),
-            template_id=resolve_template(requirements.get("country_hint"), requirements.get("primary_role_category")),
+            template_id=resolve_template(country_hint, requirements.get("primary_role_category")),
             company_name=requirements.get("company_name"), target_role_title=target.role_family,
-            seniority=target.seniority, country_hint=requirements.get("country_hint"),
+            seniority=target.seniority, country_hint=country_hint,
             role_category=requirements.get("primary_role_category"), source_jd_text=evaluation.jd_text,
         )
         self.resumes.add_version(version)
@@ -389,6 +392,13 @@ class JDTailoringApplicationService:
             raise ResourceConflictError("The target changed. Refresh the preview.")
         return target
 
+    def _page_country(self, country_hint: str | None, user_id: str) -> str | None:
+        if country_hint in ("US", "IN"):
+            return country_hint
+        # The posting named no usable country: fall back to the market chosen in Profile.
+        market = self.session.scalar(select(UserProfile.target_market).where(UserProfile.user_id == user_id))
+        return market or country_hint
+
     def apply(
         self,
         evaluation_id: str,
@@ -406,7 +416,7 @@ class JDTailoringApplicationService:
         accepted_changes = self._verify_changes(base, evaluation, request.accepted_changes)
         tailored = apply_changes(base, accepted_changes)
         requirements = evaluation.extracted_requirements or {}
-        country_hint = requirements.get("country_hint", "US")
+        country_hint = self._page_country(requirements.get("country_hint", "US"), user_id)
         role_category = requirements.get("primary_role_category", "SWE")
         suggested_template = resolve_template(country_hint, role_category)
         template_id = request.template_id or suggested_template

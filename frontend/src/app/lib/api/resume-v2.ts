@@ -27,6 +27,7 @@ export const resumeV2Api = {
 
   evaluate: async (
     resumeId: string, targetRole: string | undefined, versionId?: string, review?: { userId: string; targetId?: string },
+    context?: { country?: 'US' | 'IN'; jobDescription?: string },
   ): Promise<EvaluationResponse> => {
     const target = review?.targetId ? { target_id: review.targetId } : targetRole ? { target_role: targetRole } : null;
     if (!target) throw new APIError('Select a target or enter a target role.');
@@ -35,6 +36,10 @@ export const resumeV2Api = {
       expectedUserId: review?.userId,
       body: JSON.stringify({
         ...target, version_id: versionId,
+        ...(review?.targetId ? {} : {
+          ...(context?.country ? { country: context.country } : {}),
+          ...(context?.jobDescription ? { job_description: context.jobDescription } : {}),
+        }),
         ...(review ? { grounded_review: true } : {}),
       } satisfies EvaluationRequest),
     }, resumeResponseParser.evaluate);

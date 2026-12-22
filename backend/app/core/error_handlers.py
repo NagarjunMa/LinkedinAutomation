@@ -11,6 +11,7 @@ from datetime import datetime
 
 from fastapi import Request, HTTPException, status
 from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import ValidationError
@@ -194,6 +195,34 @@ async def starlette_http_exception_handler(request: Request, exc: StarletteHTTPE
     return ErrorResponse.create_response(fastapi_exc, request)
 
 
+MAX_ECHOED_INPUT_CHARS = 200
+
+
+def _redact_long_text(value: Any) -> Any:
+    """Replace long strings, even inside dicts and lists, with a length marker.
+
+    Long request text (a pasted job posting, a resume) must not reach the response or the log.
+    """
+    if isinstance(value, str):
+        if len(value) > MAX_ECHOED_INPUT_CHARS:
+            return f"({len(value):,} characters)"
+        return value
+    if isinstance(value, dict):
+        return {key: _redact_long_text(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact_long_text(item) for item in value]
+    return value
+
+
+async def redacted_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's default 422 body (`{"detail": [...]}`) with long echoed inputs replaced by a length marker."""
+    errors = [{**error, "input": _redact_long_text(error.get("input"))} for error in exc.errors()]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": jsonable_encoder(errors)},
+    )
+
+
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Handler for request validation errors"""
     # Format validation errors
@@ -204,7 +233,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
             "field": field_path,
             "message": error["msg"],
             "type": error["type"],
-            "input": error.get("input")
+            "input": _redact_long_text(error.get("input"))
         })
 
     api_error = APIError(

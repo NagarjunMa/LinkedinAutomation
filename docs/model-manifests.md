@@ -270,3 +270,24 @@ reserved and opens a new one to save the result.
 - One attempt is cut off at its budget (three attempts of both model calls, 9 minutes with
   the default timeouts) and refunded, so it is over before another may resume on its debit.
 - A failed attempt is still refunded and its reservation cleared, so a retry can start at once.
+
+## Free-text check context (2026-12)
+
+A resume check without a saved target can now carry two more inputs, taken from the user's
+Profile target or typed on the check screen:
+
+| Input | Sent to the evaluator as | Notes |
+| --- | --- | --- |
+| `country` (`US` or `IN`) | `location` (`"US"` / `"India"`) | switches on the evaluator's existing market notes |
+| `job_description` (at most 6,000 characters) | `job_description` | only when the user leaves the checkbox on |
+
+Prompts, models and prompt versions are unchanged; the evaluator already accepted both
+arguments for saved targets. A check with a saved target ignores these inputs (the API rejects
+sending both). Cost stays 1 credit.
+
+### Paid check: not run
+
+Planned: three synthetic resumes from `backend/tests/golden`, each checked with no market,
+with `IN`, and with a synthetic 1,500-character posting (9 calls), recording the readiness
+label and whether findings cite the posting. It needs the owner's approval and has not been
+run, so there is no model evidence yet for the two new inputs on this path.

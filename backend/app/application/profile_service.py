@@ -251,7 +251,11 @@ class ProfileApplicationService:
             if old_value == value:
                 continue
             setattr(profile, field, value)
-            self._record_change(user_id, field, old_value, value)
+            if field == "target_job_description":
+                # A posting can be long and is not the user's own data: record that it changed, not its text.
+                self._record_change(user_id, field, _length_marker(old_value) if old_value else None, _length_marker(value))
+            else:
+                self._record_change(user_id, field, old_value, value)
         now = datetime.now(timezone.utc)
         if profile.created_at is None:
             profile.created_at = profile.updated_at or now
@@ -306,6 +310,10 @@ class ProfileApplicationService:
             if field in values and values[field] is None:
                 values[field] = []
         return values
+
+
+def _length_marker(text: str | None) -> str:
+    return f"({len(text):,} characters)" if text else "(removed)"
 
 
 def _serialized_value(value: Any) -> str | None:

@@ -14,6 +14,7 @@ from app.application.errors import ApplicationError
 from app.application.resume_service import ResumeApplicationService
 from app.core.auth import get_current_user_id
 from app.schemas.career.common import Identifier
+from app.schemas.profile import MAX_TARGET_JD_CHARS
 from app.schemas.resume_responses import (
     ResumeDetailResponse,
     ResumeEvaluationResponse,
@@ -50,11 +51,15 @@ class EvalRequest(BaseModel):
     version_id: Optional[str] = Field(default=None, min_length=1, max_length=100)
     target_id: Identifier | None = None
     grounded_review: bool = False
+    country: Literal["US", "IN"] | None = None
+    job_description: str | None = Field(default=None, max_length=MAX_TARGET_JD_CHARS)
 
     @model_validator(mode="after")
     def require_target_context(self) -> Self:
         if self.target_id is None and self.target_role is None:
             raise ValueError("A target role or a saved target is required")
+        if self.target_id is not None and (self.country is not None or self.job_description is not None):
+            raise ValueError("A saved target supplies its own market and job description")
         return self
 
 
@@ -151,6 +156,7 @@ async def evaluate(
         return await service.evaluate(
             resume_document_id, body.target_role, current_user_id, version_id=body.version_id,
             target_id=body.target_id, grounded_review=body.grounded_review,
+            country=body.country, job_description=(body.job_description or "").strip() or None,
         )
     except ApplicationError as exc:
         raise to_http_exception(exc) from exc

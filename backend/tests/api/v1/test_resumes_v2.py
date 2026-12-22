@@ -817,3 +817,45 @@ def test_parsed_resume_of_another_account_is_not_found(client: TestClient, auth_
 
 def test_parsed_resume_that_does_not_exist_is_not_found(client: TestClient, auth_headers):
     assert client.get("/api/v1/resumes/missing-doc/document", headers=auth_headers).status_code == 404
+
+
+def test_evaluate_rejects_market_or_posting_with_a_saved_target(client: TestClient, auth_headers):
+    path = "/api/v1/resumes/some-doc-id/evaluate"
+    for extra in ({"country": "IN"}, {"job_description": "x" * 60}):
+        assert client.post(path, headers=auth_headers, json={"target_id": "t-1", **extra}).status_code == 422
+    for body in (
+        {"target_role": "Engineer", "job_description": "x" * 6001},
+        {"target_role": "Engineer", "country": "FR"},
+    ):
+        assert client.post(path, headers=auth_headers, json=body).status_code == 422
+
+
+@respx.mock
+def test_evaluate_forwards_market_and_trimmed_job_description(
+    client: TestClient, auth_headers, db_session, test_user_id, monkeypatch
+):
+    from app.services.credits.ledger import grant_monthly
+
+    grant_monthly(db_session, test_user_id, 20)
+    db_session.commit()
+    with FIXTURE.open("rb") as f:
+        up = client.post("/api/v1/resumes/upload", files={"file": ("simple.pdf", f, "application/pdf")}, headers=auth_headers)
+    doc_id = up.json()["resume_document_id"]
+    mock_openai_eval()
+    seen = {}
+    from app.application import resume_service
+    real = resume_service.evaluate_resume
+
+    async def spy(*args, **kwargs):
+        seen.update(kwargs)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(resume_service, "evaluate_resume", spy)
+    for jd, expected in (("  Run payment APIs  ", "Run payment APIs"), ("   ", None)):
+        resp = client.post(
+            f"/api/v1/resumes/{doc_id}/evaluate",
+            json={"target_role": "SWE", "country": "IN", "job_description": jd},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        assert (seen["location"], seen["job_description"]) == ("India", expected)

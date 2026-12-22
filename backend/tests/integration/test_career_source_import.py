@@ -40,11 +40,13 @@ def imports(migrated_database, monkeypatch):
     with Session(engine) as db, db.begin():
         db.add_all([User(user_id=a), User(user_id=b)])
         db.flush()
-        db.add_all([
-            UserProfile(user_id=a, professional_summary="Synthetic profile career text",
-                        email="never-import@example.test", ai_profile_summary="Never import generated insight"),
-            UserProfile(user_id=b, professional_summary="   "),
-        ])
+        # Insert named columns only: the schema here is an older revision, so an ORM object
+        # would also write columns that later migrations add.
+        profiles = UserProfile.__table__
+        db.execute(profiles.insert().values(
+            user_id=a, professional_summary="Synthetic profile career text",
+            email="never-import@example.test", ai_profile_summary="Never import generated insight"))
+        db.execute(profiles.insert().values(user_id=b, professional_summary="   "))
         for user, prefix, quantity in ((a, "a", 12), (b, "b", 1)):
             db.add_all(ResumeDocument(
                 id=f"{prefix}-{i:02}", user_id=user, original_filename="test.pdf", file_path="synthetic",

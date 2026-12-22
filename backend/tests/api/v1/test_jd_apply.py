@@ -302,3 +302,31 @@ def test_apply_uses_base_resume_not_latest_version(
     assert not any(b["text"] == jd1_new_text for b in v2_bullets), (
         f"v2 must NOT contain JD1 text; got {v2_bullets}"
     )
+
+
+def _apply_with_hint(client, auth_headers, db_session, user_id, hint, market):
+    from app.models.job import UserProfile
+    doc_id = _seed_resume_doc(db_session, user_id)
+    jd_id = _seed_jd_evaluation(db_session, user_id, doc_id, country_hint=hint)
+    if market is not None:
+        db_session.add(UserProfile(user_id=user_id, target_market=market))
+        db_session.commit()
+    resp = client.post(
+        f"/api/v1/jd/{jd_id}/apply",
+        json={"accepted_changes": [], "template_id": None},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["suggested_template"]
+
+
+def test_apply_uses_profile_market_when_posting_names_no_country(client, auth_headers, db_session, test_user_id):
+    assert _apply_with_hint(client, auth_headers, db_session, test_user_id, "other", "IN").startswith("in-")
+
+
+def test_apply_without_profile_market_keeps_default_template(client, auth_headers, db_session, test_user_id):
+    assert _apply_with_hint(client, auth_headers, db_session, test_user_id, "other", None).startswith("us-")
+
+
+def test_apply_posting_country_wins_over_profile_market(client, auth_headers, db_session, test_user_id):
+    assert _apply_with_hint(client, auth_headers, db_session, test_user_id, "US", "IN").startswith("us-")

@@ -1879,10 +1879,37 @@
           }
         ],
         "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "enum": [
+                  "US",
+                  "IN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "grounded_review": {
             "default": false,
             "title": "Grounded Review",
             "type": "boolean"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "maxLength": 6000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description"
           },
           "target_id": {
             "anyOf": [
@@ -3940,6 +3967,28 @@
               }
             ],
             "title": "Salary Range Min"
+          },
+          "target_job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Job Description"
+          },
+          "target_market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Market"
           }
         },
         "title": "JobPreferencesResponse",
@@ -4002,6 +4051,33 @@
               }
             ],
             "title": "Salary Range Min"
+          },
+          "target_job_description": {
+            "anyOf": [
+              {
+                "maxLength": 6000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Job Description"
+          },
+          "target_market": {
+            "anyOf": [
+              {
+                "enum": [
+                  "US",
+                  "IN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Market"
           }
         },
         "title": "JobPreferencesUpdate",
@@ -8829,6 +8905,28 @@
               }
             ],
             "title": "Salary Range Min"
+          },
+          "target_job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Job Description"
+          },
+          "target_market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Market"
           },
           "tools_platforms": {
             "anyOf": [

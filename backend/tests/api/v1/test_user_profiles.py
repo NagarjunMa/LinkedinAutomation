@@ -1,5 +1,7 @@
 """Profile and settings API behavior behind authenticated ownership boundaries."""
 
+import json
+
 
 def _profile_payload(**overrides):
     payload = {
@@ -125,3 +127,145 @@ def test_settings_routes_reject_another_user(client):
 
     assert response.status_code == 403
     assert response.json()["detail"] == "User mismatch"
+
+
+def test_preferences_save_and_return_the_target(client, test_user_id):
+    saved = client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences",
+        json={
+            "desired_roles": ["Backend Engineer"],
+            "target_market": "IN",
+            "target_job_description": "  Build and run payment APIs.  ",
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["target_market"] == "IN"
+    assert saved.json()["target_job_description"] == "Build and run payment APIs."
+
+    profile = client.get(f"/api/v1/user-profiles/{test_user_id}")
+    assert profile.status_code == 200, profile.text
+    assert profile.json()["target_market"] == "IN"
+    assert profile.json()["target_job_description"] == "Build and run payment APIs."
+
+
+def test_empty_job_description_clears_it(client, test_user_id):
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    client.put(path, json={"target_job_description": "Something"})
+    cleared = client.put(path, json={"target_job_description": "   "})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["target_job_description"] is None
+
+
+def test_over_long_job_description_and_unknown_market_are_rejected(client, test_user_id):
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    assert client.put(path, json={"target_job_description": "x" * 6001}).status_code == 422
+    assert client.put(path, json={"target_market": "FR"}).status_code == 422
+    assert client.put(path, json={"target_job_description": "x" * 6000}).status_code == 200
+
+
+def test_history_never_stores_the_job_description_text(client, test_user_id, db_session):
+    from app.models import ProfileChangeHistory
+
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    client.put(path, json={"desired_roles": ["Engineer"]})
+    client.put(path, json={"target_job_description": "SECRET POSTING TEXT"})
+    client.put(path, json={"target_job_description": "   "})
+    rows = (
+        db_session.query(ProfileChangeHistory)
+        .filter_by(field_changed="target_job_description")
+        .all()
+    )
+    # History values are JSON-encoded like every other field; ids are random, so compare unordered.
+    changes = {(row.old_value and json.loads(row.old_value), json.loads(row.new_value)) for row in rows}
+    assert changes == {(None, "(19 characters)"), ("(19 characters)", "(removed)")}
+
+
+def test_first_save_with_a_job_description_writes_no_history_text(client, test_user_id, db_session):
+    from app.models import ProfileChangeHistory
+
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    saved = client.put(path, json={"target_market": "US", "target_job_description": "SECRET POSTING TEXT"})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["target_job_description"] == "SECRET POSTING TEXT"
+    for row in db_session.query(ProfileChangeHistory).all():
+        assert "SECRET" not in (row.old_value or "") + (row.new_value or "")
+
+
+def _assert_marker_not_leaked(response, caplog, marker="SECRETPOSTING"):
+    assert marker not in response.text
+    for record in caplog.records:
+        assert marker not in record.getMessage()
+        assert marker not in repr(record.__dict__)
+
+
+def test_rejected_over_long_job_description_is_not_echoed_or_logged(client, test_user_id, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    response = client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences",
+        json={"target_job_description": "SECRETPOSTING" + "x" * 6000},
+    )
+    assert response.status_code == 422
+    _assert_marker_not_leaked(response, caplog)
+
+
+def test_whole_body_input_of_a_model_level_error_is_not_echoed_or_logged(client, test_user_id, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    # The salary rule fails on the whole body, so the error input is the dict holding the posting.
+    response = client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences",
+        json={"salary_range_min": 10, "target_job_description": "SECRETPOSTING" + "x" * 500},
+    )
+    assert response.status_code == 422
+    _assert_marker_not_leaked(response, caplog)
+
+
+def test_short_rejected_inputs_are_still_echoed(client, test_user_id):
+    response = client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences", json={"target_market": "FR"}
+    )
+    assert response.status_code == 422
+    assert "FR" in response.text
+
+
+def test_stored_market_outside_the_known_set_does_not_break_reads(client, test_user_id, db_session):
+    from app.models.job import UserProfile
+
+    db_session.add(UserProfile(user_id=test_user_id, target_market="FR"))
+    db_session.commit()
+    assert client.get(f"/api/v1/user-profiles/{test_user_id}").status_code == 200
+    assert client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences", json={"desired_roles": ["QA"]}
+    ).status_code == 200
+
+
+def test_explicit_null_job_description_clears_it_and_records_removal(client, test_user_id, db_session):
+    from app.models import ProfileChangeHistory
+
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    client.put(path, json={"target_job_description": "Something"})
+    cleared = client.put(path, json={"target_job_description": None})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["target_job_description"] is None
+    rows = db_session.query(ProfileChangeHistory).filter_by(field_changed="target_job_description").all()
+    assert ("(9 characters)", "(removed)") in {
+        (r.old_value and json.loads(r.old_value), json.loads(r.new_value)) for r in rows
+    }
+
+
+def test_a_saved_job_description_always_fits_what_the_check_reads():
+    from app.schemas.profile import MAX_TARGET_JD_CHARS
+    from app.services.resume.evaluator import MAX_EVALUATOR_JD_CHARS
+
+    # A larger stored limit would be cut silently by the evaluator.
+    assert MAX_TARGET_JD_CHARS <= MAX_EVALUATOR_JD_CHARS
+
+
+def test_redaction_helper_handles_nested_long_text():
+    from app.core.error_handlers import _redact_long_text
+
+    redacted = _redact_long_text({"a": ["short", "y" * 201], "b": {"c": "z" * 1000}, "n": 3})
+    assert redacted == {"a": ["short", "(201 characters)"], "b": {"c": "(1,000 characters)"}, "n": 3}

@@ -2,6 +2,8 @@ export interface JobPreferences {
     roles: string[];
     locations: string[];
     salaryRange: string;
+    market: '' | 'US' | 'IN';
+    jobDescription: string;
 }
 
 export interface ResumeVersion {
