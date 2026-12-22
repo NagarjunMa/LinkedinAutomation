@@ -119,6 +119,40 @@ describe('resumeV2Api.evaluate', () => {
     expect(result.score_breakdown.evidence_strength).toBe(68);
   });
 
+  describe('request body', () => {
+    const capture = async (call: () => Promise<unknown>) => {
+      let body: Record<string, unknown> = {};
+      server.use(
+        http.post('http://localhost:8000/api/v1/resumes/rdoc-1/evaluate', async ({ request }) => {
+          body = await request.json() as Record<string, unknown>;
+          return HttpResponse.json({ detail: 'stop' }, { status: 500 });
+        })
+      );
+      await call().catch(() => undefined);
+      return body;
+    };
+    const context = { country: 'IN' as const, jobDescription: 'Run payment APIs' };
+
+    it('sends the market and job description with a free-text role', async () => {
+      const body = await capture(() => resumeV2Api.evaluate('rdoc-1', 'SWE', undefined, undefined, context));
+      expect(body).toMatchObject({ target_role: 'SWE', country: 'IN', job_description: 'Run payment APIs' });
+    });
+
+    it('sends neither without context', async () => {
+      const body = await capture(() => resumeV2Api.evaluate('rdoc-1', 'SWE'));
+      expect(body).not.toHaveProperty('country');
+      expect(body).not.toHaveProperty('job_description');
+    });
+
+    it('omits context when a saved target is used', async () => {
+      const body = await capture(() =>
+        resumeV2Api.evaluate('rdoc-1', undefined, undefined, { userId: 'owner-a', targetId: 't-1' }, context));
+      expect(body).toMatchObject({ target_id: 't-1' });
+      expect(body).not.toHaveProperty('country');
+      expect(body).not.toHaveProperty('job_description');
+    });
+  });
+
   it('throws on 500', async () => {
     server.use(
       http.post('http://localhost:8000/api/v1/resumes/rdoc-1/evaluate', () => {

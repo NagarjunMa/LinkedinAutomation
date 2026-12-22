@@ -14,7 +14,7 @@ export function CharCount({ id, value, min = 0, max }: { id: string; value: numb
       ? `${n(min - value)} more needed`
       : null;
   return (
-    <p id={id} aria-live="polite" className={`mt-1 text-xs tabular-nums ${problem ? 'font-medium text-amber-600' : 'opacity-70'}`}>
+    <p id={id} aria-live={problem ? 'polite' : 'off'} className={`mt-1 text-xs tabular-nums ${problem ? 'font-medium text-amber-600' : 'opacity-70'}`}>
       {`${n(value)} / ${n(max)}${problem ? ` · ${problem}` : ''}`}
     </p>
   );

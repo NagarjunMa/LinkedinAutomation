@@ -1,0 +1,105 @@
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({
+  getProfile: vi.fn(),
+  savePreferences: vi.fn(),
+  list: vi.fn(),
+  auth: { user: { id: 'u1' }, isCurrentUser: () => true },
+  toastApi: { toast: vi.fn() },
+}));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mocks.auth }));
+vi.mock('@/app/lib/api/profile', () => ({ profileApi: { getProfile: mocks.getProfile, savePreferences: mocks.savePreferences } }));
+vi.mock('@/app/lib/api/resume', () => ({ resumeApi: {} }));
+vi.mock('@/app/lib/api/resume-v2', () => ({ resumeV2Api: { list: mocks.list } }));
+vi.mock('@/components/tailored-resumes/library', () => ({ TailoredResumeLibrary: () => null }));
+vi.mock('framer-motion', () => ({
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
+  motion: new Proxy({}, {
+    get: (_t, tag: string) => ({ children, ...props }: Record<string, unknown>) => {
+      const { initial, animate, exit, ...rest } = props;
+      void initial; void animate; void exit;
+      return React.createElement(tag, rest, children as React.ReactNode);
+    },
+  }),
+}));
+vi.mock('@/components/ui/use-toast', () => ({ useToast: () => mocks.toastApi }));
+
+import ProfilePage from '../page';
+
+const baseProfile: Record<string, unknown> = {
+  full_name: 'Synthetic Person',
+  email: 'p@example.com',
+  desired_roles: ['Engineer'],
+  preferred_locations: [],
+  target_market: null,
+  target_job_description: null,
+};
+
+async function openEditor(profile = baseProfile) {
+  mocks.getProfile.mockResolvedValue(profile);
+  render(<ProfilePage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit job preferences' }));
+}
+
+describe('profile target fields', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.list.mockResolvedValue({ resumes: [] });
+    mocks.savePreferences.mockResolvedValue(baseProfile);
+  });
+
+  it('offers a labelled market select and a job description box with help', async () => {
+    await openEditor();
+    const select = screen.getByLabelText('Target market');
+    expect(Array.from((select as HTMLSelectElement).options).map(o => o.text)).toEqual(['Not set', 'US', 'India']);
+    const box = screen.getByLabelText('Job description');
+    expect(box).toHaveAccessibleDescription(/Up to 6,000 characters/);
+    expect(box).not.toHaveAttribute('maxlength');
+    expect(screen.getByLabelText(/Roles/)).toHaveAccessibleDescription(/The first role is the one/);
+  });
+
+  it('blocks Save and says so when the job description is over the limit', async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: 'x'.repeat(6001) } });
+    expect(screen.getByText(/1 over the limit/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commit Changes' })).toBeDisabled();
+  });
+
+  it('sends the changed market and trimmed job description', async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Target market'), { target: { value: 'IN' } });
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: '  Build things  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', {
+      target_market: 'IN',
+      target_job_description: 'Build things',
+    }));
+  });
+
+  it('clears a saved market and job description with null and sends nothing when unchanged', async () => {
+    await openEditor({ ...baseProfile, target_market: 'US', target_job_description: 'Old posting' });
+    fireEvent.change(screen.getByLabelText('Target market'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', {
+      target_market: null,
+      target_job_description: null,
+    }));
+  });
+
+  it('shows the market and only the length of the job description when reading', async () => {
+    mocks.getProfile.mockResolvedValue({ ...baseProfile, target_market: 'IN', target_job_description: 'Secret posting text' });
+    const { container } = render(<ProfilePage />);
+    expect(await screen.findByText('India')).toBeInTheDocument();
+    expect(screen.getByText('Job description: 19 characters')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('Secret posting text');
+  });
+
+  it('shows Not set for an empty job description', async () => {
+    mocks.getProfile.mockResolvedValue(baseProfile);
+    render(<ProfilePage />);
+    expect(await screen.findByText('Job description: Not set')).toBeInTheDocument();
+  });
+});

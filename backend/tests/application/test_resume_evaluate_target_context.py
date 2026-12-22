@@ -72,3 +72,19 @@ async def test_the_posting_is_read_before_the_credit_is_charged(targeted):
     await targeted.workflow.service.evaluate("doc-1", None, "owner", target_id="t1")
 
     assert charged_when_read == [0]
+
+
+@pytest.mark.asyncio
+async def test_free_text_check_passes_market_and_job_description(workflow):  # noqa: F811
+    await workflow.service.evaluate("doc-1", "Backend Engineer", "owner", country="IN", job_description="Run payment APIs")
+
+    kwargs = workflow.evaluator.call_args.kwargs
+    assert kwargs["location"] == "India"
+    assert kwargs["job_description"] == "Run payment APIs"
+
+
+@pytest.mark.asyncio
+async def test_free_text_check_maps_us_market(workflow):  # noqa: F811
+    await workflow.service.evaluate("doc-1", "Backend Engineer", "owner", country="US")
+
+    assert workflow.evaluator.call_args.kwargs["location"] == "US"

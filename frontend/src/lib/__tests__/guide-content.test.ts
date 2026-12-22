@@ -20,6 +20,11 @@ describe('guide content', () => {
     expect([role.minLength, role.maxLength]).toEqual([LIMITS.targetRoleMin, LIMITS.targetRoleMax]);
   });
 
+  it('matches the profile target limits in the API contract', () => {
+    expect(text(schemas.JobPreferencesUpdate.properties.target_job_description).maxLength).toBe(LIMITS.targetJdMax);
+    expect(text(schemas.EvalRequest.properties.job_description).maxLength).toBe(LIMITS.targetJdMax);
+  });
+
   it('lists the five steps in order, each with complete text and a dashboard link', () => {
     expect(GUIDE_STEPS.map((s) => s.id)).toEqual(['upload', 'check', 'tailor', 'apply', 'export']);
     for (const step of GUIDE_STEPS) {

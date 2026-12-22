@@ -87,3 +87,43 @@ test('resume polish happy path', async ({ page, context }) => {
   await page.getByRole('button', { name: /Save edits \(1\)/ }).click();
   await expect(page.getByRole('button', { name: /Save edits/ })).toBeHidden();
 });
+
+test('the check uses the Profile target and says what it was judged against', async ({ page, context }) => {
+  await seedResumeSession(context);
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/v1/user-profiles/**', (route) => route.fulfill({ json: {
+    desired_roles: ['Backend Engineer'], target_market: 'IN', target_job_description: 'Run payment APIs at scale.',
+  } }));
+  await page.route('**/api/v1/resumes/upload', (route) =>
+    route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(UPLOAD_RESPONSE) }));
+  await page.route('**/api/v1/resumes/doc-1/evaluate', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EVAL_RESPONSE) });
+  });
+  await page.route('**/api/v1/credits/balance', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ balance: 10 }) }));
+
+  await page.goto('/dashboard/resume');
+  await page.setInputFiles('input[type=file]', path.resolve('tests/fixtures/sample-resume.pdf'));
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/resume\/doc-1\/edit$/);
+
+  await expect(page.getByLabel('Target role')).toHaveValue('Backend Engineer');
+  await expect(page.getByLabel('Target market')).toHaveValue('IN');
+  const useJd = page.getByRole('checkbox', { name: 'Use the job description from your profile (26 characters)' });
+  await expect(useJd).toBeChecked();
+  await expect(page.getByRole('link', { name: 'Change in Profile' })).toHaveAttribute('href', '/dashboard/profile');
+  // The posting itself is never shown on this screen, only its length.
+  await expect(page.getByText('Run payment APIs at scale.')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Check resume (1 credit)' }).click();
+  await expect(page.getByText(
+    'Checked against: Backend Engineer (from your profile) · India (from your profile) · job description from your profile',
+  )).toBeVisible();
+  expect(sent[0]).toMatchObject({ target_role: 'Backend Engineer', country: 'IN', job_description: 'Run payment APIs at scale.' });
+
+  await useJd.uncheck();
+  await page.getByRole('button', { name: 'Check again (1 credit)' }).click();
+  await expect(page.getByText('Checked against: Backend Engineer (from your profile) · India (from your profile)', { exact: true })).toBeVisible();
+  expect(sent[1]).not.toHaveProperty('job_description');
+});

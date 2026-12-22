@@ -19,7 +19,9 @@ import { useAuth } from '@/contexts/auth-context';
 import { resumeDocKey, resumeEditorKey } from '@/lib/resume-cache';
 import { CharCount, FieldHelp } from '@/components/guide/field-help';
 import { CheckAreas } from '@/components/guide/check-areas';
-import { LIMITS, NO_CREDITS } from '@/lib/guide-content';
+import { LIMITS, NO_CREDITS, PROFILE_TARGET } from '@/lib/guide-content';
+import { profileApi } from '@/app/lib/api/profile';
+import { describeCheck, profileTarget, resumeDifferences, type Market, type ProfileTarget } from '@/lib/profile-target';
 import { markGuideStep } from '@/lib/guide-progress';
 import type {
   ResumeDocumentJSON, EvaluationResponse, Bullet, ChangeItem,
@@ -29,16 +31,19 @@ export default function ResumeEditPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   if (!user?.id) return null;
-  // Start from the sign-up answers; the person can still change both.
+  // Shown until the Profile target is read, and when the Profile has none: the sign-up answers.
   const answers = user.user_metadata ?? {};
   const role = typeof answers.target_role === 'string' ? answers.target_role.trim() : '';
   return <ResumeEditor key={resumeDocKey(user.id, id)} id={id} userId={user.id}
     initialRole={role.length >= LIMITS.targetRoleMin && role.length <= LIMITS.targetRoleMax ? role : 'Software Engineer'}
-    initialCountry={answers.target_country === 'India' ? 'IN' : 'US'} />;
+    initialCountry={answers.target_country === 'India' ? 'IN' : 'US'}
+    profileName={typeof answers.full_name === 'string' ? answers.full_name : undefined} accountEmail={user.email} />;
 }
 
-function ResumeEditor({ id, userId, initialRole, initialCountry }: {
-  id: string; userId: string; initialRole: string; initialCountry: string;
+const PROFILE_WAIT_MS = 5_000;
+
+function ResumeEditor({ id, userId, initialRole, initialCountry, profileName, accountEmail }: {
+  id: string; userId: string; initialRole: string; initialCountry: Market; profileName?: string; accountEmail?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -51,8 +56,25 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
   const [targetRole, setTargetRole] = useState(initialRole);
   const [target, setTarget] = useState<{ target_id: string; role_family: string } | null>();
   const targetId = target?.target_id;
-  const [country, setCountry] = useState(initialCountry);
+  const [country, setCountry] = useState<Market>(initialCountry);
+  // The Profile target. Held in memory only: its job description is never stored with the editor state.
+  const [profile, setProfile] = useState<ProfileTarget | null>(null);
+  // False until the Profile read has answered or failed: a check or rewrite started earlier would use the wrong target.
+  const [profileSettled, setProfileSettled] = useState(false);
+  const [useProfileJd, setUseProfileJd] = useState(true);
+  // What the last fresh check was sent, so the results can say what they were judged against.
+  const [checkedAgainst, setCheckedAgainst] = useState<string>();
+  // True once the user set the value on this screen (kept with the editor state). Until then it follows the Profile.
+  const [roleEdited, setRoleEdited] = useState(false);
+  const [marketEdited, setMarketEdited] = useState(false);
+  const profileRole = profile?.role.slice(0, LIMITS.targetRoleMax) ?? '';
+  // What the form shows and every request reads. `targetRole` and `country` hold only what was typed or cached.
+  const role = roleEdited ? targetRole : profileRole || targetRole;
+  const market = marketEdited ? country : profile?.market ?? country;
+  const profileJd = targetId ? '' : profile?.jobDescription ?? '';
   const [activeBullet, setActiveBullet] = useState<Bullet | null>(null);
+  // The target an open rewrite was started with; a profile that arrives later does not change it.
+  const [rewriteFor, setRewriteFor] = useState<{ role: string; market: Market; jdContext?: string }>();
   const [pendingChanges, setPendingChanges] = useState<ChangeItem[]>([]);
   const [versionId, setVersionId] = useState<string>();
   const [working, setWorking] = useState(false);
@@ -72,8 +94,7 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
     return () => { mounted.current = false; };
   }, []);
 
-  // On mount, fetch the doc from the upload response cached in sessionStorage,
-  // or refuse to render (the user must go through /dashboard/resume to upload).
+  // Restore the editor state once per mount; a retried resume load must not re-apply it.
   useEffect(() => {
     const cached = sessionStorage.getItem(editorKey);
     if (cached) {
@@ -83,6 +104,11 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
         setPendingChanges(editor.pendingChanges);
         if (typeof editor.groundedEvaluationId === 'string') setGroundedEvaluationId(editor.groundedEvaluationId);
         if (typeof editor.targetRole === 'string') setTargetRole(editor.targetRole);
+        // State saved before the flags existed: a role other than the starting one was typed by the user.
+        setRoleEdited(typeof editor.roleEdited === 'boolean' ? editor.roleEdited
+          : typeof editor.targetRole === 'string' && editor.targetRole !== initialRole);
+        if (editor.country === 'US' || editor.country === 'IN') setCountry(editor.country);
+        setMarketEdited(editor.marketEdited === true);
         if (editor.target === null || (typeof editor.target?.target_id === 'string' && typeof editor.target?.role_family === 'string')) {
           setTarget(editor.target);
         }
@@ -90,6 +116,11 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
         sessionStorage.removeItem(editorKey);
       }
     }
+  }, [editorKey]);
+
+  // On mount, fetch the doc from the upload response cached in sessionStorage,
+  // or refuse to render (the user must go through /dashboard/resume to upload).
+  useEffect(() => {
     const raw = sessionStorage.getItem(docKey);
     if (raw) { setDoc(JSON.parse(raw)); return; }
     // No browser copy (new device, or sign-out cleared it): load the saved resume from the server.
@@ -104,14 +135,28 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
       // Only "not found" means there is nothing to reopen; anything else may work on a retry.
       .catch(error => { if (current) setDocLoad(load => ({ ...load, state: error?.status === 404 ? 'missing' : 'failed' })); });
     return () => { current = false; };
-  }, [docKey, editorKey, id, userId, docLoad.attempt]);
+  }, [docKey, id, userId, docLoad.attempt]);
+
+  // Read the Profile target once. A failed read leaves the screen as it is without one.
+  useEffect(() => {
+    let current = true;
+    // The request has no timeout of its own: stop waiting so a stuck read cannot keep the check disabled.
+    const giveUp = setTimeout(() => setProfileSettled(true), PROFILE_WAIT_MS);
+    profileApi.getProfile(userId).then(response => {
+      if (current) setProfile(profileTarget(response));
+    }).catch(() => {}).finally(() => { if (current) setProfileSettled(true); });
+    return () => { current = false; clearTimeout(giveUp); };
+  }, [userId]);
 
   useEffect(() => {
     if (doc) {
       sessionStorage.setItem(docKey, JSON.stringify(doc));
-      sessionStorage.setItem(editorKey, JSON.stringify({ versionId, pendingChanges, target, targetRole, groundedEvaluationId }));
+      sessionStorage.setItem(editorKey, JSON.stringify({
+        versionId, pendingChanges, target, targetRole: role, groundedEvaluationId,
+        country: market, roleEdited, marketEdited,
+      }));
     }
-  }, [docKey, editorKey, doc, versionId, pendingChanges, target, targetRole, groundedEvaluationId]);
+  }, [docKey, editorKey, doc, versionId, pendingChanges, target, role, groundedEvaluationId, market, roleEdited, marketEdited]);
 
   const savePendingChanges = async () => {
     if (pendingChanges.length === 0) return versionId;
@@ -131,30 +176,39 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
   };
 
   const runEvaluate = async () => {
-    if (operationInFlight.current || activeBullet) return;
-    if (!targetId && targetRole.trim().length < LIMITS.targetRoleMin) {
+    if (operationInFlight.current || activeBullet || !profileSettled) return;
+    // Everything this check sends is read here, once; later form changes do not reach it.
+    const sentRole = role.trim();
+    if (!targetId && sentRole.length < LIMITS.targetRoleMin) {
       toast({ title: 'Set a target role first', variant: 'destructive' });
       return;
     }
     operationInFlight.current = true;
     setWorking(true);
+    const jobDescription = useProfileJd && profileJd ? profileJd : undefined;
+    const sent = describeCheck({
+      savedTargetRole: target?.role_family, role: sentRole, market, usedJobDescription: !!jobDescription,
+      roleFromProfile: !roleEdited && !!profileRole, marketFromProfile: !marketEdited && !!profile?.market,
+    });
     try {
       const currentVersion = await savePendingChanges();
       if (!mounted.current) return;
-      const res = await evaluate.mutateAsync({ resumeId: id, ...(targetId ? {} : { targetRole: targetRole.trim() }),
+      const res = await evaluate.mutateAsync({ resumeId: id, ...(targetId ? {} : { targetRole: sentRole, context: { country: market, jobDescription } }),
         review: { userId, ...(targetId ? { targetId } : {}) },
         ...(currentVersion ? { versionId: currentVersion } : {}) });
       if (!mounted.current) return;
       const report = res.grounded_review;
       if (report && (report.target_id !== (targetId ?? null) || report.resume_version_id !== (currentVersion ?? null)
-        || (!targetId && report.target_role !== targetRole.trim()))) {
+        || (!targetId && report.target_role !== sentRole))) {
         setEvaluation(null);
         setReview(null);
+        setCheckedAgainst(undefined);
         toast({ title: 'The saved check did not match this selection', variant: 'destructive' });
         return;
       }
       setEvaluation(res);
       setReview(report);
+      setCheckedAgainst(sent);
       setGroundedEvaluationId(report ? res.evaluation_id : undefined);
       markGuideStep(userId, 'check');
     } catch (e: any) {
@@ -176,11 +230,13 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
     try {
       const detail = await resumeV2Api.get(id, userId, groundedEvaluationId);
       if (!mounted.current) return;
+      // Saved findings do not record what they were judged against, so nothing is claimed for them.
+      setCheckedAgainst(undefined);
       const saved = detail.grounded_review;
       if (detail.resume.id !== id || !saved || saved.resume_version_id !== (versionId ?? null)
         || (groundedEvaluationId && detail.grounded_evaluation_id !== groundedEvaluationId)
         || (target !== undefined && saved.target_id !== (targetId ?? null))
-        || (target === null && saved.target_role !== targetRole.trim())) {
+        || (target === null && saved.target_role !== role.trim())) {
         setReview(null);
         setEvaluation(null);
         toast({ title: 'No saved check for this resume version and role' });
@@ -193,6 +249,7 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
       if (mounted.current) {
         setReview(null);
         setEvaluation(null);
+        setCheckedAgainst(undefined);
         toast({ title: 'The last check could not be loaded', variant: 'destructive' });
       }
     } finally {
@@ -209,13 +266,16 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
   };
 
   const onBulletClick = async (bulletId: string) => {
-    if (operationInFlight.current || activeBullet) return;
+    if (operationInFlight.current || activeBullet || !profileSettled) return;
     operationInFlight.current = true;
     setWorking(true);
     try {
       await savePendingChanges();
       const b = findBullet(bulletId);
-      if (b) setActiveBullet(b);
+      if (b) {
+        setRewriteFor({ role: target?.role_family ?? role, market, jdContext: useProfileJd && profileJd ? profileJd : undefined });
+        setActiveBullet(b);
+      }
     } catch (error: any) {
       toast({ title: 'Save failed', description: error?.message, variant: 'destructive' });
     } finally {
@@ -274,6 +334,9 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
     );
   }
 
+  const { differences, missing } = resumeDifferences(doc.contact, { name: profileName, email: accountEmail });
+  const checkedLine = checkedAgainst && <p className="break-words">{checkedAgainst}</p>;
+
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <Card>
@@ -281,17 +344,19 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
           <div className="flex-1 min-w-40">
             {!targetId && <>
               <Label htmlFor="role">Target role</Label>
-              <Input id="role" value={targetRole} disabled={working || !!activeBullet}
+              <Input id="role" value={role} disabled={working || !!activeBullet}
                 maxLength={LIMITS.targetRoleMax} aria-describedby="role-help role-count"
                 onChange={(e) => {
+                  setRoleEdited(true);
                   setTargetRole(e.target.value);
                   setTarget(null);
                   setReview(null);
                   setEvaluation(null);
+                  setCheckedAgainst(undefined);
                   setGroundedEvaluationId(undefined);
                 }} />
               <FieldHelp id="role-help">The check judges your resume against this role.</FieldHelp>
-              <CharCount id="role-count" value={targetRole.trim().length} min={LIMITS.targetRoleMin} max={LIMITS.targetRoleMax} />
+              <CharCount id="role-count" value={role.trim().length} min={LIMITS.targetRoleMin} max={LIMITS.targetRoleMax} />
             </>}
             {target && <p className="text-sm font-medium">{target.role_family}</p>}
             <ResumeReviewTargetPicker userId={userId} selected={targetId ?? ''} disabled={working || !!activeBullet}
@@ -299,25 +364,36 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
                 setTarget(selection ?? null);
                 setReview(null);
                 setEvaluation(null);
+                setCheckedAgainst(undefined);
                 setGroundedEvaluationId(undefined);
               }} />
           </div>
-          <div>
-            <Label htmlFor="country">Resume style</Label>
+          <div className="max-w-xs">
+            <Label htmlFor="country">Target market</Label>
             <select
               id="country"
               className="border rounded px-2 py-1 block"
-              value={country}
+              value={market}
               disabled={working || !!activeBullet}
               aria-describedby="country-help"
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={(e) => { setMarketEdited(true); setCountry(e.target.value as Market); }}
             >
               <option value="US">United States</option>
               <option value="IN">India</option>
             </select>
-            <FieldHelp id="country-help">Bullet rewrites follow this country’s resume conventions.</FieldHelp>
+            <FieldHelp id="country-help">{PROFILE_TARGET.market}</FieldHelp>
           </div>
-          <Button onClick={runEvaluate} disabled={working || !!activeBullet}>
+          {profileJd && (
+            <div className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={useProfileJd} disabled={working || !!activeBullet}
+                  onChange={(e) => setUseProfileJd(e.target.checked)} />
+                {PROFILE_TARGET.jobDescriptionLabel(profileJd.length)}
+              </label>
+              <Link className="underline" prefetch={false} href="/dashboard/profile">Change in Profile</Link>
+            </div>
+          )}
+          <Button onClick={runEvaluate} disabled={working || !!activeBullet || !profileSettled}>
             {evaluate.isPending ? 'Checking…' : evaluation || review ? 'Check again (1 credit)' : 'Check resume (1 credit)'}
           </Button>
           <Button variant="outline" onClick={loadSavedFindings} disabled={working || !!activeBullet || pendingChanges.length > 0}>
@@ -330,6 +406,16 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
         </CardContent>
       </Card>
 
+      {differences.length + missing.length > 0 && (
+        <div role="note" aria-labelledby="contact-check-heading" className="rounded border p-4 text-sm space-y-2">
+          <h2 id="contact-check-heading" className="font-semibold">Check your name and contact details</h2>
+          <ul className="list-disc ml-5">
+            {[...differences, ...missing].map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          {differences.length > 0 && <p>{PROFILE_TARGET.resumeIsSent}</p>}
+        </div>
+      )}
+
       <CheckAreas />
 
       <Tabs defaultValue="resume">
@@ -341,7 +427,7 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
           {review ? (
             <section aria-label="Check findings" className="text-sm mb-6 space-y-3">
               <h2 className="font-semibold">Check findings</h2>
-              {review.target_role && <p className="break-words">Checked against {review.target_role}</p>}
+              {checkedLine || (review.target_role && <p className="break-words">Checked against {review.target_role}</p>)}
               <p>These findings describe the version that was checked. Check again after editing.</p>
               <GroundedFindings review={review} />
               {groundedEvaluationId && review.target_id && review.resume_version_id === (versionId ?? null)
@@ -355,6 +441,7 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
           ) : evaluation && (
             <section aria-label="Content findings" className="text-sm mb-6 space-y-3">
               <h2 className="font-semibold">Content findings</h2>
+              {checkedLine}
               <p>Model-assisted feedback, not a hiring assessment. Verify suggestions against your actual experience; document checks are separate.</p>
               <p>Findings describe the last check. Check again after editing. Document checks describe the uploaded file.</p>
               {evaluation.summary_critique && (
@@ -413,8 +500,9 @@ function ResumeEditor({ id, userId, initialRole, initialCountry }: {
         onOpenChange={(o) => { if (!o) setActiveBullet(null); }}
         resumeId={id}
         bullet={activeBullet}
-        targetRole={target?.role_family ?? targetRole}
-        country={country}
+        targetRole={rewriteFor?.role ?? ''}
+        country={rewriteFor?.market ?? market}
+        jdContext={rewriteFor?.jdContext}
         versionId={versionId}
         findings={activeFindings}
         onAccept={onAcceptRewrite}

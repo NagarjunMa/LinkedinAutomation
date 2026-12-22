@@ -193,6 +193,8 @@ def _create_sqlite_tables(engine) -> None:
         sa.Column("salary_range_max", sa.Integer),
         sa.Column("job_types", JSON),
         sa.Column("company_size_preference", JSON),
+        sa.Column("target_market", sa.String(8)),
+        sa.Column("target_job_description", sa.Text),
         sa.Column("ai_profile_summary", sa.Text),
         sa.Column("ai_strengths", JSON),
         sa.Column("ai_improvement_areas", JSON),

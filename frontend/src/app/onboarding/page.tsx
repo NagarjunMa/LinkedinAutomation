@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { CheckCircle, Shield, User, GraduationCap, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
+import { profileApi } from '@/app/lib/api/profile'
 
 export default function OnboardingPage() {
     const { user, refreshUser } = useAuth()
@@ -148,6 +149,17 @@ export default function OnboardingPage() {
                 throw updateError
             }
 
+            // The profile copy feeds the resume tools; failing to save it must not block setup.
+            const targetMarket = formData.targetCountry === 'USA' ? 'US' : formData.targetCountry === 'India' ? 'IN' : null
+            // A failed or skipped save is safe: the check screen then starts from these sign-up answers.
+            const userId = user?.id
+            if (userId) {
+                await profileApi.savePreferences(userId, {
+                    desired_roles: [formData.targetRole.trim()],
+                    ...(targetMarket ? { target_market: targetMarket } : {}),
+                }).catch(() => undefined)
+            }
+
             await refreshUser()
             router.push('/dashboard')
 
@@ -207,7 +219,7 @@ export default function OnboardingPage() {
                             <div className="space-y-4">
                                 <h3 className="text-base font-semibold">Your details</h3>
                                 <p className="text-sm text-muted-foreground">
-                                    We use your name and current title to personalise the AI evaluation output and resume header suggestions.
+                                    Your name is shown in the app. It is compared with the name on your resume so we can point out a difference. It is not sent to the AI.
                                 </p>
                                 <div>
                                     <Label htmlFor="fullName">Full Name *</Label>
@@ -237,7 +249,7 @@ export default function OnboardingPage() {
                             <div className="space-y-5">
                                 <h3 className="text-base font-semibold">Target role and market</h3>
                                 <p className="text-sm text-muted-foreground">
-                                    Choose the market you are targeting to guide presentation preferences. This does not predict employer screening rules or change the facts you can claim.
+                                    Choose the market you are targeting to guide presentation preferences. This does not predict employer screening rules or change the facts you can claim. The resume check judges your resume against this role and market. Change them any time in Profile.
                                 </p>
                                 <div>
                                     <Label htmlFor="targetRole">Target Role *</Label>
@@ -255,12 +267,18 @@ export default function OnboardingPage() {
                                         id="targetCountry"
                                         value={formData.targetCountry}
                                         onChange={(e) => handleInputChange('targetCountry', e.target.value)}
+                                        aria-describedby={formData.targetCountry === 'Both' ? 'targetCountry-help' : undefined}
                                         className="mt-1 w-full border border-input bg-background px-3 py-2 text-sm rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring"
                                     >
                                         <option value="USA">United States</option>
                                         <option value="India">India</option>
                                         <option value="Both">Both (US + India)</option>
                                     </select>
+                                    {formData.targetCountry === 'Both' && (
+                                        <p id="targetCountry-help" className="mt-1 text-xs text-muted-foreground">
+                                            Both: no single market is saved. The resume check starts with US; choose one any time in Profile.
+                                        </p>
+                                    )}
                                 </div>
                                 <div>
                                     <Label htmlFor="careerLevel">Career Level</Label>

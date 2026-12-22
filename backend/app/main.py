@@ -19,6 +19,8 @@ from app.core.auth import require_admin_user
 from app.api.v1.api import api_router
 from app.db.session import engine
 # from app.core.error_handlers import setup_error_handlers
+from fastapi.exceptions import RequestValidationError
+from app.core.error_handlers import redacted_validation_handler
 
 # Setup enhanced logging system
 from app.core.enhanced_logging import setup_enhanced_logging, health_monitor, validate_railway_config
@@ -73,6 +75,8 @@ app.state.debug_mode = not is_production
 
 # Setup error handlers first (temporarily disabled)
 # setup_error_handlers(app)
+# Keep FastAPI's 422 body, but never echo long request text (for example a pasted job posting).
+app.add_exception_handler(RequestValidationError, redacted_validation_handler)
 
 def credentialed_cors_origins(configured_origins: list[str]) -> list[str]:
     origins = configured_origins or ["http://localhost:3000", "http://127.0.0.1:3000"]

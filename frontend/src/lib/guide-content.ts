@@ -8,7 +8,10 @@
 //   CREDITS                      backend/app/application/{resume,jd,export,tailored_resume}_service.py
 //   targetPrioritiesMax          frontend/src/features/linkedin-review/linkedin-review.tsx (createTarget) and the API contract
 //   coachRepliesPer*             backend/app/application/interview_turn_service.py (DAILY_LIMIT, SHORT_LIMIT, SESSION_TURNS)
-// coachReplyMax, claimMax and evidenceLabelMax are checked against the API contract.
+// coachReplyMax, claimMax, evidenceLabelMax and targetJdMax are checked against the API contract.
+// The stored limit equals what the evaluator reads, so nothing a user saves is silently cut.
+const TARGET_JD_CHARS = 6_000;
+
 export const LIMITS = {
   uploadMaxMb: 10,
   uploadMaxPages: 10,
@@ -18,7 +21,8 @@ export const LIMITS = {
   jdMin: 50,
   jdMax: 20_000,
   resumeCharsRead: 12_000,
-  targetJdCharsRead: 6_000,
+  targetJdCharsRead: TARGET_JD_CHARS,
+  targetJdMax: TARGET_JD_CHARS,
   coachReplyMax: 4_000,
   coachRepliesPerDay: 8,
   coachRepliesPerMinute: 3,
@@ -46,6 +50,14 @@ export interface GuideStep {
 }
 
 const n = (value: number) => value.toLocaleString('en-US');
+export const PROFILE_TARGET = {
+  role: 'The first role is the one the resume check, bullet rewrites and tailoring use.',
+  market: 'US or India. The resume check applies that market’s norms, and tailoring uses it for the page format when a posting names no country.',
+  jobDescription: `Optional. Paste a posting to have the resume check judge your resume against it. Up to ${n(LIMITS.targetJdMax)} characters.`,
+  jobDescriptionLabel: (length: number) => `Use the job description from your profile (${n(length)} characters)`,
+  resumeIsSent: 'Your resume is what gets sent. Change whichever one is wrong.',
+} as const;
+
 export const UPLOAD_LIMITS_TEXT =
   `${LIMITS.uploadTypes.join(' or ')}, up to ${LIMITS.uploadMaxMb} MB. PDFs up to ${LIMITS.uploadMaxPages} pages.`;
 
@@ -64,7 +76,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     title: 'Check your resume',
     what: 'Reviews it against one target role in four areas.',
     why: 'Shows what a recruiter and a hiring manager would question.',
-    needs: `A target role, ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute.`,
+    needs: `Uses the target role and market from your Profile, and its job description if you set one. A target role is ${LIMITS.targetRoleMin}-${LIMITS.targetRoleMax} characters. ${CREDITS.check} credit. About 1 minute.`,
     href: '/dashboard/resume',
     cta: 'Open resume',
   },

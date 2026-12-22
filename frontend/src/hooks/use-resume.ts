@@ -23,8 +23,9 @@ export function useEvaluateResume() {
   const qc = useQueryClient();
   return useMutation<EvaluationResponse, Error, {
     resumeId: string; targetRole?: string; versionId?: string; review?: { userId: string; targetId?: string };
+    context?: { country?: 'US' | 'IN'; jobDescription?: string };
   }>({
-    mutationFn: ({ resumeId, targetRole, versionId, review }) => resumeV2Api.evaluate(resumeId, targetRole, versionId, review),
+    mutationFn: ({ resumeId, targetRole, versionId, review, context }) => resumeV2Api.evaluate(resumeId, targetRole, versionId, review, context),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['evaluation', vars.resumeId] });
       qc.invalidateQueries({ queryKey: ['credits-balance'] });
