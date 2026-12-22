@@ -104,8 +104,13 @@ build: ## Build frontend production bundle
 
 audit: audit-backend audit-frontend ## Run backend + frontend dependency audits
 
+# Temporary exception (2026-12-22): GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath division,
+# medium) has no fixed release; 13.0.0 is the latest. The app never calls ImageMath.
+# Remove PIP_AUDIT_IGNORE here and in .github/workflows/ci.yml once a fixed Pillow ships.
+PIP_AUDIT_IGNORE := --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
 audit-backend: ## Run backend dependency audit
-	cd $(BACKEND_DIR) && $(PYTHON) -m pip_audit -r requirements.lock && $(PYTHON) -m pip_audit -r requirements-test.lock
+	cd $(BACKEND_DIR) && $(PYTHON) -m pip_audit $(PIP_AUDIT_IGNORE) -r requirements.lock && $(PYTHON) -m pip_audit $(PIP_AUDIT_IGNORE) -r requirements-test.lock
 
 audit-frontend: ## Run frontend production and complete dependency audits
 	cd $(FRONTEND_DIR) && npm audit --omit=dev --audit-level=high
