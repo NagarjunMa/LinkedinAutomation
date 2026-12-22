@@ -269,7 +269,7 @@ pyjwt[crypto]==2.15.1
     #   supabase-auth
 pymupdf==1.27.2.3
     # via -r requirements-test.in
-pypdf==6.21.4
+pypdf==7.4.2
     # via
     #   -c requirements.lock
     #   -r requirements.in
