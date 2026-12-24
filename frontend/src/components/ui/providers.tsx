@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from "next-themes"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useState } from "react"
 
@@ -31,6 +32,8 @@ export function Providers({ children, nonce }: { children: React.ReactNode; nonc
                 <TooltipProvider>
                     {children}
                 </TooltipProvider>
+                {/* Draws every toast() message. Without it the messages are queued and never shown. */}
+                <Toaster />
             </ThemeProvider>
         </QueryClientProvider>
     )

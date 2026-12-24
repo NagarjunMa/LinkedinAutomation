@@ -28,8 +28,8 @@ const toastVariants = cva(
         variants: {
             variant: {
                 default: "border bg-background text-foreground",
-                destructive:
-                    "destructive group border-destructive bg-destructive text-destructive-foreground",
+                // Page colours with a red border: a filled red toast is unreadable in the dark theme.
+                destructive: "border-destructive bg-background text-foreground",
             },
         },
         defaultVariants: {
