@@ -22,7 +22,7 @@ function Tailor() {
   const params = useSearchParams();
   // Arriving from "Tailor with this review" brings a saved review; that tool then leads the page.
   const fromReview = ['resumeDocument', 'careerTarget', 'groundedReview'].every(name => params?.get(name));
-  const { analysis, acceptedChanges, applyResult, analyzing, applying, errorTitle, submit, selectChanges, applyChanges } = useTailorWorkflow();
+  const { analysis, acceptedChanges, applyResult, analyzing, applying, submit, selectChanges, applyChanges } = useTailorWorkflow();
 
   return (
     <div className="max-w-[1400px] mx-auto p-6 space-y-6">
@@ -44,12 +44,6 @@ function Tailor() {
         </Card>
 
         {analyzing && <p role="status">Analyzing the current submission…</p>}
-        {errorTitle && (
-          <div role="alert" className="text-sm text-foreground">
-            <strong>{errorTitle}</strong>
-            <p>Your inputs are preserved. Review them and retry when ready.</p>
-          </div>
-        )}
 
         {analysis && (
           <>

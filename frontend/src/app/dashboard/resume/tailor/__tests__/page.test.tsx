@@ -105,7 +105,6 @@ it('clears old suggestions and preview while pending, keeps input after failure,
   expect(screen.getByLabelText('JD')).toHaveValue('New synthetic job');
   expect(mocks.analyze).toHaveBeenCalledTimes(2);
   expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Analyze failed' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Analyze failed');
 
   await analyzeSuccessfully('jd-2');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -173,7 +172,6 @@ it('does not replay Apply on double click and permits manual retry after failure
   expect(mocks.apply).toHaveBeenCalledTimes(1);
   await act(async () => pending.reject(new Error('Apply unavailable')));
   expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Apply failed' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Apply failed');
   expect(screen.getByTestId('tailor-apply')).not.toBeDisabled();
   mocks.apply.mockResolvedValueOnce(applied('retried'));
   fireEvent.click(screen.getByTestId('tailor-apply'));

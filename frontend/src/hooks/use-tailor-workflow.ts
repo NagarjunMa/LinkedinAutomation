@@ -20,7 +20,6 @@ export function useTailorWorkflow() {
   const [applyResult, setApplyResult] = useState<ApplyTailorResponse | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [errorTitle, setErrorTitle] = useState<string | null>(null);
   const apply = useTailorApply(analysis?.result.jd_evaluation_id ?? '');
   const generation = useRef(0);
   // Refs close the duplicate-event window before React commits pending state.
@@ -39,7 +38,6 @@ export function useTailorWorkflow() {
     setAnalysis(null);
     setAcceptedChanges([]);
     setApplyResult(null);
-    setErrorTitle(null);
     try {
       const result = await analyze.mutateAsync(args);
       if (generation.current !== current) return;
@@ -53,7 +51,6 @@ export function useTailorWorkflow() {
         : err?.status === 422
           ? { title: 'Tailor rejected', description: 'None of the AI suggestions could be checked against your resume, so nothing was saved. Try again or use a different job description.' }
           : { title: 'Analyze failed', description: err?.message };
-      setErrorTitle(failure.title);
       toast({ ...failure, variant: 'destructive' });
     } finally {
       if (generation.current === current) {
@@ -73,7 +70,6 @@ export function useTailorWorkflow() {
     const current = analysis.generation;
     applyInFlight.current = true;
     setApplying(true);
-    setErrorTitle(null);
     try {
       const result = await apply.mutateAsync({ accepted_changes: acceptedChanges });
       // A new analysis invalidates the preview even if the old Apply succeeds.
@@ -84,7 +80,6 @@ export function useTailorWorkflow() {
     } catch (error: unknown) {
       if (generation.current !== current) return;
       const err = error as { status?: number; message?: string } | null;
-      setErrorTitle('Apply failed');
       const description = err?.status === 422
         ? 'A change could not be checked against your resume, so nothing was saved. Edit or untick any change that adds new numbers, skills or titles.'
         : err?.message;
@@ -97,5 +92,5 @@ export function useTailorWorkflow() {
     }
   };
 
-  return { analysis, acceptedChanges, applyResult, analyzing, applying, errorTitle, submit, selectChanges, applyChanges };
+  return { analysis, acceptedChanges, applyResult, analyzing, applying, submit, selectChanges, applyChanges };
 }

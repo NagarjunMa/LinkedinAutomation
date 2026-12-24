@@ -616,20 +616,23 @@ test('failed re-analysis clears old suggestions and preview until a manual retry
   } finally {
     releaseFailure();
   }
-  await expect(page.getByText('Analyze failed', { exact: true })).toBeVisible();
-  // This page renders a generic inline recovery banner; APIError copy and
-  // diagnostic metadata are asserted at the shared-client boundary.
+  // The failure is reported once, as a toast. Hovering keeps it open while it is inspected.
+  const failureToast = page.getByRole('region', { name: /Notifications/ }).locator('li').filter({ hasText: 'Analyze failed' });
+  await expect(failureToast).toBeVisible();
+  await failureToast.hover();
+  await expect(page.getByText('Analyze failed', { exact: true })).toHaveCount(1);
+  // APIError copy and diagnostic metadata are asserted at the shared-client boundary.
   await expect(page.getByText('private-provider-sentinel', { exact: false })).toHaveCount(0);
   await expect(page.locator('#jd')).toHaveValue(newJd);
   await expect(page.getByTestId('change-bullet-b1')).toHaveCount(0);
   await expect(page.getByTestId('tailor-apply')).toHaveCount(0);
   expect(analyses).toBe(2);
 
-  // Recovery instructions must remain readable in both supported themes.
+  // The failure message must remain readable in both supported themes.
   const transitions = await page.addStyleTag({ content: '* { transition: none !important; }' });
   for (const theme of ['light', 'dark']) {
     await page.locator('html').evaluate((element, dark) => element.classList.toggle('dark', dark), theme === 'dark');
-    const contrast = await page.getByRole('alert').filter({ hasText: 'Analyze failed' }).evaluate(element => {
+    const contrast = await failureToast.evaluate(element => {
       const luminance = (color: string) => {
         const channels = color.match(/[\d.]+/g)!.slice(0, 3).map(value => {
           const channel = Number(value) / 255;
@@ -912,7 +915,11 @@ test('claim defensibility keeps evidence and unknowns visible on desktop and mob
     } });
   });
   await page.goto('/dashboard/resume/tailor');
-  await page.locator('input[type=file]').setInputFiles(path.resolve('tests/fixtures/sample-resume.pdf'));
+  // A file set before the page is interactive is dropped, so retry until the picker has it.
+  await expect(async () => {
+    await page.locator('input[type=file]').setInputFiles(path.resolve('tests/fixtures/sample-resume.pdf'));
+    await expect(page.getByRole('button', { name: 'Upload' })).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   await page.getByRole('button', { name: 'Upload' }).click();
   const jd = page.locator('#jd');
   await jd.fill(description);
