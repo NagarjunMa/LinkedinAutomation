@@ -18,7 +18,7 @@ export interface JdInputFormProps {
 }
 
 export function JdInputForm({ onSubmit, pending }: JdInputFormProps) {
-  const { user } = useAuth();
+  const { user, loading: signingIn } = useAuth();
   const [uploaded, setUploaded] = useState<UploadResponse | null>(null);
   // undefined: no choice made yet, so the first saved resume is used. '': upload a different file.
   const [choice, setChoice] = useState<string>();
@@ -52,9 +52,9 @@ export function JdInputForm({ onSubmit, pending }: JdInputFormProps) {
           <FieldHelp id="tailor-resume-help">Resumes you uploaded before. No need to upload again.</FieldHelp>
         </div>
       )}
-      {/* Only the first load hides the upload box. A later refetch (an upload triggers one) must not unmount it mid-upload. */}
-      {/* Only the first load hides the upload box. A later refetch (an upload triggers one) must not unmount it mid-upload. */}
-      {saved.isPending && !saved.isFetched && user?.id ? (
+      {/* Only the first load hides the upload box. A later refetch (an upload triggers one) must not unmount it mid-upload.
+          The sign-in check counts as that first load: showing the box before it ends would drop a file chosen in between. */}
+      {signingIn || (saved.isPending && !saved.isFetched && user?.id) ? (
         <p role="status" className="text-sm opacity-70">Loading your resumes…</p>
       ) : savedId ? null : !uploaded ? (
         <ResumeUploadDropzone onUploaded={setUploaded} />

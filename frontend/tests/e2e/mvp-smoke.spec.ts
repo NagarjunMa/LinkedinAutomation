@@ -915,11 +915,7 @@ test('claim defensibility keeps evidence and unknowns visible on desktop and mob
     } });
   });
   await page.goto('/dashboard/resume/tailor');
-  // A file set before the page is interactive is dropped, so retry until the picker has it.
-  await expect(async () => {
-    await page.locator('input[type=file]').setInputFiles(path.resolve('tests/fixtures/sample-resume.pdf'));
-    await expect(page.getByRole('button', { name: 'Upload' })).toBeVisible({ timeout: 2_000 });
-  }).toPass();
+  await page.locator('input[type=file]').setInputFiles(path.resolve('tests/fixtures/sample-resume.pdf'));
   await page.getByRole('button', { name: 'Upload' }).click();
   const jd = page.locator('#jd');
   await jd.fill(description);
