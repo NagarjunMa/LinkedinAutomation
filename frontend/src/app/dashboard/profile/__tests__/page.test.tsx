@@ -129,4 +129,32 @@ describe('profile target fields', () => {
     expect(await screen.findByText('Staff')).toBeInTheDocument();
     expect(screen.getByText('reliability / payments')).toBeInTheDocument();
   });
+
+  it('keeps the saved seniority when the box is cleared, and still saves the other edits', async () => {
+    const saved = { ...baseProfile, target_seniority: 'Senior', target_market: 'IN' };
+    mocks.savePreferences.mockResolvedValue(saved);
+    await openEditor({ ...baseProfile, target_seniority: 'Senior' });
+    fireEvent.change(screen.getByLabelText('Seniority'), { target: { value: '  ' } });
+    fireEvent.change(screen.getByLabelText('Target market'), { target: { value: 'IN' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', { target_market: 'IN' }));
+    expect(await screen.findByText(/A target needs a seniority, so the saved one was kept/)).toBeInTheDocument();
+    expect(screen.getByText('Senior')).toBeInTheDocument();
+  });
+
+  it('says so when only the seniority was cleared', async () => {
+    await openEditor({ ...baseProfile, target_seniority: 'Senior' });
+    fireEvent.change(screen.getByLabelText('Seniority'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    expect(await screen.findByText(/A target needs a seniority, so the saved one was kept/)).toBeInTheDocument();
+    expect(mocks.savePreferences).not.toHaveBeenCalled();
+  });
+
+  it('names the limit when a role is too long for a saved target', async () => {
+    await openEditor({ ...baseProfile, target_seniority: 'Senior' });
+    fireEvent.change(screen.getByLabelText(/Roles/), { target: { value: 'r'.repeat(201) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    expect(await screen.findByText(/up to 200 characters for the role/)).toBeInTheDocument();
+    expect(mocks.savePreferences).not.toHaveBeenCalled();
+  });
 });

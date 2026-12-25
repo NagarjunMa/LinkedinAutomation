@@ -304,19 +304,90 @@ def test_saving_the_profile_target_creates_one_career_target(client, test_user_i
     assert profile["career_target_id"] == targets[0]["target_id"]
 
 
-def test_saving_again_updates_the_same_career_target(client, test_user_id):
+def _all_targets(db_session, user_id):
+    from app.models.career import CareerTargetRow
+
+    rows = db_session.query(CareerTargetRow).filter_by(user_id=user_id).all()
+    return {row.id: (row.role_family, row.seniority, list(row.desired_work), row.status) for row in rows}
+
+
+def test_new_priorities_update_the_same_career_target(client, test_user_id):
     first = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior").json()
-    # A role change alone keeps the saved seniority and priorities.
-    second = _prefs(client, test_user_id, desired_roles=["Platform Engineer", "SRE"])
+    second = _prefs(client, test_user_id, target_priorities=["reliability"])
     assert second.status_code == 200, second.text
-    third = _prefs(client, test_user_id, target_seniority="Staff", target_priorities=["reliability"])
+    # A change of letter case or spacing is the same role and level.
+    third = _prefs(client, test_user_id, desired_roles=["backend  engineer"], target_seniority="senior")
     assert third.status_code == 200, third.text
 
-    targets = _targets(client)
-    assert [(t["target_id"], t["role_family"], t["seniority"], t["desired_work"]) for t in targets] == [
-        (first["career_target_id"], "Platform Engineer", "Staff", ["reliability"]),
+    assert [(t["target_id"], t["role_family"], t["seniority"], t["desired_work"]) for t in _targets(client)] == [
+        (first["career_target_id"], "backend  engineer", "senior", ["reliability"]),
     ]
-    assert second.json()["target_seniority"] == "Senior"
+
+
+def test_a_new_role_or_seniority_starts_a_new_target_and_keeps_the_old_one_for_saved_work(
+    client, test_user_id, db_session,
+):
+    first = _prefs(
+        client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior", target_priorities=["payments"],
+    ).json()["career_target_id"]
+    second = _prefs(client, test_user_id, desired_roles=["Product Manager", "SRE"])
+    assert second.status_code == 200, second.text
+    second_id = second.json()["career_target_id"]
+    third_id = _prefs(client, test_user_id, target_seniority="Staff").json()["career_target_id"]
+
+    assert len({first, second_id, third_id}) == 3
+    # Saved checks and preparation point at the old ids, so the old rows keep what they were judged against.
+    assert _all_targets(db_session, test_user_id) == {
+        first: ("Backend Engineer", "Senior", ["payments"], "archived"),
+        second_id: ("Product Manager", "Senior", ["payments"], "archived"),
+        third_id: ("Product Manager", "Staff", ["payments"], "active"),
+    }
+    assert [t["target_id"] for t in _targets(client)] == [third_id]
+    assert client.get(f"/api/v1/user-profiles/{test_user_id}").json()["career_target_id"] == third_id
+
+
+def test_a_save_that_does_not_touch_the_target_leaves_it_alone(client, test_user_id, db_session):
+    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior").json()
+    other = _prefs(client, test_user_id, target_market="IN", preferred_locations=["Pune"])
+    assert other.status_code == 200, other.text
+    assert other.json()["career_target_id"] == saved["career_target_id"]
+    assert _all_targets(db_session, test_user_id) == {
+        saved["career_target_id"]: ("Backend Engineer", "Senior", [], "active"),
+    }
+
+
+def test_the_only_target_made_before_is_adopted_instead_of_duplicated(client, test_user_id, db_session):
+    old = client.post("/api/v1/career/targets", json={
+        "role_family": "Backend Engineer", "seniority": "Mid", "desired_work": ["payments"],
+    }).json()["target_id"]
+    # The Profile shows it before any save.
+    profile = client.get(f"/api/v1/user-profiles/{test_user_id}").json()
+    assert (profile["target_seniority"], profile["target_priorities"]) == (None, [])  # no profile row yet
+
+    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_priorities=["payments", "search"])
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["career_target_id"] == old
+    assert saved.json()["target_seniority"] == "Mid"
+    assert _all_targets(db_session, test_user_id) == {
+        old: ("Backend Engineer", "Mid", ["payments", "search"], "active"),
+    }
+
+
+def test_an_existing_profile_shows_the_only_target_made_before(client, test_user_id):
+    _prefs(client, test_user_id, desired_roles=["Backend Engineer"])
+    old = client.post("/api/v1/career/targets", json={"role_family": "Backend Engineer", "seniority": "Mid"}).json()
+    profile = client.get(f"/api/v1/user-profiles/{test_user_id}").json()
+    assert (profile["career_target_id"], profile["target_seniority"]) == (old["target_id"], "Mid")
+
+
+def test_two_targets_made_before_are_not_adopted(client, test_user_id, db_session):
+    for role in ("Data Engineer", "QA"):
+        assert client.post("/api/v1/career/targets", json={"role_family": role, "seniority": "Mid"}).status_code == 201
+    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior")
+    assert saved.status_code == 200, saved.text
+    rows = _all_targets(db_session, test_user_id)
+    assert sorted(row[0] for row in rows.values()) == ["Backend Engineer", "Data Engineer", "QA"]
+    assert {row[3] for row in rows.values()} == {"active"}
 
 
 def test_preferences_without_a_seniority_create_no_career_target(client, test_user_id):
@@ -349,15 +420,6 @@ def test_target_limits_match_the_career_target_contract(client, test_user_id):
     assert _targets(client) == []
 
 
-def test_a_target_made_elsewhere_is_left_alone(client, test_user_id):
-    other = client.post("/api/v1/career/targets", json={"role_family": "Data Engineer", "seniority": "Mid"})
-    assert other.status_code == 201, other.text
-    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior")
-    assert saved.status_code == 200, saved.text
-    by_id = {t["target_id"]: t["role_family"] for t in _targets(client)}
-    assert by_id == {other.json()["target_id"]: "Data Engineer", saved.json()["career_target_id"]: "Backend Engineer"}
-
-
 def test_a_role_edited_on_the_profile_form_reaches_the_career_target(client, test_user_id):
     client.post(f"/api/v1/user-profiles/{test_user_id}", json=_profile_payload())
     _prefs(client, test_user_id, target_seniority="Senior")
@@ -365,6 +427,7 @@ def test_a_role_edited_on_the_profile_form_reaches_the_career_target(client, tes
     assert updated.status_code == 200, updated.text
     assert updated.json()["target_seniority"] == "Senior"
     assert [(t["role_family"], t["seniority"]) for t in _targets(client)] == [("Staff Engineer", "Senior")]
+    assert updated.json()["career_target_id"] == _targets(client)[0]["target_id"]
 
 
 def test_clearing_the_role_keeps_the_saved_career_target(client, test_user_id):

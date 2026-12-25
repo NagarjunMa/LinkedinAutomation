@@ -89,10 +89,12 @@ class ProfileApplicationService:
         target = ProfileTarget(self.session, user_id)
         sent = request.model_dump(exclude_unset=True)
         # A role edited here must not drift from the career target that carries it.
-        plan = target.plan(first_role(sent["desired_roles"]), None, None) if "desired_roles" in sent else None
+        plan = target.plan(
+            profile, first_role(sent["desired_roles"]), None, None, role_sent=True,
+        ) if "desired_roles" in sent else None
         self._apply_updates(profile, request, user_id=user_id)
         if plan:
-            target.write(plan)
+            target.write(plan, profile)
         self._commit("update profile")
         self.session.refresh(profile)
         return self._view(user_id, profile, self.profiles.latest_ready_resume(user_id))
@@ -106,15 +108,20 @@ class ProfileApplicationService:
         target = ProfileTarget(self.session, user_id)
         sent = request.model_dump(exclude_unset=True)
         roles = sent["desired_roles"] if "desired_roles" in sent else (profile.desired_roles if profile else None)
-        # Refuse a bad target before anything is staged, so a refused save changes nothing.
-        plan = target.plan(first_role(roles), sent.get("target_seniority"), sent.get("target_priorities"))
-        before = target_view(plan.row)
 
+        def plan_target(current: UserProfile | None):
+            # Refuse a bad target before anything is staged, so a refused save changes nothing.
+            return target.plan(
+                current, first_role(roles), sent.get("target_seniority"), sent.get("target_priorities"),
+                role_sent="desired_roles" in sent,
+            )
+
+        plan = plan_target(profile)
         created = profile is None
         if created:
             profile = UserProfile(user_id=user_id, **self._normalized_values(request, exclude_unset=True))
             self.profiles.add(profile)
-            target.write(plan)
+            target.write(plan, profile)
             try:
                 self._commit_new_owner_row("save job preferences")
             except IntegrityError as exc:
@@ -123,22 +130,22 @@ class ProfileApplicationService:
                 profile = self.profiles.get_profile(user_id, lock=True)
                 if profile is None:
                     raise self._write_failure("save job preferences", exc) from exc
-                plan = target.plan(first_role(roles), sent.get("target_seniority"), sent.get("target_priorities"))
+                plan = plan_target(profile)
         if not created:
+            before = target_view(plan.row)
             self._apply_updates(profile, request, user_id=user_id)
-            row = target.write(plan)
-            after = target_view(row)
+            after = target_view(target.write(plan, profile))
             for field in ("target_seniority", "target_priorities"):
                 if before[field] != after[field]:
                     self._record_change(user_id, field, before[field], after[field])
             self._commit("save job preferences")
         self.session.refresh(profile)
         saved = JobPreferencesResponse.model_validate(profile)
-        return saved.model_copy(update=target_view(target.read()))
+        return saved.model_copy(update=target_view(target.read(profile)))
 
     def _view(self, user_id: str, profile: UserProfile | None, latest_resume) -> dict[str, Any]:
         view = profile_response(user_id, profile, latest_resume, self.profiles.profile_stats(user_id))
-        return {**view, **target_view(ProfileTarget(self.session, user_id).read())}
+        return {**view, **target_view(ProfileTarget(self.session, user_id).read(profile))}
 
     def get_settings(self, user_id: str) -> UserSettings:
         settings = self.profiles.get_settings(user_id)

@@ -88,6 +88,8 @@ class UserProfile(Base):
     # Target the resume check, rewriter and tailoring read. Role is desired_roles[0].
     target_market = Column(String(8))
     target_job_description = Column(Text)
+    # The career target that holds the target role, seniority and priorities.
+    career_target_id = Column(String(36))
 
     # AI-Generated Insights
     ai_profile_summary = Column(Text)

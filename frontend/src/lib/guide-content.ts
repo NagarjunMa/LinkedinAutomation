@@ -195,6 +195,7 @@ export const TARGET_FIELDS = {
   seniority: `Your level, for example Senior. The resume check judges your resume against this level. Up to ${LIMITS.evidenceLabelMax} characters.`,
   priorities: `The kinds of work you want, one per line, for example "distributed systems". Target Views checks your evidence against each one. Up to ${LIMITS.targetPrioritiesMax} lines of ${LIMITS.evidenceLabelMax} characters.`,
   incomplete: 'Enter a target role and a seniority to save the target.',
+  seniorityKept: 'A target needs a seniority, so the saved one was kept.',
   tooLong: `Use up to ${LIMITS.targetPrioritiesMax} priorities, and up to ${LIMITS.evidenceLabelMax} characters for the role, the seniority and each priority.`,
   set: 'Set your target on Profile',
   change: 'Change your target on Profile',
