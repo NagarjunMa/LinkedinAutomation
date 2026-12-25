@@ -28,6 +28,7 @@ from app.schemas.profile import (
 
 def service_for(profile):
     service = ProfileApplicationService(Mock(spec=Session))
+    service.session.scalar.return_value = None  # no career target saved from the Profile yet
     service.profiles = Mock()
     service.profiles.get_profile.return_value = profile
     return service

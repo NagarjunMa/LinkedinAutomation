@@ -6,7 +6,7 @@
 //   resumeCharsRead              backend/app/services/resume/evaluator.py (raw_text cut)
 //   targetJdCharsRead            backend/app/services/resume/evaluator.py (MAX_EVALUATOR_JD_CHARS)
 //   CREDITS                      backend/app/application/{resume,jd,export,tailored_resume}_service.py
-//   targetPrioritiesMax          frontend/src/features/linkedin-review/linkedin-review.tsx (createTarget) and the API contract
+//   targetPrioritiesMax          the API contract (JobPreferencesUpdate.target_priorities)
 //   coachRepliesPer*             backend/app/application/interview_turn_service.py (DAILY_LIMIT, SHORT_LIMIT, SESSION_TURNS)
 // coachReplyMax, claimMax, evidenceLabelMax and targetJdMax are checked against the API contract.
 // The stored limit equals what the evaluator reads, so nothing a user saves is silently cut.
@@ -51,7 +51,7 @@ export interface GuideStep {
 
 const n = (value: number) => value.toLocaleString('en-US');
 export const PROFILE_TARGET = {
-  role: 'The first role is the one the resume check, bullet rewrites and tailoring use.',
+  role: 'The first role is your target role. The resume check, bullet rewrites, tailoring, Target Views and LinkedIn Review all use it.',
   market: 'US or India. The resume check applies that market’s norms, and tailoring uses it for the page format when a posting names no country.',
   jobDescription: `Optional. Paste a posting to have the resume check judge your resume against it. Up to ${n(LIMITS.targetJdMax)} characters.`,
   jobDescriptionLabel: (length: number) => `Use the job description from your profile (${n(length)} characters)`,
@@ -112,7 +112,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
 export const OTHER_SECTIONS: readonly { title: string; what: string; href: string; careerWorkspace?: true }[] = [
   { title: 'Career Coach', what: 'Answer one question at a time about your work; it proposes facts for you to confirm.', href: '/dashboard/career', careerWorkspace: true },
   { title: 'Evidence Notebook', what: 'Confirm, edit, reject or mark private each proposed fact.', href: '/dashboard/evidence', careerWorkspace: true },
-  { title: 'Target Views', what: 'Save a target role and see which confirmed evidence supports it.', href: '/dashboard/targets', careerWorkspace: true },
+  { title: 'Target Views', what: 'See which confirmed evidence supports your target role.', href: '/dashboard/targets', careerWorkspace: true },
   { title: 'LinkedIn Review', what: 'Upload your LinkedIn profile PDF for suggestions.', href: '/dashboard/linkedin-review' },
   { title: 'Library', what: 'Saved tailored resumes with their job descriptions.', href: '/dashboard/library' },
   { title: 'Credits', what: 'Your remaining monthly credits.', href: '/dashboard/credits' },
@@ -181,7 +181,7 @@ export const COVERAGE_NOTES: readonly string[] = [
 export const LINKEDIN_STEPS: readonly { title: string; text: string }[] = [
   { title: '1. Save your LinkedIn profile as a PDF', text: 'On your LinkedIn profile, open Resources (or More) and choose Save to PDF. PrismPro never signs in to LinkedIn or reads your live profile.' },
   { title: '2. Upload the PDF', text: `PDF only, up to ${LIMITS.uploadMaxMb} MB and ${LIMITS.uploadMaxPages} pages. Upload a new version after you change your profile to compare the two.` },
-  { title: '3. Choose or create a target role', text: 'The review compares your profile with one target. Create one here if you have none.' },
+  { title: '3. Choose a target role', text: 'The review compares your profile with one target. Set the target role, seniority and priorities on your Profile.' },
   { title: '4. Read the review', text: 'It shows where your profile and your confirmed evidence agree, and what is missing. Copy any suggestion and paste it into LinkedIn yourself.' },
 ];
 
@@ -192,9 +192,13 @@ export const LINKEDIN_NOTES: readonly string[] = [
 ];
 
 export const TARGET_FIELDS = {
-  role: `The role you are aiming for, for example "Backend Engineer". Up to ${LIMITS.evidenceLabelMax} characters.`,
   seniority: `Your level, for example Senior. The resume check judges your resume against this level. Up to ${LIMITS.evidenceLabelMax} characters.`,
   priorities: `The kinds of work you want, one per line, for example "distributed systems". Target Views checks your evidence against each one. Up to ${LIMITS.targetPrioritiesMax} lines of ${LIMITS.evidenceLabelMax} characters.`,
+  incomplete: 'Enter a target role and a seniority to save the target.',
+  tooLong: `Use up to ${LIMITS.targetPrioritiesMax} priorities, and up to ${LIMITS.evidenceLabelMax} characters for the role, the seniority and each priority.`,
+  set: 'Set your target on Profile',
+  change: 'Change your target on Profile',
+  home: '/dashboard/profile',
 } as const;
 
 export const LIBRARY_ITEMS: readonly { title: string; text: string }[] = [

@@ -57,7 +57,7 @@ describe('profile target fields', () => {
     const box = screen.getByLabelText('Job description');
     expect(box).toHaveAccessibleDescription(/Up to 6,000 characters/);
     expect(box).not.toHaveAttribute('maxlength');
-    expect(screen.getByLabelText(/Roles/)).toHaveAccessibleDescription(/The first role is the one/);
+    expect(screen.getByLabelText(/Roles/)).toHaveAccessibleDescription(/The first role is your target role/);
   });
 
   it('blocks Save and says so when the job description is over the limit', async () => {
@@ -101,5 +101,32 @@ describe('profile target fields', () => {
     mocks.getProfile.mockResolvedValue(baseProfile);
     render(<ProfilePage />);
     expect(await screen.findByText('Job description: Not set')).toBeInTheDocument();
+  });
+
+  it('saves the seniority and priorities with the target role', async () => {
+    await openEditor();
+    expect(screen.getByLabelText('Seniority')).toHaveAccessibleDescription(/Your level, for example Senior/);
+    fireEvent.change(screen.getByLabelText('Seniority'), { target: { value: ' Senior ' } });
+    fireEvent.change(screen.getByLabelText('Target priorities'), { target: { value: ' distributed systems \n\npayments\n' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', {
+      target_seniority: 'Senior',
+      target_priorities: ['distributed systems', 'payments'],
+    }));
+  });
+
+  it('asks for a role and a seniority before saving priorities', async () => {
+    await openEditor({ ...baseProfile, desired_roles: [] });
+    fireEvent.change(screen.getByLabelText('Target priorities'), { target: { value: 'payments' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    expect(await screen.findByText('Enter a target role and a seniority to save the target.')).toBeInTheDocument();
+    expect(mocks.savePreferences).not.toHaveBeenCalled();
+  });
+
+  it('shows the saved seniority and priorities when reading', async () => {
+    mocks.getProfile.mockResolvedValue({ ...baseProfile, target_seniority: 'Staff', target_priorities: ['reliability', 'payments'] });
+    render(<ProfilePage />);
+    expect(await screen.findByText('Staff')).toBeInTheDocument();
+    expect(screen.getByText('reliability / payments')).toBeInTheDocument();
   });
 });

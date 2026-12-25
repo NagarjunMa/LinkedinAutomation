@@ -2266,6 +2266,8 @@ export interface components {
         };
         /** JobPreferencesResponse */
         JobPreferencesResponse: {
+            /** Career Target Id */
+            career_target_id?: string | null;
             /** Desired Roles */
             desired_roles?: string[] | null;
             /** Preferred Locations */
@@ -2278,12 +2280,18 @@ export interface components {
             target_job_description?: string | null;
             /** Target Market */
             target_market?: string | null;
+            /** Target Priorities */
+            target_priorities?: string[];
+            /** Target Seniority */
+            target_seniority?: string | null;
         };
         /**
          * JobPreferencesUpdate
          * @description Edit supplied preferences. Send both salary amounts together or set both to null to clear the range.
          */
         JobPreferencesUpdate: {
+            /** Career Target Id */
+            career_target_id?: string | null;
             /** Desired Roles */
             desired_roles?: string[] | null;
             /** Preferred Locations */
@@ -2296,6 +2304,10 @@ export interface components {
             target_job_description?: string | null;
             /** Target Market */
             target_market?: ("US" | "IN") | null;
+            /** Target Priorities */
+            target_priorities?: string[] | null;
+            /** Target Seniority */
+            target_seniority?: string | null;
         };
         /** LearningStep */
         LearningStep: {
@@ -3598,6 +3610,8 @@ export interface components {
         UserProfileResponse: {
             /** Career Level */
             career_level?: string | null;
+            /** Career Target Id */
+            career_target_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3642,6 +3656,10 @@ export interface components {
             target_job_description?: string | null;
             /** Target Market */
             target_market?: string | null;
+            /** Target Priorities */
+            target_priorities?: string[];
+            /** Target Seniority */
+            target_seniority?: string | null;
             /** Tools Platforms */
             tools_platforms?: string[] | null;
             /**

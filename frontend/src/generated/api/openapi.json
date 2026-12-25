@@ -3918,6 +3918,17 @@
       },
       "JobPreferencesResponse": {
         "properties": {
+          "career_target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Target Id"
+          },
           "desired_roles": {
             "anyOf": [
               {
@@ -3989,6 +4000,24 @@
               }
             ],
             "title": "Target Market"
+          },
+          "target_priorities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Priorities",
+            "type": "array"
+          },
+          "target_seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Seniority"
           }
         },
         "title": "JobPreferencesResponse",
@@ -3998,6 +4027,17 @@
         "additionalProperties": false,
         "description": "Edit supplied preferences. Send both salary amounts together or set both to null to clear the range.",
         "properties": {
+          "career_target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Target Id"
+          },
           "desired_roles": {
             "anyOf": [
               {
@@ -4078,6 +4118,38 @@
               }
             ],
             "title": "Target Market"
+          },
+          "target_priorities": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Priorities"
+          },
+          "target_seniority": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Seniority"
           }
         },
         "title": "JobPreferencesUpdate",
@@ -8721,6 +8793,17 @@
             ],
             "title": "Career Level"
           },
+          "career_target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Target Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -8927,6 +9010,24 @@
               }
             ],
             "title": "Target Market"
+          },
+          "target_priorities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Priorities",
+            "type": "array"
+          },
+          "target_seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Seniority"
           },
           "tools_platforms": {
             "anyOf": [

@@ -269,3 +269,120 @@ def test_redaction_helper_handles_nested_long_text():
 
     redacted = _redact_long_text({"a": ["short", "y" * 201], "b": {"c": "z" * 1000}, "n": 3})
     assert redacted == {"a": ["short", "(201 characters)"], "b": {"c": "(1,000 characters)"}, "n": 3}
+
+
+# --- The Profile target is the one career target -------------------------------------------------
+
+def _prefs(client, user_id, **body):
+    return client.put(f"/api/v1/user-profiles/{user_id}/preferences", json=body)
+
+
+def _targets(client):
+    response = client.get("/api/v1/career/targets")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_saving_the_profile_target_creates_one_career_target(client, test_user_id):
+    saved = _prefs(
+        client, test_user_id, desired_roles=["Backend Engineer"],
+        target_seniority=" Senior ", target_priorities=["distributed systems", "payments"],
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["target_seniority"] == "Senior"
+    assert saved.json()["target_priorities"] == ["distributed systems", "payments"]
+
+    targets = _targets(client)
+    assert [(t["role_family"], t["seniority"], t["desired_work"], t["status"]) for t in targets] == [
+        ("Backend Engineer", "Senior", ["distributed systems", "payments"], "active"),
+    ]
+    assert saved.json()["career_target_id"] == targets[0]["target_id"]
+
+    profile = client.get(f"/api/v1/user-profiles/{test_user_id}").json()
+    assert profile["target_seniority"] == "Senior"
+    assert profile["target_priorities"] == ["distributed systems", "payments"]
+    assert profile["career_target_id"] == targets[0]["target_id"]
+
+
+def test_saving_again_updates_the_same_career_target(client, test_user_id):
+    first = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior").json()
+    # A role change alone keeps the saved seniority and priorities.
+    second = _prefs(client, test_user_id, desired_roles=["Platform Engineer", "SRE"])
+    assert second.status_code == 200, second.text
+    third = _prefs(client, test_user_id, target_seniority="Staff", target_priorities=["reliability"])
+    assert third.status_code == 200, third.text
+
+    targets = _targets(client)
+    assert [(t["target_id"], t["role_family"], t["seniority"], t["desired_work"]) for t in targets] == [
+        (first["career_target_id"], "Platform Engineer", "Staff", ["reliability"]),
+    ]
+    assert second.json()["target_seniority"] == "Senior"
+
+
+def test_preferences_without_a_seniority_create_no_career_target(client, test_user_id):
+    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_market="US")
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["career_target_id"] is None
+    assert saved.json()["target_seniority"] is None
+    assert saved.json()["target_priorities"] == []
+    assert _targets(client) == []
+
+
+def test_a_seniority_without_a_target_role_is_rejected_and_nothing_is_saved(client, test_user_id):
+    rejected = _prefs(client, test_user_id, target_seniority="Senior", target_market="IN")
+    assert rejected.status_code == 422, rejected.text
+    assert _targets(client) == []
+    assert client.get(f"/api/v1/user-profiles/{test_user_id}").json()["target_market"] is None
+
+
+def test_priorities_without_a_seniority_are_rejected(client, test_user_id):
+    rejected = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_priorities=["payments"])
+    assert rejected.status_code == 422, rejected.text
+    assert _targets(client) == []
+
+
+def test_target_limits_match_the_career_target_contract(client, test_user_id):
+    role = {"desired_roles": ["Backend Engineer"]}
+    assert _prefs(client, test_user_id, **role, target_seniority="x" * 201).status_code == 422
+    assert _prefs(client, test_user_id, **role, target_seniority="Senior", target_priorities=["p"] * 21).status_code == 422
+    assert _prefs(client, test_user_id, desired_roles=["r" * 201], target_seniority="Senior").status_code == 422
+    assert _targets(client) == []
+
+
+def test_a_target_made_elsewhere_is_left_alone(client, test_user_id):
+    other = client.post("/api/v1/career/targets", json={"role_family": "Data Engineer", "seniority": "Mid"})
+    assert other.status_code == 201, other.text
+    saved = _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior")
+    assert saved.status_code == 200, saved.text
+    by_id = {t["target_id"]: t["role_family"] for t in _targets(client)}
+    assert by_id == {other.json()["target_id"]: "Data Engineer", saved.json()["career_target_id"]: "Backend Engineer"}
+
+
+def test_a_role_edited_on_the_profile_form_reaches_the_career_target(client, test_user_id):
+    client.post(f"/api/v1/user-profiles/{test_user_id}", json=_profile_payload())
+    _prefs(client, test_user_id, target_seniority="Senior")
+    updated = client.put(f"/api/v1/user-profiles/{test_user_id}", json={"desired_roles": ["Staff Engineer"]})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["target_seniority"] == "Senior"
+    assert [(t["role_family"], t["seniority"]) for t in _targets(client)] == [("Staff Engineer", "Senior")]
+
+
+def test_clearing_the_role_keeps_the_saved_career_target(client, test_user_id):
+    _prefs(client, test_user_id, desired_roles=["Backend Engineer"], target_seniority="Senior")
+    assert _prefs(client, test_user_id, desired_roles=[]).status_code == 200
+    assert [t["role_family"] for t in _targets(client)] == ["Backend Engineer"]
+
+
+def test_the_career_target_id_cannot_be_chosen_by_the_caller(client, test_user_id):
+    rejected = _prefs(client, test_user_id, desired_roles=["QA"], target_seniority="Mid", career_target_id="mine")
+    assert rejected.status_code == 422, rejected.text
+    assert _targets(client) == []
+
+
+def test_target_changes_are_recorded_in_history(client, test_user_id, db_session):
+    from app.models import ProfileChangeHistory
+
+    _prefs(client, test_user_id, desired_roles=["Backend Engineer"])
+    _prefs(client, test_user_id, target_seniority="Senior")
+    rows = db_session.query(ProfileChangeHistory).filter_by(field_changed="target_seniority").all()
+    assert [(row.old_value, json.loads(row.new_value)) for row in rows] == [(None, "Senior")]
