@@ -5,7 +5,8 @@ import type { ReactElement } from 'react';
 
 const list = vi.hoisted(() => vi.fn());
 vi.mock('@/app/lib/api/resume-v2', () => ({ resumeV2Api: { list } }));
-vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
+const auth = vi.hoisted(() => ({ value: { user: { id: 'user-1' } as { id: string } | null, loading: false } }));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth.value }));
 
 vi.mock('@/components/resume/resume-upload-dropzone', () => ({
   ResumeUploadDropzone: ({ onUploaded }: { onUploaded: (r: unknown) => void }) =>
@@ -19,9 +20,29 @@ const render = (ui: ReactElement) => renderBare(
 );
 const saved = (id: string, name: string) => ({ id, original_filename: name, uploaded_at: '2026-12-01T10:00:00Z' });
 
-beforeEach(() => { list.mockReset().mockResolvedValue({ resumes: [] }); });
+beforeEach(() => {
+  list.mockReset().mockResolvedValue({ resumes: [] });
+  auth.value = { user: { id: 'user-1' }, loading: false };
+});
 
 describe('JdInputForm saved resumes', () => {
+  // The box is unmounted when the saved resumes start loading, which would drop a file chosen before sign-in resolved.
+  it('offers no upload box until the sign-in check has finished', async () => {
+    auth.value = { user: null, loading: true };
+    const view = render(<JdInputForm onSubmit={vi.fn()} pending={false} />);
+
+    expect(screen.getByText('Loading your resumes…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'pick' })).not.toBeInTheDocument();
+
+    auth.value = { user: { id: 'user-1' }, loading: false };
+    view.rerender(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <JdInputForm onSubmit={vi.fn()} pending={false} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('button', { name: 'pick' })).toBeInTheDocument();
+  });
+
   it('uses a resume that is already saved, without a new upload', async () => {
     list.mockResolvedValue({ resumes: [saved('doc-new', 'new.pdf'), saved('doc-old', 'old.pdf')] });
     const onSubmit = vi.fn();
