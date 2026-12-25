@@ -6,7 +6,6 @@ export type Source = Schemas['SourceRef'];
 export type Upload = Schemas['LinkedInUpload'];
 export type UploadSummary = Schemas['LinkedInUploadSummary'];
 export type Target = Schemas['CareerTarget'];
-export type TargetInput = Schemas['CareerTargetInput'];
 export type Review = Schemas['LinkedInReviewPreview'];
 export type Recommendation = Schemas['LinkedInRecommendation'];
 export type EvidenceRevision = Schemas['EvidenceRevisionRef'];
@@ -41,7 +40,6 @@ export function linkedInApi({ owner, isCurrentUser }: ReviewOwner, signal?: Abor
   return {
     uploads: (offset: number) => request<UploadSummary[]>(profiles + page(offset)),
     targets: async (offset: number) => (await request<Target[]>(targets + page(offset))).map(ownedTarget),
-    createTarget: async (target: TargetInput) => ownedTarget(await post<Target>(targets, target)),
     async upload(file: File, previous?: Source) {
       const body = new FormData();
       body.append('file', file);

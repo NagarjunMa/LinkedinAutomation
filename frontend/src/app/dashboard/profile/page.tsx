@@ -31,7 +31,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CharCount, FieldHelp } from '@/components/guide/field-help';
-import { LIMITS, PROFILE_TARGET } from '@/lib/guide-content';
+import { LIMITS, PROFILE_TARGET, TARGET_FIELDS } from '@/lib/guide-content';
 import {
   Dialog,
   DialogContent,
@@ -53,8 +53,12 @@ function profilePreferences(profile: components['schemas']['JobPreferencesRespon
       : 'Not set',
     market: profile.target_market === 'US' || profile.target_market === 'IN' ? profile.target_market : '',
     jobDescription: profile.target_job_description ?? '',
+    seniority: profile.target_seniority ?? '',
+    priorities: (profile.target_priorities ?? []).join('\n'),
   };
 }
+
+const lines = (text: string) => text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -171,6 +175,25 @@ function AccountProfile({ userId }: { userId: string }) {
     }
     if (editedPrefs.jobDescription.trim() !== data.preferences.jobDescription.trim()) {
       patch.target_job_description = editedPrefs.jobDescription.trim() || null;
+    }
+    const seniority = editedPrefs.seniority.trim();
+    const priorities = lines(editedPrefs.priorities);
+    const seniorityChanged = seniority !== data.preferences.seniority.trim();
+    const prioritiesChanged = JSON.stringify(priorities) !== JSON.stringify(lines(data.preferences.priorities));
+    if (seniorityChanged || prioritiesChanged) {
+      // The role, seniority and priorities are saved together as the one career target.
+      const role = editedPrefs.roles.find(Boolean) ?? '';
+      if (!role || !seniority) {
+        setPreferenceMessage({ text: TARGET_FIELDS.incomplete, error: true });
+        return;
+      }
+      if (priorities.length > LIMITS.targetPrioritiesMax
+        || [role, seniority, ...priorities].some(text => text.length > LIMITS.evidenceLabelMax)) {
+        setPreferenceMessage({ text: TARGET_FIELDS.tooLong, error: true });
+        return;
+      }
+      if (seniorityChanged) patch.target_seniority = seniority;
+      if (prioritiesChanged) patch.target_priorities = priorities;
     }
     if (!Object.keys(patch).length) {
       setIsEditingPrefs(false);
@@ -364,6 +387,18 @@ function AccountProfile({ userId }: { userId: string }) {
                     value={data.preferences.roles.join(' / ')}
                     icon={<Terminal size={14} />}
                   />
+                  <>
+                    <InfoRow
+                      label="Seniority"
+                      value={data.preferences.seniority || 'Not set'}
+                      icon={<Terminal size={14} />}
+                    />
+                    <InfoRow
+                      label="Target Priorities"
+                      value={lines(data.preferences.priorities).join(' / ') || 'Not set'}
+                      icon={<Terminal size={14} />}
+                    />
+                  </>
                   <InfoRow
                     label="Target Locations"
                     value={data.preferences.locations.join(', ')}
@@ -408,6 +443,35 @@ function AccountProfile({ userId }: { userId: string }) {
                       />
                       <FieldHelp id="profile-roles-help">{PROFILE_TARGET.role}</FieldHelp>
                     </div>
+                    <>
+                      <div>
+                        <label htmlFor="profile-seniority" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Seniority</label>
+                        <input
+                          id="profile-seniority"
+                          disabled={savingPrefs}
+                          maxLength={LIMITS.evidenceLabelMax}
+                          className="w-full bg-transparent border-b border-foreground/10 py-2 focus:border-foreground outline-hidden text-sm font-mono text-foreground"
+                          value={editedPrefs.seniority}
+                          aria-describedby="profile-seniority-help"
+                          onChange={(e) => setEditedPrefs({ ...editedPrefs, seniority: e.target.value })}
+                        />
+                        <FieldHelp id="profile-seniority-help">{TARGET_FIELDS.seniority}</FieldHelp>
+                      </div>
+                      <div>
+                        <label htmlFor="profile-priorities" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Target priorities</label>
+                        <Textarea
+                          id="profile-priorities"
+                          disabled={savingPrefs}
+                          rows={4}
+                          className="font-mono"
+                          placeholder="Optional, one per line"
+                          value={editedPrefs.priorities}
+                          aria-describedby="profile-priorities-help"
+                          onChange={(e) => setEditedPrefs({ ...editedPrefs, priorities: e.target.value })}
+                        />
+                        <FieldHelp id="profile-priorities-help">{TARGET_FIELDS.priorities}</FieldHelp>
+                      </div>
+                    </>
                     <div>
                       <label htmlFor="profile-locations" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Locations (comma separated)</label>
                       <input

@@ -61,7 +61,7 @@ it('loads only when opened and removes prior claims on target or account changes
 
   auth.owner = 'owner-b';
   rerender(<QueryClientProvider client={client}><ClaimDefensibility evaluationId="jd" /></QueryClientProvider>);
-  expect(await screen.findByRole('link', { name: /LinkedIn Review/ })).toBeVisible();
+  expect(await screen.findByRole('link', { name: /Profile/ })).toBeVisible();
   expect(screen.queryByText('Built a synthetic scheduler')).not.toBeInTheDocument();
   expect(request).toHaveBeenCalledWith('/api/v1/career/targets?limit=50&offset=0',
     expect.objectContaining({ expectedUserId: 'owner-b', cache: 'no-store' }));

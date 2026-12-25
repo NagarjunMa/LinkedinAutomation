@@ -2,6 +2,8 @@ from datetime import datetime, date
 from typing import Annotated, List, Literal, Optional, Dict
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
+from app.schemas.career.persistence import StoredLabel
+
 
 class WorkExperience(BaseModel):
     job_title: str
@@ -99,6 +101,10 @@ class JobPreferencesResponse(BaseModel):
     salary_range_max: Optional[int] = None
     target_market: Optional[str] = None  # reads must not fail on a stored value outside TargetMarket
     target_job_description: Optional[str] = None
+    # Stored on the user's one career target, which Target Views and LinkedIn Review also read.
+    target_seniority: Optional[str] = None
+    target_priorities: List[str] = Field(default_factory=list)
+    career_target_id: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -115,8 +121,17 @@ class JobPreferencesUpdate(JobPreferencesResponse):
     target_job_description: Annotated[
         str, StringConstraints(strip_whitespace=True, max_length=MAX_TARGET_JD_CHARS)
     ] | None = None
+    target_seniority: StoredLabel | None = None
+    target_priorities: list[StoredLabel] | None = Field(default=None, max_length=20)
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("career_target_id")
+    @classmethod
+    def career_target_is_read_only(cls, value: str | None) -> None:
+        if value is not None:
+            raise ValueError("career_target_id is read-only")
+        return None
 
     @field_validator("target_job_description")
     @classmethod
@@ -150,6 +165,9 @@ class UserProfileResponse(UserProfileBase):
     # Resume-tool target saved with preferences
     target_market: Optional[str] = None  # reads must not fail on a stored value outside TargetMarket
     target_job_description: Optional[str] = None
+    target_seniority: Optional[str] = None
+    target_priorities: List[str] = Field(default_factory=list)
+    career_target_id: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

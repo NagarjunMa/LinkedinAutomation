@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { APIError } from '@/app/lib/api/config';
 import {
@@ -14,8 +15,7 @@ import { linkedInApi, pageSize, sourceKey, type ReviewOwner, type Source, type T
 import { PdfVersion } from './pdf-version';
 import { ReviewResults } from './review-results';
 import { GuideItems, GuideNotes, GuidePanel } from '@/components/guide/guide-panel';
-import { TargetForm } from '@/features/career-workspace/target-form';
-import { LINKEDIN_NOTES, LINKEDIN_STEPS } from '@/lib/guide-content';
+import { LINKEDIN_NOTES, LINKEDIN_STEPS, TARGET_FIELDS } from '@/lib/guide-content';
 
 const stateLabels = { ready: 'Available', pending: 'Upload incomplete', deleting: 'Deletion pending', canceling: 'Cleanup pending' };
 const selectStyle = 'mt-1 block h-9 w-full rounded-md border border-input bg-background px-2';
@@ -45,8 +45,7 @@ function ReviewDashboard(session: ReviewOwner) {
   const uploadsKey = ['linkedin-pdfs', session.owner];
   const targetsKey = ['linkedin-targets', session.owner];
   const [version, setVersion] = useState('');
-  const [target, setTarget] = useState('');
-  const [newTarget, setNewTarget] = useState<Target>();
+  const [chosenTarget, setTarget] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -75,10 +74,10 @@ function ReviewDashboard(session: ReviewOwner) {
   });
   const versions = [...new Map(uploads.data?.pages.flat().map(row => [sourceKey(row.source), row])).values()];
   const targetsById = new Map(targets.data?.pages.flat().map(row => [row.target_id, row]));
-  // Targets are paginated by ID, so a newly created target may be outside the loaded pages.
-  if (newTarget && !targetsById.has(newTarget.target_id)) targetsById.set(newTarget.target_id, newTarget);
   const activeTargets = [...targetsById.values()];
   const selected = versions.find(row => sourceKey(row.source) === version);
+  // With one saved target (the usual case: the Profile target) there is nothing to choose.
+  const target = chosenTarget || (activeTargets.length === 1 && !targets.hasNextPage ? activeTargets[0].target_id : '');
   const selectedTarget = activeTargets.find(row => row.target_id === target);
   const ready = selected?.state === 'ready';
   const canAppend = ready && !versions.some(row => (
@@ -231,13 +230,11 @@ function ReviewDashboard(session: ReviewOwner) {
             {targets.hasNextPage && <Button variant="outline" size="sm" disabled={!!busy || targets.isFetching}
               onClick={() => void targets.fetchNextPage()}>Load more targets</Button>}
           </div>}
-          <TargetForm session={session} disabled={!!busy} onCreated={created => {
-            setError('');
-            setNewTarget(created);
-            setTarget(created.target_id);
-            setNotice('Target created.');
-            void client.invalidateQueries({ queryKey: targetsKey, exact: true });
-          }} />
+          {!targets.isPending && !targets.isError && <p className="text-sm">
+            {activeTargets.length ? 'The target comes from your Profile.' : 'You have no target yet.'}{' '}
+            <Link className="underline underline-offset-4" href={TARGET_FIELDS.home}>
+              {activeTargets.length ? TARGET_FIELDS.change : TARGET_FIELDS.set}</Link>.
+          </p>}
         </section>
       </div>
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">{busy || notice}</p>

@@ -27,7 +27,7 @@ test('Career workspace keeps every tool reachable and closes the mobile drawer',
   test.skip(!enabled, 'Runs with the Career workspace enabled');
   test.setTimeout(90_000);
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: 'Set a career target' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Set your target on Profile' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.getByRole('link', { name: 'Open Career Coach' }).click();
   await expect(page).toHaveURL(/\/dashboard\/career$/);

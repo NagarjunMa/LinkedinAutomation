@@ -47,22 +47,13 @@ async function stubReview(page: Page, pauseAfterAppend = false) {
     return route.fulfill({ json: path.endsWith('/evidence') ? [current] : current });
   });
   let versions = [1];
-  let targets: Schemas['CareerTarget'][] = [];
+  const targets: Schemas['CareerTarget'][] = [target];
   let revoked = false;
   let rejectUpload = true;
   let pauseList = false;
   let releaseList = () => {};
   const listMayFinish = new Promise<void>(resolve => { releaseList = resolve; });
-  await page.route('**/api/v1/career/targets**', route => {
-    if (route.request().method() === 'POST') {
-      expect(route.request().postDataJSON()).toEqual({
-        role_family: 'Platform Engineer', seniority: 'Senior', desired_work: ['Task scheduling'],
-      });
-      targets = [target];
-      return route.fulfill({ status: 201, json: target });
-    }
-    return route.fulfill({ json: targets });
-  });
+  await page.route('**/api/v1/career/targets**', route => route.fulfill({ json: targets }));
   await page.route('**/api/v1/career/linkedin-profiles**', async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -173,11 +164,10 @@ test('reviews cited findings and leaves the clipboard unchanged when copy is rev
   await page.getByLabel('Saved PDF version').selectOption('profile-export:1');
   await expect(page.getByRole('button', { name: 'How LinkedIn Review works' })).toBeVisible();
   await expect(page.getByText('LinkedIn Review does not use credits.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Seniority' })).toHaveAccessibleDescription(/The resume check judges your resume against this level/);
-  await page.getByRole('textbox', { name: 'Target role' }).fill('Platform Engineer');
-  await page.getByLabel('Seniority').fill('Senior');
-  await page.getByLabel('Target priorities').fill('Task scheduling');
-  await page.getByRole('button', { name: 'Create target' }).click();
+  // The one saved target comes from the Profile and is already chosen.
+  await expect(page.getByLabel('Saved target')).toHaveValue(target.target_id);
+  await expect(page.getByRole('link', { name: 'Change your target on Profile' })).toHaveAttribute('href', '/dashboard/profile');
+  await expect(page.getByRole('button', { name: 'Create target' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Run review' }).click();
   await expect(page.getByText('Make scheduler ownership clearer.')).toBeVisible();
   await expect(page.getByText('LinkedIn PDF · About on page 1')).toBeVisible();

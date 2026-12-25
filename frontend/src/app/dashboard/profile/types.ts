@@ -4,6 +4,9 @@ export interface JobPreferences {
     salaryRange: string;
     market: '' | 'US' | 'IN';
     jobDescription: string;
+    seniority: string;
+    /** One priority per line, as typed. */
+    priorities: string;
 }
 
 export interface ResumeVersion {

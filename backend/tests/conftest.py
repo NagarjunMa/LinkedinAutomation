@@ -54,6 +54,23 @@ def _create_sqlite_tables(engine) -> None:
     )
 
     sa.Table(
+        "career_targets",
+        meta,
+        sa.Column("user_id", sa.String(100), sa.ForeignKey("users.user_id"), primary_key=True),
+        sa.Column("id", sa.String(36), primary_key=True),
+        sa.Column("role_family", sa.String(200), nullable=False),
+        sa.Column("seniority", sa.String(200), nullable=False),
+        sa.Column("location", sa.String(200)),
+        sa.Column("desired_work", sa.JSON, nullable=False),
+        sa.Column("exclusions", sa.JSON, nullable=False),
+        sa.Column("jd_user_id", sa.String(100)),
+        sa.Column("jd_source_id", sa.String(36)),
+        sa.Column("jd_source_version", sa.Integer),
+        sa.Column("jd_source_kind", sa.String(32)),
+        sa.Column("status", sa.String(8), nullable=False, server_default="active"),
+    )
+
+    sa.Table(
         "waitlist_entries",
         meta,
         sa.Column("id", sa.String(36), primary_key=True),
