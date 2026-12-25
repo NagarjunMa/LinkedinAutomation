@@ -176,27 +176,32 @@ function AccountProfile({ userId }: { userId: string }) {
     if (editedPrefs.jobDescription.trim() !== data.preferences.jobDescription.trim()) {
       patch.target_job_description = editedPrefs.jobDescription.trim() || null;
     }
-    const seniority = editedPrefs.seniority.trim();
+    // The role, seniority and priorities are saved together as the one career target.
+    const savedSeniority = data.preferences.seniority.trim();
+    // A saved target cannot lose its seniority, so a cleared box keeps the saved one.
+    const keptSeniority = !editedPrefs.seniority.trim() && !!savedSeniority;
+    const seniority = editedPrefs.seniority.trim() || savedSeniority;
     const priorities = lines(editedPrefs.priorities);
-    const seniorityChanged = seniority !== data.preferences.seniority.trim();
+    const seniorityChanged = seniority !== savedSeniority;
     const prioritiesChanged = JSON.stringify(priorities) !== JSON.stringify(lines(data.preferences.priorities));
-    if (seniorityChanged || prioritiesChanged) {
-      // The role, seniority and priorities are saved together as the one career target.
-      const role = editedPrefs.roles.find(Boolean) ?? '';
-      if (!role || !seniority) {
-        setPreferenceMessage({ text: TARGET_FIELDS.incomplete, error: true });
-        return;
-      }
-      if (priorities.length > LIMITS.targetPrioritiesMax
-        || [role, seniority, ...priorities].some(text => text.length > LIMITS.evidenceLabelMax)) {
-        setPreferenceMessage({ text: TARGET_FIELDS.tooLong, error: true });
-        return;
-      }
-      if (seniorityChanged) patch.target_seniority = seniority;
-      if (prioritiesChanged) patch.target_priorities = priorities;
+    const role = editedPrefs.roles.find(Boolean) ?? '';
+    if ((seniorityChanged || prioritiesChanged) && (!role || !seniority)) {
+      setPreferenceMessage({ text: TARGET_FIELDS.incomplete, error: true });
+      return;
     }
+    // With a target, the server holds the role to the target's limits on every save.
+    if (seniority && (priorities.length > LIMITS.targetPrioritiesMax
+      || [role, seniority, ...priorities].some(text => text.length > LIMITS.evidenceLabelMax))) {
+      setPreferenceMessage({ text: TARGET_FIELDS.tooLong, error: true });
+      return;
+    }
+    if (seniorityChanged) patch.target_seniority = seniority;
+    if (prioritiesChanged) patch.target_priorities = priorities;
+    const done = { text: keptSeniority ? `Preferences updated. ${TARGET_FIELDS.seniorityKept}` : 'Preferences updated successfully' };
     if (!Object.keys(patch).length) {
+      setEditedPrefs(data.preferences);
       setIsEditingPrefs(false);
+      setPreferenceMessage(keptSeniority ? done : null);
       return;
     }
 
@@ -209,7 +214,7 @@ function AccountProfile({ userId }: { userId: string }) {
       setData(prev => ({ ...prev, preferences }));
       setEditedPrefs(preferences);
       setIsEditingPrefs(false);
-      setPreferenceMessage({ text: 'Preferences updated successfully' });
+      setPreferenceMessage(done);
     } catch {
       if (isCurrentUser(userId)) {
         setPreferenceMessage({ text: 'Failed to update preferences. Try again.', error: true });

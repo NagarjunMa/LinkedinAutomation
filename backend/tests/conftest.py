@@ -53,6 +53,7 @@ def _create_sqlite_tables(engine) -> None:
         sa.Column("created_at", sa.DateTime, server_default=sa.func.now()),
     )
 
+    # Hand copy of CareerTargetRow (app/models/career.py), with JSON for its JSONB columns. Keep in step.
     sa.Table(
         "career_targets",
         meta,
@@ -212,6 +213,7 @@ def _create_sqlite_tables(engine) -> None:
         sa.Column("company_size_preference", JSON),
         sa.Column("target_market", sa.String(8)),
         sa.Column("target_job_description", sa.Text),
+        sa.Column("career_target_id", sa.String(36)),
         sa.Column("ai_profile_summary", sa.Text),
         sa.Column("ai_strengths", JSON),
         sa.Column("ai_improvement_areas", JSON),
