@@ -1,0 +1,622 @@
+{
+  "family": "data",
+  "label": "Data engineering",
+  "unit": "project",
+  "opening_prompts": [
+    "Which project do you want to start with? Give it a short name and say in one line what it was."
+  ],
+  "required_slots": {
+    "junior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "mid": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "senior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ],
+    "staff": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ]
+  },
+  "tells": [
+    {
+      "id": "data.tool_list",
+      "slot": "personal_contribution",
+      "question": "data.personal_contribution.3",
+      "pattern": "(?:\\b(airflow|spark|snowflake|kafka|dbt|databricks|redshift|bigquery|hadoop|glue|flink)\\b.*){3}"
+    },
+    {
+      "id": "data.built_pipelines",
+      "slot": "personal_contribution",
+      "unless": "number",
+      "question": "data.personal_contribution.1",
+      "pattern": "\\b(built|developed|created|maintain\\w*) (etl |elt |data |batch )?pipelines?\\b"
+    },
+    {
+      "id": "data.big_data",
+      "slot": "scope_and_scale",
+      "unless": "number",
+      "question": "data.scope_and_scale.1",
+      "pattern": "\\b(big data|large (datasets?|volumes?)|at scale|petabyte[- ]scale)\\b"
+    },
+    {
+      "id": "data.real_time",
+      "slot": "key_decisions_and_tradeoffs",
+      "unless": "number",
+      "question": "data.key_decisions_and_tradeoffs.2",
+      "pattern": "\\b(real[- ]time|streaming)\\b"
+    },
+    {
+      "id": "data.pattern_as_reason",
+      "slot": "key_decisions_and_tradeoffs",
+      "unless": "rejected_option",
+      "question": "data.key_decisions_and_tradeoffs.1",
+      "pattern": "\\b(medallion|data mesh|modern data stack|lakehouse)\\b"
+    },
+    {
+      "id": "data.model_without_grain",
+      "slot": "key_decisions_and_tradeoffs",
+      "question": "data.key_decisions_and_tradeoffs.3",
+      "pattern": "\\b(star schema|dimensional model)\\b"
+    },
+    {
+      "id": "data.quality_claim",
+      "slot": "outcome_and_evidence",
+      "question": "data.outcome_and_evidence.5",
+      "pattern": "\\b(improved|ensured) (data )?(quality|integrity|accuracy)\\b"
+    },
+    {
+      "id": "data.abstract_outcome",
+      "slot": "outcome_and_evidence",
+      "question": "data.outcome_and_evidence.4",
+      "pattern": "\\b(single source of truth|data-driven|democrati[sz]ed|actionable insights)\\b"
+    },
+    {
+      "id": "data.bare_handled",
+      "slot": "hardest_problem",
+      "question": "data.hardest_problem.2",
+      "pattern": "\\b(handled|ensured) (schema changes|late[- ]arriving data|idempotency)\\b"
+    }
+  ],
+  "slots": {
+    "problem_context": {
+      "questions": [
+        {
+          "id": "data.problem_context.1",
+          "text": "Who used this data, and what could they not do, or not trust, before you started?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "who_affected"
+          ]
+        },
+        {
+          "id": "data.problem_context.2",
+          "text": "What was wrong with the data in plain terms: late, wrong, missing, duplicated, slow, or too costly?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.problem_context.3",
+          "text": "By when did the data need to be ready, and how often was it late?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "data.problem_context.4",
+          "text": "How did the problem show up: a wrong number in a report, a complaint, a failed job, a bill?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.problem_context.5",
+          "text": "They asked for real-time. What did they actually need it for, and how fresh did it really have to be?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.problem_context.6",
+          "text": "Was this one team's problem or the same problem in several teams? Who agreed it was worth fixing at that level?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "personal_contribution": {
+      "questions": [
+        {
+          "id": "data.personal_contribution.1",
+          "text": "Which pipelines, tables or models did you build or change yourself? Name one.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "own_part"
+          ]
+        },
+        {
+          "id": "data.personal_contribution.2",
+          "text": "Where did the data come from, where did it land, and how often did it run?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.personal_contribution.3",
+          "text": "You listed several tools. What did you do with each one on this project?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.personal_contribution.4",
+          "text": "Which part of the flow was yours: getting the data in, transforming it, or serving it? Who owned the other parts?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.personal_contribution.5",
+          "text": "Did this start from a tutorial or a course project? What did you change or add beyond it?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "data.personal_contribution.6",
+          "text": "What did you do that was not writing pipeline code: design, review, setting a standard, unblocking someone?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "scope_and_scale": {
+      "questions": [
+        {
+          "id": "data.scope_and_scale.1",
+          "text": "Roughly how much data went through it: rows or events per day, or total size? A rough figure is fine.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "data.scope_and_scale.2",
+          "text": "How many sources fed it, and how many tables or pipelines came out of it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.scope_and_scale.3",
+          "text": "Who used the output, and about how many people or teams?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.scope_and_scale.4",
+          "text": "How fresh did the data have to be, and was there an agreed time it had to land by?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.scope_and_scale.5",
+          "text": "If this pipeline stopped for a day, which reports, teams or systems would be affected?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.scope_and_scale.6",
+          "text": "How many other teams build on top of it or follow the standard you set?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "key_decisions_and_tradeoffs": {
+      "questions": [
+        {
+          "id": "data.key_decisions_and_tradeoffs.1",
+          "text": "What other way could you have built it, and why did you not?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative"
+          ]
+        },
+        {
+          "id": "data.key_decisions_and_tradeoffs.2",
+          "text": "Did it run in batches or continuously? Why was that enough, or why was it needed?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.key_decisions_and_tradeoffs.3",
+          "text": "What does one row in your main table stand for?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.key_decisions_and_tradeoffs.4",
+          "text": "Did each run rebuild everything or only add what was new? What did that choice cost you?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "cost"
+          ]
+        },
+        {
+          "id": "data.key_decisions_and_tradeoffs.5",
+          "text": "What happens if the job is run twice, or dies halfway?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.key_decisions_and_tradeoffs.6",
+          "text": "What did the choice cost to run each month, and did cost change your design?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "hardest_problem": {
+      "questions": [
+        {
+          "id": "data.hardest_problem.1",
+          "text": "What went wrong with the data, and who noticed first: a check you had, or someone using the data?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_obstacle"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.2",
+          "text": "How far back was the data wrong, and how did you repair the old data?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.3",
+          "text": "What did you look at to find the cause: logs, row counts, a query, the run history?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.4",
+          "text": "How long was it wrong before anyone knew, and how long did the fix take?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.5",
+          "text": "Who did you tell when a number people had already seen changed?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.6",
+          "text": "What check or rule did you add so it could not happen quietly again?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.7",
+          "text": "How do you re-run 2 years of data without blowing the budget or locking the production DB?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.hardest_problem.8",
+          "text": "How do you handle it when a source team changes a column from an INT to a STRING?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "outcome_and_evidence": {
+      "questions": [
+        {
+          "id": "data.outcome_and_evidence.1",
+          "text": "What changed, in numbers: run time, freshness, failed runs, cost, or tickets? What was it before?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.2",
+          "text": "Where does that number come from: the scheduler's history, the warehouse bill, a query you ran, a ticket count?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "source"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.3",
+          "text": "Is that an exact figure or your best estimate?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.4",
+          "text": "What can people do now that they could not before? Who uses it, and how do you know?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative_evidence"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.5",
+          "text": "You said data quality improved. What did you count: failed checks, bad rows, incidents, complaints?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.6",
+          "text": "Did the saving come only from your change, or did something else change in the same period?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.outcome_and_evidence.7",
+          "text": "Did other teams adopt it? How many, and did you set how its success is measured?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "reflection": {
+      "questions": [
+        {
+          "id": "data.reflection.1",
+          "text": "If you rebuilt this pipeline or model today, what is one thing you would do differently, and what happened that makes you say so?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_change"
+          ]
+        },
+        {
+          "id": "data.reflection.2",
+          "text": "What surprised you about the data once it was running for real?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.reflection.3",
+          "text": "Which check, test or alert do you wish had existed from day one?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.reflection.4",
+          "text": "What do you now do on every project because of this one?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.reflection.5",
+          "text": "What did the wider team or company change because of it: a standard, a review step, an agreement with source teams?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "alignment_and_influence": {
+      "questions": [
+        {
+          "id": "data.alignment_and_influence.1",
+          "text": "Who had to agree before this went live: the team that owns the source system, the people using the data, or another data team?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        },
+        {
+          "id": "data.alignment_and_influence.2",
+          "text": "Did anyone want something different: a faster refresh, a different definition, a different deadline? What did you agree in the end?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.alignment_and_influence.3",
+          "text": "How do you push back when a request doesn't make sense?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.alignment_and_influence.4",
+          "text": "Did the team that produces the source data have to change anything for you? How did you get them to do it?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.alignment_and_influence.5",
+          "text": "What did you give up to reach agreement?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "data.alignment_and_influence.6",
+          "text": "Is there a standard, template or agreement from this work that other teams now follow? How many?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    }
+  }
+}

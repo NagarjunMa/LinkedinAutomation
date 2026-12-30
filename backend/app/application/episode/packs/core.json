@@ -1,0 +1,29 @@
+{
+  "slot_order": ["personal_contribution", "outcome_and_evidence", "key_decisions_and_tradeoffs", "problem_context", "hardest_problem", "scope_and_scale", "reflection", "alignment_and_influence"],
+  "empty_patterns": ["^\\W*$", "^(n/?a|none|nothing|no|nope|idk|i don'?t know|not sure|skip)\\W*$"],
+  "features": {
+    "problem_context": [{"feature": "min_words_12", "probe": "who_affected"}],
+    "personal_contribution": [{"feature": "first_person", "probe": "own_part"}],
+    "scope_and_scale": [{"feature": "number", "probe": "size"}],
+    "key_decisions_and_tradeoffs": [{"feature": "rejected_option", "probe": "alternative"}, {"feature": "cost_named", "probe": "cost"}],
+    "hardest_problem": [{"feature": "min_words_20", "probe": "specific_obstacle"}],
+    "outcome_and_evidence": [{"feature": "number", "probe": "baseline"}],
+    "reflection": [{"feature": "min_words_10", "probe": "specific_change"}],
+    "alignment_and_influence": [{"feature": "min_words_12", "probe": "other_party"}]
+  },
+  "tells": [
+    {"id": "core.hedge_verb", "slot": "personal_contribution", "pattern": "\\b(helped|assisted|supported|contributed to|was involved in|worked on|participated in|exposure to|responsible for)\\b", "probe": "own_part"},
+    {"id": "core.instruction_reason", "slot": "problem_context", "pattern": "\\b(my manager asked|(was|were) asked to|the pms? (asked|wanted)|pm asked|was assigned|told to)\\b", "probe": "stakes"},
+    {"id": "core.problem_adjective", "slot": "problem_context", "pattern": "\\b(tech debt|needed improving|needed to be improved|hard to maintain)\\b", "unless": "number", "probe": "who_affected"},
+    {"id": "core.size_adjective", "slot": "scope_and_scale", "pattern": "\\b(large[- ]scale|high[- ]traffic|enterprise([- ]grade)?|mission[- ]critical|(many|several|multiple) teams|a lot of|huge|massive|multi-million|various)\\b", "unless": "number", "probe": "size"},
+    {"id": "core.generic_virtue", "slot": "key_decisions_and_tradeoffs", "pattern": "\\b(scalable|scales well|scalability|robust|best practice|industry standard|more modern|flexible|flexibility|reliable)\\b", "unless": "rejected_option", "probe": "alternative"},
+    {"id": "core.smooth_or_generic", "slot": "hardest_problem", "pattern": "\\b(went smoothly|no (real )?(issues|problems)|weren'?t really any issues|some (performance |data quality )?(issues|challenges|problems)|a lot of challenges|various (issues|challenges))\\b", "probe": "specific_obstacle"},
+    {"id": "core.unnamed_blame", "slot": "hardest_problem", "pattern": "\\b(somebody|someone|another team) (pushed|broke|changed|deleted)\\b", "probe": "specific_obstacle"},
+    {"id": "core.direction_word", "slot": "outcome_and_evidence", "pattern": "\\b(improved|optimi[sz]ed|enhanced|streamlined|significantly|faster|better|boosted)\\b", "unless": "number", "probe": "baseline"},
+    {"id": "core.number_no_baseline", "slot": "outcome_and_evidence", "pattern": "\\d", "unless": "baseline", "probe": "baseline"},
+    {"id": "core.number_no_source", "slot": "outcome_and_evidence", "pattern": "\\d", "unless": "source", "probe": "source"},
+    {"id": "core.output_as_outcome", "slot": "outcome_and_evidence", "pattern": "\\b(shipped|deployed|launched|delivered|went live|it'?s live)\\b", "unless": "number", "probe": "alternative_evidence"},
+    {"id": "core.platitude", "slot": "reflection", "pattern": "\\b(communicate (better|more)|learned a lot|importance of|wouldn'?t change anything|it went well|wish i'?d thought)\\b", "probe": "specific_change"},
+    {"id": "core.buy_in", "slot": "alignment_and_influence", "pattern": "\\b(got buy-in|buy-in from|convinced everyone|collaborated cross-functionally|worked cross-functionally|aligned (the |all )?stakeholders)\\b", "probe": "other_party"}
+  ]
+}
