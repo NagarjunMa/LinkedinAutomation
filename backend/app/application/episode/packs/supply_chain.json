@@ -1,0 +1,687 @@
+{
+  "family": "supply_chain",
+  "label": "Supply chain",
+  "unit": "episode",
+  "required_slots": {
+    "junior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "mid": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "senior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ],
+    "staff": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ]
+  },
+  "opening_prompts": [
+    "Pick one event, not your whole role: a shortage, a negotiation, a cost cut, a system rollout, or a month that did not go to plan. Give it a short name and say in one line what happened.",
+    "What is one thing about how the process runs today that is different because of you? What was it like before?"
+  ],
+  "tells": [
+    {
+      "id": "supply_chain.avoidance_as_saving",
+      "slot": "outcome_and_evidence",
+      "question": "supply_chain.outcome_and_evidence.4",
+      "pattern": "\\b(negotiated down|against the (supplier'?s )?(proposal|quote)|versus the other bids|avoided an increase|held prices? flat)\\b"
+    },
+    {
+      "id": "supply_chain.unrealised_saving",
+      "slot": "outcome_and_evidence",
+      "question": "supply_chain.outcome_and_evidence.5",
+      "pattern": "\\b(secured|negotiated|identified|projected|potential)\\b[^.]*\\b(savings?|reduction)\\b"
+    },
+    {
+      "id": "supply_chain.percent_without_amount",
+      "slot": "outcome_and_evidence",
+      "unless": "money",
+      "question": "supply_chain.outcome_and_evidence.2",
+      "pattern": "\\d\\s?%"
+    },
+    {
+      "id": "supply_chain.measure_undefined",
+      "slot": "outcome_and_evidence",
+      "question": "supply_chain.outcome_and_evidence.6",
+      "pattern": "\\b(otif|on[- ]time delivery|fill rate|forecast accuracy|service level)\\b"
+    },
+    {
+      "id": "supply_chain.cost_without_service",
+      "slot": "outcome_and_evidence",
+      "unless": "service_named",
+      "question": "supply_chain.outcome_and_evidence.7",
+      "pattern": "\\b(costs?|spend|inventory|stock)\\b[^.]*\\b(reduc\\w+|cut|lower\\w*|fell|down)\\b|\\b(reduc\\w+|cut|lower\\w*)\\b[^.]*\\b(costs?|spend|inventory|stock)\\b"
+    },
+    {
+      "id": "supply_chain.duty_phrase",
+      "slot": "personal_contribution",
+      "question": "supply_chain.personal_contribution.1",
+      "pattern": "\\b(managed (inventory|vendor relationships|suppliers)|supporting procurement|coordinated with suppliers|supported the s&op)"
+    },
+    {
+      "id": "supply_chain.we_negotiated",
+      "slot": "personal_contribution",
+      "question": "supply_chain.personal_contribution.3",
+      "pattern": "\\bwe (negotiated|reduced|achieved|saved)\\b"
+    },
+    {
+      "id": "supply_chain.system_without_action",
+      "slot": "personal_contribution",
+      "unless": "min_words_25",
+      "question": "supply_chain.personal_contribution.4",
+      "pattern": "\\b(sap|oracle|kinaxis|excel|jda|blue yonder|manhattan)\\b"
+    },
+    {
+      "id": "supply_chain.method_without_numbers",
+      "slot": "key_decisions_and_tradeoffs",
+      "unless": "number",
+      "question": "supply_chain.key_decisions_and_tradeoffs.5",
+      "pattern": "\\b(jit|just[- ]in[- ]time|lean|abc analysis|six sigma)\\b"
+    }
+  ],
+  "slots": {
+    "problem_context": {
+      "questions": [
+        {
+          "id": "supply_chain.problem_context.1",
+          "text": "What was going wrong in numbers: late orders, stock-outs, excess stock, cost? Which one, and how big?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "supply_chain.problem_context.2",
+          "text": "Who felt it: a customer, a production line, a store, finance?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "who_affected"
+          ]
+        },
+        {
+          "id": "supply_chain.problem_context.3",
+          "text": "What set it off: a supplier problem, a price increase, a contract ending, a peak, a new system?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.problem_context.4",
+          "text": "What would it have cost if nobody had acted for another quarter?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "supply_chain.problem_context.5",
+          "text": "How did you find out: a report, a customer complaint, a line stoppage, an audit?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.problem_context.6",
+          "text": "Who decided this was the priority over other work, and what was your part in that?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "personal_contribution": {
+      "questions": [
+        {
+          "id": "supply_chain.personal_contribution.1",
+          "text": "What specifically did you do?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "own_part"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.2",
+          "text": "What was your specific role? What decision did you personally make?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.3",
+          "text": "In the negotiation, where did you sit? Did you speak to the supplier, prepare the numbers, or approve the deal?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.4",
+          "text": "Which system and which part of it did you work in, and what did you do there: run reports, change settings, build the plan?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.5",
+          "text": "Was this a class project, an internship or a job? What did the company or sponsor do with your work?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.6",
+          "text": "What would have been different if you had not been in that seat?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.7",
+          "text": "What did your team do, and what did you do yourself?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.personal_contribution.8",
+          "text": "Which calls were yours, which were your manager's or the board's, and which were the supplier's or customer's?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "scope_and_scale": {
+      "questions": [
+        {
+          "id": "supply_chain.scope_and_scale.1",
+          "text": "Roughly how much spend, or how much stock, was in your area per year? A rough figure is fine.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.2",
+          "text": "How many suppliers, SKUs, sites or lanes did this cover?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.3",
+          "text": "How much moved through it: orders, pallets or shipments per day or month?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.4",
+          "text": "How many people worked on it, and for how long?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.5",
+          "text": "Was the data real company data? How many items or locations were in it?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.6",
+          "text": "How many people reported to you, and how many sites?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.scope_and_scale.7",
+          "text": "What share of the company's spend, volume or network was this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "key_decisions_and_tradeoffs": {
+      "questions": [
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.1",
+          "text": "What other options did you look at, and why not those?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.2",
+          "text": "What data did you look at before you decided?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.3",
+          "text": "What did you give up: service, cost, stock, speed or flexibility?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "cost"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.4",
+          "text": "Beyond the unit price, what else went into the cost: freight, quality, lead time, extra stock?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.5",
+          "text": "How did you set the stock level or the forecast method: from what numbers?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.6",
+          "text": "Who signed it off, and who argued against it?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.key_decisions_and_tradeoffs.7",
+          "text": "What risk did the company take on with this choice, and how did you cover it?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "hardest_problem": {
+      "questions": [
+        {
+          "id": "supply_chain.hardest_problem.1",
+          "text": "What happened, and how did you first find out?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_obstacle"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.2",
+          "text": "What did you do in the first few days to keep orders or production going?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.3",
+          "text": "What turned out to be the cause?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.4",
+          "text": "How big was the damage: late orders, lost days, extra freight, excess stock?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.5",
+          "text": "What did you change afterward?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.6",
+          "text": "Who did you have to tell, and when: customers, the plant, finance?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.hardest_problem.7",
+          "text": "What changed in the supplier base, the contract or the process so that it cannot happen the same way again?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "outcome_and_evidence": {
+      "questions": [
+        {
+          "id": "supply_chain.outcome_and_evidence.1",
+          "text": "What was the number before, and what was it after?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.2",
+          "text": "15% of what? What was the starting spend or cost, and over what period?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.3",
+          "text": "Where does the number come from: a finance report, the ERP, a supplier scorecard?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "source"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.4",
+          "text": "Was it a lower price than you paid before, or an increase you prevented?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.5",
+          "text": "Did the saving show up in invoices or the budget, or is it the figure from the contract?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.6",
+          "text": "How was that measured: on time against which date, accuracy at which level and how far ahead?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.7",
+          "text": "What happened to the other side: did service hold when cost or stock went down?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.8",
+          "text": "Did finance agree the figure?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.9",
+          "text": "How much of that was your work, and how much was volume, prices or the market moving?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.outcome_and_evidence.10",
+          "text": "If it was never measured, say so. What can you point to instead: a contract signed, a process still in use, a stock-out that stopped happening?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative_evidence"
+          ]
+        }
+      ]
+    },
+    "reflection": {
+      "questions": [
+        {
+          "id": "supply_chain.reflection.1",
+          "text": "What would you do differently next time, and what happened that makes you say that?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_change"
+          ]
+        },
+        {
+          "id": "supply_chain.reflection.2",
+          "text": "What did you change afterward?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.reflection.3",
+          "text": "What can you do now that you could not before?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "supply_chain.reflection.4",
+          "text": "Which assumption turned out wrong: about demand, the supplier, lead time or the system?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.reflection.5",
+          "text": "What do you now check before a similar decision?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.reflection.6",
+          "text": "What rule, contract term or review step did the organisation adopt because of this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "alignment_and_influence": {
+      "questions": [
+        {
+          "id": "supply_chain.alignment_and_influence.1",
+          "text": "Who wanted something different: sales, finance, the plant, the supplier? What did each want?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        },
+        {
+          "id": "supply_chain.alignment_and_influence.2",
+          "text": "What did you show them to settle it: an analysis, a cost comparison, a trial?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.alignment_and_influence.3",
+          "text": "Why did the supplier agree? What did they get?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.alignment_and_influence.4",
+          "text": "What did you give up to get agreement?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.alignment_and_influence.5",
+          "text": "In which meeting was it decided, and who had the final say?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "supply_chain.alignment_and_influence.6",
+          "text": "Whose targets or budget got worse because of this, and how did you handle that?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    }
+  }
+}

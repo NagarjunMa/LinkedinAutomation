@@ -1,0 +1,746 @@
+{
+  "family": "software",
+  "label": "Software engineering",
+  "unit": "project",
+  "opening_prompts": [
+    "Which project do you want to start with? Give it a short name and say in one line what it was."
+  ],
+  "required_slots": {
+    "junior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "mid": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence"
+    ],
+    "senior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ],
+    "staff": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ]
+  },
+  "tells": [],
+  "slots": {
+    "problem_context": {
+      "questions": [
+        {
+          "id": "software.problem_context.1",
+          "text": "What was actually going wrong before you started, and who felt it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "who_affected"
+          ]
+        },
+        {
+          "id": "software.problem_context.2",
+          "text": "What would have happened if nobody had done this for another six months?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "software.problem_context.3",
+          "text": "But who was the customer?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.problem_context.4",
+          "text": "Why did this get done then, and not earlier or later?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.problem_context.5",
+          "text": "Was this assigned, or did you pick the problem? If you picked it, what made you care about it?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.problem_context.6",
+          "text": "How did you find out it was a problem: a number, a complaint, an incident?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.problem_context.7",
+          "text": "Who decided this was worth doing over the other things on the roadmap, and what was your part in that?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.problem_context.8",
+          "text": "Was there agreement that this was a problem when you started? Who did not think so?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "personal_contribution": {
+      "questions": [
+        {
+          "id": "software.personal_contribution.1",
+          "text": "You said 'we'. Which parts did you write or decide yourself?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "own_part"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.2",
+          "text": "If I looked at the commit history or the design doc, what would have your name on it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.3",
+          "text": "What did someone else on the team own that you did not touch?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.4",
+          "text": "Tell me more about how that worked.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.5",
+          "text": "Did you follow a tutorial or starter template for any of it? Which parts are yours beyond that?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.6",
+          "text": "What would not have happened if you had been on holiday for those months?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.7",
+          "text": "Which decisions did you drive, which did you influence, and which were made by others?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.8",
+          "text": "What was the project's roadmap? Did you come up with it?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.personal_contribution.9",
+          "text": "You led it. What did you do that was not writing code: what did you write, review, or unblock?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "scope_and_scale": {
+      "questions": [
+        {
+          "id": "software.scope_and_scale.1",
+          "text": "How many people worked on it, and for how long?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.2",
+          "text": "Roughly how much load or data did it handle: users, requests a second, rows, devices? A rough figure is fine.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.3",
+          "text": "Who used the thing you built?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.4",
+          "text": "Has anyone other than you used it? How many, and how do you know?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.5",
+          "text": "Which other teams or services depended on it?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.6",
+          "text": "How long did the major milestones take, and why that long?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.7",
+          "text": "If your change had gone wrong, what would have broken and for whom?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.8",
+          "text": "Who are the stakeholders? What was the scope of the project?",
+          "levels": [
+            "staff"
+          ]
+        },
+        {
+          "id": "software.scope_and_scale.9",
+          "text": "How many teams had to change their plans because of this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "key_decisions_and_tradeoffs": {
+      "questions": [
+        {
+          "id": "software.key_decisions_and_tradeoffs.1",
+          "text": "Why did you choose X technology over Y technology?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.2",
+          "text": "What other approaches did you consider? Why did you settle on this one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.3",
+          "text": "What did you give up by choosing it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "cost"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.4",
+          "text": "Is there something unusual or atypical about your side project? If so, why?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.5",
+          "text": "What limitations or risks came with the approach you ultimately chose, and how did you mitigate them?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.6",
+          "text": "What trade-offs did you have to make to achieve this? (quality, cost, time)",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.7",
+          "text": "What happens when a dependency is unavailable? What breaks at a different scale?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.8",
+          "text": "Who made the final call, and who disagreed?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.9",
+          "text": "Which guarantees does the design rely on?",
+          "levels": [
+            "staff"
+          ]
+        },
+        {
+          "id": "software.key_decisions_and_tradeoffs.10",
+          "text": "Did this decision bind other teams? What did you choose that was worse for your team and better for the org?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "hardest_problem": {
+      "questions": [
+        {
+          "id": "software.hardest_problem.1",
+          "text": "What was the hardest part, and how did you handle it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_obstacle"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.2",
+          "text": "What are some things that did not work and you had to adjust?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.3",
+          "text": "How did you first notice something was wrong: an alert, a user, a test?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.4",
+          "text": "What were you seeing? What were you expecting to happen?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.5",
+          "text": "Which tool or command did you use to narrow it down, and what did it show?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.6",
+          "text": "What was the bug that took you longest? What did you try first that did not work?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.7",
+          "text": "How long between noticing and fixing?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.8",
+          "text": "Did you roll back or fix forward, and how did you decide?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.9",
+          "text": "What did you change afterward so it could not happen the same way again?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.hardest_problem.10",
+          "text": "Was this blocking other teams? How did you keep them informed while you worked on it?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "outcome_and_evidence": {
+      "questions": [
+        {
+          "id": "software.outcome_and_evidence.1",
+          "text": "What was the number before, and what was it after?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.2",
+          "text": "Where did that number come from: which dashboard, query, or test?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "source"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.3",
+          "text": "Over what period did you compare?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.4",
+          "text": "And then what happened? What was the outcome?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.5",
+          "text": "If you never measured it, say so. What can you point to instead: who used it, what it let people stop doing?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative_evidence"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.6",
+          "text": "Does it have users, downloads, stars, or a placement? How did you count?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.7",
+          "text": "Did you run any profiling, testing, or analysis to validate your design or implementation?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.8",
+          "text": "How do you know your change caused that, and not something else that shipped?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.9",
+          "text": "What was the evaluation metric and why was it relevant to business objectives?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.10",
+          "text": "Why that metric? What could have looked good on it while users were worse off?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.outcome_and_evidence.11",
+          "text": "Did you define the success metric, or change how the team measures this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "reflection": {
+      "questions": [
+        {
+          "id": "software.reflection.1",
+          "text": "Is there anything you wish you'd done differently?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_change"
+          ]
+        },
+        {
+          "id": "software.reflection.2",
+          "text": "What do you wish you'd known at the start?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.reflection.3",
+          "text": "What would you change today?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.reflection.4",
+          "text": "What can you do now that you could not before this project?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "software.reflection.5",
+          "text": "Which decision looks worse in hindsight, and was it reasonable at the time?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.reflection.6",
+          "text": "What do you do differently on projects now because of this one?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.reflection.7",
+          "text": "What did the organisation change because of what you learned: a process, a standard, a review step?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "alignment_and_influence": {
+      "questions": [
+        {
+          "id": "software.alignment_and_influence.1",
+          "text": "Who disagreed with the strategy or approach? How was that resolved?",
+          "levels": [
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.2",
+          "text": "Did you drive the alignment process and convince key decision-makers?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.3",
+          "text": "What was the other side's reasoning, in their words?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.4",
+          "text": "What did you write or build to make the case: a doc, a prototype, a measurement?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.5",
+          "text": "What did you concede?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.6",
+          "text": "Which teams' roadmaps changed because of this?",
+          "levels": [
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.7",
+          "text": "What was unclear when you started that you had to define yourself?",
+          "levels": [
+            "staff"
+          ]
+        },
+        {
+          "id": "software.alignment_and_influence.8",
+          "text": "Who reviewed your design, and what did they push back on?",
+          "levels": [
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        }
+      ]
+    }
+  }
+}

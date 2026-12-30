@@ -1,0 +1,644 @@
+{
+  "family": "project_management",
+  "label": "Project and program management",
+  "unit": "project",
+  "opening_prompts": [
+    "Which project do you want to start with? Give it a short name and say in one line what it was."
+  ],
+  "required_slots": {
+    "junior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "alignment_and_influence"
+    ],
+    "mid": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "alignment_and_influence"
+    ],
+    "senior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ],
+    "staff": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ]
+  },
+  "slot_order": [
+    "scope_and_scale",
+    "personal_contribution",
+    "outcome_and_evidence",
+    "key_decisions_and_tradeoffs",
+    "alignment_and_influence",
+    "hardest_problem",
+    "problem_context",
+    "reflection"
+  ],
+  "features": {
+    "personal_contribution": [
+      {
+        "feature": "authority",
+        "probe": "authority"
+      }
+    ]
+  },
+  "tells": [
+    {
+      "id": "project_management.coordination_verb",
+      "slot": "personal_contribution",
+      "unless": "min_words_25",
+      "question": "project_management.personal_contribution.1",
+      "pattern": "\\b(managed|oversaw|coordinated|facilitated|liaised|drove|ensured)\\b"
+    },
+    {
+      "id": "project_management.on_time_under_budget",
+      "slot": "outcome_and_evidence",
+      "unless": "number",
+      "question": "project_management.outcome_and_evidence.1",
+      "pattern": "\\bon time and (under|within|on) budget\\b"
+    },
+    {
+      "id": "project_management.every_project",
+      "slot": "outcome_and_evidence",
+      "question": "project_management.outcome_and_evidence.4",
+      "pattern": "\\b(every|all) (my )?projects?\\b.*\\b(on time|under budget)\\b"
+    },
+    {
+      "id": "project_management.satisfied",
+      "slot": "outcome_and_evidence",
+      "question": "project_management.outcome_and_evidence.5",
+      "pattern": "\\b(stakeholders?|client|sponsor|owner) (was|were) (satisfied|happy|pleased)\\b"
+    },
+    {
+      "id": "project_management.method_as_reason",
+      "slot": "key_decisions_and_tradeoffs",
+      "unless": "rejected_option",
+      "question": "project_management.key_decisions_and_tradeoffs.1",
+      "pattern": "\\b(agile|pmbok|best practice|lean|waterfall|prince2|scrum)\\b"
+    },
+    {
+      "id": "project_management.effort_recovery",
+      "slot": "key_decisions_and_tradeoffs",
+      "question": "project_management.key_decisions_and_tradeoffs.4",
+      "pattern": "\\b(worked harder|pulled together|overtime)\\b"
+    },
+    {
+      "id": "project_management.kept_informed",
+      "slot": "alignment_and_influence",
+      "question": "project_management.alignment_and_influence.2",
+      "pattern": "\\bkept (everyone|everybody|them|stakeholders|the client) (informed|in the loop|updated)\\b"
+    },
+    {
+      "id": "project_management.blame",
+      "slot": "hardest_problem",
+      "question": "project_management.hardest_problem.7",
+      "pattern": "\\bthe (vendor|subcontractor|client|contractor|supplier) (failed|let us down|was late|dropped the ball)\\b"
+    }
+  ],
+  "slots": {
+    "problem_context": {
+      "questions": [
+        {
+          "id": "project_management.problem_context.1",
+          "text": "Who was paying for this, and what did they need it for?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "who_affected"
+          ]
+        },
+        {
+          "id": "project_management.problem_context.2",
+          "text": "What was the date that mattered, and what would have happened if it was missed?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "project_management.problem_context.3",
+          "text": "Did you start it, or did you take it over part-way? What state was it in when you arrived?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.problem_context.4",
+          "text": "Why was this run as a programme and not as separate projects? What tied the projects together?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "personal_contribution": {
+      "questions": [
+        {
+          "id": "project_management.personal_contribution.1",
+          "text": "You said 'we'. Which parts did you plan, decide or negotiate yourself?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "own_part"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.2",
+          "text": "What was your biggest contribution to that effort?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.3",
+          "text": "What could you approve or reject on your own, and what had to go to someone above you?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "authority"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.4",
+          "text": "Which documents had your name on them: the plan, the schedule, the budget, the risk log, the reports?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.5",
+          "text": "That risk register, who actually wrote it? You, or someone you asked?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.6",
+          "text": "If you had been away for those months, what would not have happened?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.personal_contribution.7",
+          "text": "Which of the project managers reported to you, and what did you decide that they could not?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "scope_and_scale": {
+      "questions": [
+        {
+          "id": "project_management.scope_and_scale.1",
+          "text": "What was the approved budget or contract value, and which part of it did you control?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "project_management.scope_and_scale.2",
+          "text": "How long was it planned to take, and how long did it take?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.scope_and_scale.3",
+          "text": "How many people worked on it, and how many of them took direction from you?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.scope_and_scale.4",
+          "text": "How many teams or workstreams, and how many outside vendors?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.scope_and_scale.5",
+          "text": "Who was on the steering group, and how senior were they?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.scope_and_scale.6",
+          "text": "How many projects were you running at the same time?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "key_decisions_and_tradeoffs": {
+      "questions": [
+        {
+          "id": "project_management.key_decisions_and_tradeoffs.1",
+          "text": "What was the other option, and why did you not take it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative"
+          ]
+        },
+        {
+          "id": "project_management.key_decisions_and_tradeoffs.2",
+          "text": "What did that choice cost: money, time, scope, or goodwill?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "cost"
+          ]
+        },
+        {
+          "id": "project_management.key_decisions_and_tradeoffs.3",
+          "text": "Who had to approve it, and did anyone disagree?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.key_decisions_and_tradeoffs.4",
+          "text": "When time, scope and budget could not all hold, which one gave, and who decided?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.key_decisions_and_tradeoffs.5",
+          "text": "Was there a project you recommended stopping or changing course on? What happened?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "hardest_problem": {
+      "questions": [
+        {
+          "id": "project_management.hardest_problem.1",
+          "text": "What was the point where this project was most at risk of failing? What did you see first?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_obstacle"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.2",
+          "text": "How did you find out: a report, a site walk, a phone call, a number?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.3",
+          "text": "What did you do in the first day or two?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.4",
+          "text": "How many days or dollars were at stake, and how many did you get back?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.5",
+          "text": "Who did you have to tell, and what did you tell them?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.6",
+          "text": "Tell me about a time when you faced scope creep. How did you handle this situation?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.hardest_problem.7",
+          "text": "What did you do to influence that before it failed?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "outcome_and_evidence": {
+      "questions": [
+        {
+          "id": "project_management.outcome_and_evidence.1",
+          "text": "What was the planned finish date, and what was the actual one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.2",
+          "text": "What was the approved budget, and what was the final cost? What made up the difference?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.3",
+          "text": "Where does that figure come from: a finance report, the schedule file, the safety log?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "source"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.4",
+          "text": "Did every part come in on time? Which part did not?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.5",
+          "text": "After it went live, what changed for the people using it? How do you know?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.6",
+          "text": "What does program success look like to you? How do you measure it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.outcome_and_evidence.7",
+          "text": "If you did not measure it, say so. What can you point to instead?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative_evidence"
+          ]
+        }
+      ]
+    },
+    "reflection": {
+      "questions": [
+        {
+          "id": "project_management.reflection.1",
+          "text": "What would you do differently if you ran this again? Name one thing.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_change"
+          ]
+        },
+        {
+          "id": "project_management.reflection.2",
+          "text": "What happened on this project that made you think that?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.reflection.3",
+          "text": "What do you now do on every project because of this one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.reflection.4",
+          "text": "What went into the lessons-learned record, and did anyone use it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.reflection.5",
+          "text": "What did you change in how your team or company runs projects after this?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "alignment_and_influence": {
+      "questions": [
+        {
+          "id": "project_management.alignment_and_influence.1",
+          "text": "Who did not want what you wanted? What did they want?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        },
+        {
+          "id": "project_management.alignment_and_influence.2",
+          "text": "What did you do to move it: a meeting, a paper, data, an escalation?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.alignment_and_influence.3",
+          "text": "What did you give up to get agreement?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.alignment_and_influence.4",
+          "text": "When did you escalate, and to whom? What did you try first?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.alignment_and_influence.5",
+          "text": "These people did not report to you. Why did they do what you asked?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "project_management.alignment_and_influence.6",
+          "text": "Which executives or outside organisations had to change their plans because of this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    }
+  }
+}

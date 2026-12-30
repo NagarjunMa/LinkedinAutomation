@@ -1,0 +1,717 @@
+{
+  "family": "construction_management",
+  "label": "Construction management",
+  "unit": "project",
+  "opening_prompts": [
+    "Which project do you want to start with? Give it a short name and say in one line what it was."
+  ],
+  "required_slots": {
+    "junior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "alignment_and_influence"
+    ],
+    "mid": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "alignment_and_influence"
+    ],
+    "senior": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ],
+    "staff": [
+      "problem_context",
+      "personal_contribution",
+      "scope_and_scale",
+      "key_decisions_and_tradeoffs",
+      "hardest_problem",
+      "outcome_and_evidence",
+      "reflection",
+      "alignment_and_influence"
+    ]
+  },
+  "slot_order": [
+    "scope_and_scale",
+    "personal_contribution",
+    "outcome_and_evidence",
+    "key_decisions_and_tradeoffs",
+    "alignment_and_influence",
+    "hardest_problem",
+    "problem_context",
+    "reflection"
+  ],
+  "features": {
+    "personal_contribution": [
+      {
+        "feature": "authority",
+        "probe": "authority"
+      }
+    ]
+  },
+  "tells": [
+    {
+      "id": "construction_management.coordination_verb",
+      "slot": "personal_contribution",
+      "unless": "min_words_25",
+      "question": "construction_management.personal_contribution.1",
+      "pattern": "\\b(managed|oversaw|coordinated|facilitated|liaised|drove|ensured)\\b"
+    },
+    {
+      "id": "construction_management.on_time_under_budget",
+      "slot": "outcome_and_evidence",
+      "unless": "number",
+      "question": "construction_management.outcome_and_evidence.1",
+      "pattern": "\\bon time and (under|within|on) budget\\b"
+    },
+    {
+      "id": "construction_management.every_project",
+      "slot": "outcome_and_evidence",
+      "question": "construction_management.outcome_and_evidence.4",
+      "pattern": "\\b(every|all) (my )?projects?\\b.*\\b(on time|under budget)\\b"
+    },
+    {
+      "id": "construction_management.satisfied",
+      "slot": "outcome_and_evidence",
+      "question": "construction_management.outcome_and_evidence.7",
+      "pattern": "\\b(stakeholders?|client|sponsor|owner) (was|were) (satisfied|happy|pleased)\\b"
+    },
+    {
+      "id": "construction_management.method_as_reason",
+      "slot": "key_decisions_and_tradeoffs",
+      "unless": "rejected_option",
+      "question": "construction_management.key_decisions_and_tradeoffs.1",
+      "pattern": "\\b(agile|pmbok|best practice|lean|waterfall|prince2|scrum)\\b"
+    },
+    {
+      "id": "construction_management.effort_recovery",
+      "slot": "key_decisions_and_tradeoffs",
+      "question": "construction_management.key_decisions_and_tradeoffs.4",
+      "pattern": "\\b(worked harder|pulled together|overtime)\\b"
+    },
+    {
+      "id": "construction_management.kept_informed",
+      "slot": "alignment_and_influence",
+      "question": "construction_management.alignment_and_influence.2",
+      "pattern": "\\bkept (everyone|everybody|them|stakeholders|the client) (informed|in the loop|updated)\\b"
+    },
+    {
+      "id": "construction_management.blame",
+      "slot": "hardest_problem",
+      "question": "construction_management.hardest_problem.8",
+      "pattern": "\\bthe (vendor|subcontractor|client|contractor|supplier) (failed|let us down|was late|dropped the ball)\\b"
+    },
+    {
+      "id": "construction_management.zero_incidents",
+      "slot": "outcome_and_evidence",
+      "question": "construction_management.outcome_and_evidence.6",
+      "pattern": "\\b(zero|no) (incidents|accidents|lost[- ]time)\\b"
+    }
+  ],
+  "slots": {
+    "problem_context": {
+      "questions": [
+        {
+          "id": "construction_management.problem_context.1",
+          "text": "Who was paying for this, and what did they need it for?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "who_affected"
+          ]
+        },
+        {
+          "id": "construction_management.problem_context.2",
+          "text": "What was the date that mattered, and what would have happened if it was missed?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "stakes"
+          ]
+        },
+        {
+          "id": "construction_management.problem_context.3",
+          "text": "Did you start it, or did you take it over part-way? What state was it in when you arrived?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.problem_context.4",
+          "text": "What kind of contract was it: lump sum, guaranteed maximum price, cost-plus? And was it design-bid-build, design-build or something else?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.problem_context.5",
+          "text": "Which side were you on: the owner, the general contractor, a subcontractor or a consultant?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.problem_context.6",
+          "text": "Why was this run as a programme and not as separate projects? What tied the projects together?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "personal_contribution": {
+      "questions": [
+        {
+          "id": "construction_management.personal_contribution.1",
+          "text": "You said 'we'. Which parts did you plan, decide or negotiate yourself?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "own_part"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.2",
+          "text": "What was your biggest contribution to that effort?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.3",
+          "text": "What could you approve or reject on your own, and what had to go to someone above you?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "authority"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.4",
+          "text": "Which documents had your name on them: the plan, the schedule, the budget, the risk log, the reports?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.5",
+          "text": "That risk register, who actually wrote it? You, or someone you asked?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.6",
+          "text": "Were you on the job from preconstruction to closeout, or for one phase? Which one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.7",
+          "text": "When an RFI came in, what did you do with it yourself before it went to the architect?",
+          "levels": [
+            "junior"
+          ]
+        },
+        {
+          "id": "construction_management.personal_contribution.8",
+          "text": "Which of the project managers reported to you, and what did you decide that they could not?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "scope_and_scale": {
+      "questions": [
+        {
+          "id": "construction_management.scope_and_scale.1",
+          "text": "What was the approved budget or contract value, and which part of it did you control?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "size"
+          ]
+        },
+        {
+          "id": "construction_management.scope_and_scale.2",
+          "text": "How long was it planned to take, and how long did it take?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.scope_and_scale.3",
+          "text": "How many people worked on it, and how many of them took direction from you?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.scope_and_scale.4",
+          "text": "How big was the building or the job: square feet, units, storeys, miles?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.scope_and_scale.5",
+          "text": "How many subcontractors or trades were on it, and how many people on site at the busiest point?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.scope_and_scale.6",
+          "text": "How many projects were you running at the same time?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "key_decisions_and_tradeoffs": {
+      "questions": [
+        {
+          "id": "construction_management.key_decisions_and_tradeoffs.1",
+          "text": "What was the other option, and why did you not take it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative"
+          ]
+        },
+        {
+          "id": "construction_management.key_decisions_and_tradeoffs.2",
+          "text": "What did that choice cost: money, time, scope, or goodwill?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "cost"
+          ]
+        },
+        {
+          "id": "construction_management.key_decisions_and_tradeoffs.3",
+          "text": "Who had to approve it, and did anyone disagree?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.key_decisions_and_tradeoffs.4",
+          "text": "When you fell behind, did you add overtime, re-sequence, or accept the delay? Why that one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.key_decisions_and_tradeoffs.5",
+          "text": "Was there a project you recommended stopping or changing course on? What happened?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    },
+    "hardest_problem": {
+      "questions": [
+        {
+          "id": "construction_management.hardest_problem.1",
+          "text": "What was the point where this project was most at risk of failing? What did you see first?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_obstacle"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.2",
+          "text": "How did you find out: a report, a site walk, a phone call, a number?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.3",
+          "text": "What did you do in the first day or two?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.4",
+          "text": "How many days or dollars were at stake, and how many did you get back?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.5",
+          "text": "Who did you have to tell, and what did you tell them?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.6",
+          "text": "What was the root cause, before the fix?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.7",
+          "text": "Was there a safety incident or a near miss on this job? What changed on site afterward?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.hardest_problem.8",
+          "text": "What did you do to influence that before it failed?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "outcome_and_evidence": {
+      "questions": [
+        {
+          "id": "construction_management.outcome_and_evidence.1",
+          "text": "What was the planned finish date, and what was the actual one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.2",
+          "text": "What was the approved budget, and what was the final cost? What made up the difference?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.3",
+          "text": "Where does that figure come from: a finance report, the schedule file, the safety log?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "source"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.4",
+          "text": "Did every part come in on time? Which part did not?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.5",
+          "text": "How many change orders were there, roughly what value, and who asked for them?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.6",
+          "text": "Did your employer track a safety rate for the job? If so, what was it, over how many hours?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.7",
+          "text": "Did the owner give you more work afterward?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.outcome_and_evidence.8",
+          "text": "If you did not measure it, say so. What can you point to instead?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "alternative_evidence"
+          ]
+        }
+      ]
+    },
+    "reflection": {
+      "questions": [
+        {
+          "id": "construction_management.reflection.1",
+          "text": "What would you do differently if you ran this again? Name one thing.",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "specific_change"
+          ]
+        },
+        {
+          "id": "construction_management.reflection.2",
+          "text": "What happened on this project that made you think that?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.reflection.3",
+          "text": "What do you now do on every project because of this one?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.reflection.4",
+          "text": "What went into the lessons-learned record, and did anyone use it?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.reflection.5",
+          "text": "What did you change in how your team or company runs projects after this?",
+          "levels": [
+            "senior",
+            "staff"
+          ]
+        }
+      ]
+    },
+    "alignment_and_influence": {
+      "questions": [
+        {
+          "id": "construction_management.alignment_and_influence.1",
+          "text": "Who did not want what you wanted? What did they want?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ],
+          "probes": [
+            "other_party"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.2",
+          "text": "What did you do to move it: a meeting, a paper, data, an escalation?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.3",
+          "text": "What did you give up to get agreement?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.4",
+          "text": "When did you escalate, and to whom? What did you try first?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.5",
+          "text": "Tell me about one change order or scope dispute. Who disagreed, and how was it settled?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.6",
+          "text": "When a subcontractor was not performing, what did you do before it became a contract issue?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.7",
+          "text": "Can you recall a time when you resolved a conflict on a construction site? How did it go?",
+          "levels": [
+            "junior",
+            "mid",
+            "senior",
+            "staff"
+          ]
+        },
+        {
+          "id": "construction_management.alignment_and_influence.8",
+          "text": "Which executives or outside organisations had to change their plans because of this?",
+          "levels": [
+            "staff"
+          ]
+        }
+      ]
+    }
+  }
+}
