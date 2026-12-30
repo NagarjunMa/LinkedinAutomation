@@ -262,7 +262,6 @@ function LoginForm() {
     <div className="min-h-screen bg-background relative overflow-hidden flex items-center justify-center">
       {/* Background Effects - subtle and unified */}
       <div className="absolute inset-0">
-        <div className="grain-overlay"></div>
         <motion.div
           className={`absolute top-20 left-20 w-96 h-96 rounded-full blur-3xl ${isDark
               ? 'bg-gradient-radial from-white/5 to-transparent'

@@ -294,9 +294,6 @@ function AccountProfile({ userId }: { userId: string }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-foreground selection:text-background relative overflow-hidden transition-colors duration-300">
-      {/* Grain Overlay */}
-      <div className="grain-overlay fixed inset-0 w-full h-full pointer-events-none z-50 opacity-[0.04] mix-blend-overlay" style={{ backgroundImage: 'url("https://grainy-gradients.vercel.app/noise.svg")' }}></div>
-
       <div className="max-w-5xl mx-auto px-6 py-12 md:py-24 relative z-10">
         {/* Utility Navigation */}
         <motion.div
