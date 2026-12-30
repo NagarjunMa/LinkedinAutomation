@@ -449,3 +449,31 @@ def test_target_changes_are_recorded_in_history(client, test_user_id, db_session
     _prefs(client, test_user_id, target_seniority="Senior")
     rows = db_session.query(ProfileChangeHistory).filter_by(field_changed="target_seniority").all()
     assert [(row.old_value, json.loads(row.new_value)) for row in rows] == [(None, "Senior")]
+
+
+def test_work_family_saves_reads_back_and_clears(client, test_user_id):
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    saved = client.put(path, json={"work_family": "supply_chain"})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["work_family"] == "supply_chain"
+    assert client.get(f"/api/v1/user-profiles/{test_user_id}").json()["work_family"] == "supply_chain"
+
+    cleared = client.put(path, json={"work_family": None})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["work_family"] is None
+
+
+def test_unknown_work_family_is_rejected(client, test_user_id):
+    path = f"/api/v1/user-profiles/{test_user_id}/preferences"
+    assert client.put(path, json={"work_family": "marketing"}).status_code == 422
+
+
+def test_stored_work_family_outside_the_known_set_does_not_break_reads(client, test_user_id, db_session):
+    from app.models.job import UserProfile
+
+    db_session.add(UserProfile(user_id=test_user_id, work_family="marketing"))
+    db_session.commit()
+    assert client.get(f"/api/v1/user-profiles/{test_user_id}").status_code == 200
+    assert client.put(
+        f"/api/v1/user-profiles/{test_user_id}/preferences", json={"desired_roles": ["QA"]}
+    ).status_code == 200

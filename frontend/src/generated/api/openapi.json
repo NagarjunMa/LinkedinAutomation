@@ -4018,6 +4018,17 @@
               }
             ],
             "title": "Target Seniority"
+          },
+          "work_family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Family"
           }
         },
         "title": "JobPreferencesResponse",
@@ -4150,6 +4161,24 @@
               }
             ],
             "title": "Target Seniority"
+          },
+          "work_family": {
+            "anyOf": [
+              {
+                "enum": [
+                  "software",
+                  "data",
+                  "project_management",
+                  "construction_management",
+                  "supply_chain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Family"
           }
         },
         "title": "JobPreferencesUpdate",
@@ -9061,6 +9090,17 @@
           "user_id": {
             "title": "User Id",
             "type": "string"
+          },
+          "work_family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Family"
           },
           "years_of_experience": {
             "anyOf": [

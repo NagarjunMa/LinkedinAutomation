@@ -92,6 +92,7 @@ class UserProfileUpdate(BaseModel):
 
 MAX_TARGET_JD_CHARS = 6000  # what the evaluator reads; reject longer text instead of cutting it
 TargetMarket = Literal["US", "IN"]
+WorkFamily = Literal["software", "data", "project_management", "construction_management", "supply_chain"]
 
 
 class JobPreferencesResponse(BaseModel):
@@ -105,6 +106,7 @@ class JobPreferencesResponse(BaseModel):
     target_seniority: Optional[str] = None
     target_priorities: List[str] = Field(default_factory=list)
     career_target_id: Optional[str] = None
+    work_family: Optional[str] = None  # reads must not fail on a stored value outside WorkFamily
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -123,6 +125,7 @@ class JobPreferencesUpdate(JobPreferencesResponse):
     ] | None = None
     target_seniority: StoredLabel | None = None
     target_priorities: list[StoredLabel] | None = Field(default=None, max_length=20)
+    work_family: WorkFamily | None = None
 
     model_config = ConfigDict(extra="forbid")
 
@@ -168,6 +171,7 @@ class UserProfileResponse(UserProfileBase):
     target_seniority: Optional[str] = None
     target_priorities: List[str] = Field(default_factory=list)
     career_target_id: Optional[str] = None
+    work_family: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

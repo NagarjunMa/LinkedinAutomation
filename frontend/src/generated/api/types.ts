@@ -2284,6 +2284,8 @@ export interface components {
             target_priorities?: string[];
             /** Target Seniority */
             target_seniority?: string | null;
+            /** Work Family */
+            work_family?: string | null;
         };
         /**
          * JobPreferencesUpdate
@@ -2308,6 +2310,8 @@ export interface components {
             target_priorities?: string[] | null;
             /** Target Seniority */
             target_seniority?: string | null;
+            /** Work Family */
+            work_family?: ("software" | "data" | "project_management" | "construction_management" | "supply_chain") | null;
         };
         /** LearningStep */
         LearningStep: {
@@ -3679,6 +3683,8 @@ export interface components {
             updated_at: string;
             /** User Id */
             user_id: string;
+            /** Work Family */
+            work_family?: string | null;
             /** Years Of Experience */
             years_of_experience?: number | null;
         };

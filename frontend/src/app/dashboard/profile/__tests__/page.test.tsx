@@ -130,6 +130,32 @@ describe('profile target fields', () => {
     expect(screen.getByText('reliability / payments')).toBeInTheDocument();
   });
 
+  it('offers the type of work with help and sends the chosen one', async () => {
+    await openEditor();
+    const select = screen.getByLabelText('Type of work');
+    expect(Array.from((select as HTMLSelectElement).options).map(o => o.text)).toEqual([
+      'Not set', 'Software engineering', 'Data engineering', 'Project and program management',
+      'Construction management', 'Supply chain',
+    ]);
+    expect(select).toHaveAccessibleDescription(/evidence interview/);
+    fireEvent.change(select, { target: { value: 'supply_chain' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', { work_family: 'supply_chain' }));
+  });
+
+  it('shows the saved type of work and clears it with null', async () => {
+    await openEditor({ ...baseProfile, work_family: 'data' });
+    expect(screen.getByLabelText('Type of work')).toHaveValue('data');
+    fireEvent.change(screen.getByLabelText('Type of work'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Commit Changes' }));
+    await waitFor(() => expect(mocks.savePreferences).toHaveBeenCalledWith('u1', { work_family: null }));
+  });
+
+  it('reads an unknown stored type of work as not set', async () => {
+    await openEditor({ ...baseProfile, work_family: 'marketing' });
+    expect(screen.getByLabelText('Type of work')).toHaveValue('');
+  });
+
   it('keeps the saved seniority when the box is cleared, and still saves the other edits', async () => {
     const saved = { ...baseProfile, target_seniority: 'Senior', target_market: 'IN' };
     mocks.savePreferences.mockResolvedValue(saved);

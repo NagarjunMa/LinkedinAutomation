@@ -20,7 +20,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { INITIAL_PROFILE_DATA } from './constants';
-import { JobPreferences, ProfileData } from './types';
+import { JobPreferences, ProfileData, WORK_FAMILIES, WorkFamily } from './types';
 import { useAuth } from '@/contexts/auth-context';
 import { profileApi } from '@/app/lib/api/profile';
 import { resumeApi } from '@/app/lib/api/resume';
@@ -52,6 +52,7 @@ function profilePreferences(profile: components['schemas']['JobPreferencesRespon
       ? `$${profile.salary_range_min / 1000}k - $${profile.salary_range_max / 1000}k`
       : 'Not set',
     market: profile.target_market === 'US' || profile.target_market === 'IN' ? profile.target_market : '',
+    family: WORK_FAMILIES.some(([value]) => value === profile.work_family) ? (profile.work_family as WorkFamily) : '',
     jobDescription: profile.target_job_description ?? '',
     seniority: profile.target_seniority ?? '',
     priorities: (profile.target_priorities ?? []).join('\n'),
@@ -172,6 +173,9 @@ function AccountProfile({ userId }: { userId: string }) {
     }
     if (editedPrefs.market !== data.preferences.market) {
       patch.target_market = editedPrefs.market || null;
+    }
+    if (editedPrefs.family !== data.preferences.family) {
+      patch.work_family = editedPrefs.family || null;
     }
     if (editedPrefs.jobDescription.trim() !== data.preferences.jobDescription.trim()) {
       patch.target_job_description = editedPrefs.jobDescription.trim() || null;
@@ -420,6 +424,11 @@ function AccountProfile({ userId }: { userId: string }) {
                     icon={<MapPin size={14} />}
                   />
                   <InfoRow
+                    label="Type of Work"
+                    value={WORK_FAMILIES.find(([value]) => value === data.preferences.family)?.[1] ?? 'Not set'}
+                    icon={<Briefcase size={14} />}
+                  />
+                  <InfoRow
                     label="Target Posting"
                     value={data.preferences.jobDescription.trim()
                       ? `Job description: ${data.preferences.jobDescription.trim().length.toLocaleString('en-US')} characters`
@@ -512,6 +521,21 @@ function AccountProfile({ userId }: { userId: string }) {
                         <option value="IN">India</option>
                       </select>
                       <FieldHelp id="profile-market-help">{PROFILE_TARGET.market}</FieldHelp>
+                    </div>
+                    <div>
+                      <label htmlFor="profile-family" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Type of work</label>
+                      <select
+                        id="profile-family"
+                        disabled={savingPrefs}
+                        className="w-full bg-transparent border-b border-foreground/10 py-2 focus:border-foreground outline-hidden text-sm font-mono text-foreground"
+                        value={editedPrefs.family}
+                        aria-describedby="profile-family-help"
+                        onChange={(e) => setEditedPrefs({ ...editedPrefs, family: e.target.value as JobPreferences['family'] })}
+                      >
+                        <option value="">Not set</option>
+                        {WORK_FAMILIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                      <FieldHelp id="profile-family-help">{PROFILE_TARGET.family}</FieldHelp>
                     </div>
                     <div>
                       <label htmlFor="profile-target-jd" className="text-xs uppercase tracking-widest font-bold text-foreground/70 mb-2 block">Job description</label>

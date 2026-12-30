@@ -53,6 +53,7 @@ const n = (value: number) => value.toLocaleString('en-US');
 export const PROFILE_TARGET = {
   role: 'The first role is your target role. The resume check, bullet rewrites, tailoring, Target Views and LinkedIn Review all use it.',
   market: 'US or India. The resume check applies that market’s norms, and tailoring uses it for the page format when a posting names no country.',
+  family: 'The kind of work you do. The evidence interview uses it to pick its questions and the numbers that count in your field.',
   jobDescription: `Optional. Paste a posting to have the resume check judge your resume against it. Up to ${n(LIMITS.targetJdMax)} characters.`,
   jobDescriptionLabel: (length: number) => `Use the job description from your profile (${n(length)} characters)`,
   resumeIsSent: 'Your resume is what gets sent. Change whichever one is wrong.',
