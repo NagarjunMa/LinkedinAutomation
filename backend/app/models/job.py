@@ -90,6 +90,8 @@ class UserProfile(Base):
     target_job_description = Column(Text)
     # The career target that holds the target role, seniority and priorities.
     career_target_id = Column(String(36))
+    # The kind of work the user does. Picks the question pack for the evidence interview.
+    work_family = Column(String(32))
 
     # AI-Generated Insights
     ai_profile_summary = Column(Text)

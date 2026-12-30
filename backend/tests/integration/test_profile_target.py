@@ -60,3 +60,11 @@ def test_the_pointer_column_is_added_and_removed_by_the_migration(migrated_datab
     assert "career_target_id" in {c["name"] for c in inspect(engine).get_columns("user_profiles")}
     command.downgrade(config, "2026_12_19_profile_target")
     assert "career_target_id" not in {c["name"] for c in inspect(engine).get_columns("user_profiles")}
+
+
+def test_the_work_family_column_is_added_and_removed_by_the_migration(migrated_database):
+    engine, config = migrated_database
+    command.upgrade(config, "head")
+    assert "work_family" in {c["name"] for c in inspect(engine).get_columns("user_profiles")}
+    command.downgrade(config, "2026_12_25_profile_career_target")
+    assert "work_family" not in {c["name"] for c in inspect(engine).get_columns("user_profiles")}

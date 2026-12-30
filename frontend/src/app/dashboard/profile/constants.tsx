@@ -17,6 +17,7 @@ export const INITIAL_PROFILE_DATA: ProfileData = {
         locations: [],
         salaryRange: '',
         market: '',
+        family: '',
         jobDescription: '',
         seniority: '',
         priorities: '',

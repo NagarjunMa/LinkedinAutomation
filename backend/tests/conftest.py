@@ -214,6 +214,7 @@ def _create_sqlite_tables(engine) -> None:
         sa.Column("target_market", sa.String(8)),
         sa.Column("target_job_description", sa.Text),
         sa.Column("career_target_id", sa.String(36)),
+        sa.Column("work_family", sa.String(32)),
         sa.Column("ai_profile_summary", sa.Text),
         sa.Column("ai_strengths", JSON),
         sa.Column("ai_improvement_areas", JSON),
